@@ -1,4 +1,4 @@
-window.__APP_BUILD__ = "10369c09";
+window.__APP_BUILD__ = "f809fede";
 /* ============================================================================
  * Compile the game's own shaders — vanilla and mod — for WebGL.
  *
@@ -4505,7 +4505,7 @@ const SC_BLIND_RULES = {
   bl_mouth: { note: '本回合只能打出一种牌型' },
   bl_needle: { env: { handsLeft: 1 }, note: '本回合只有 1 次出牌' },
   bl_water: { env: { discardsLeft: 0 }, note: '本回合没有弃牌次数' },
-  bl_hook: { env: { discardsLeft: 2 }, note: '每打一手弃 2 张牌' },
+  bl_hook: { note: '每打一手随机弃 2 张手牌（不改弃牌次数）—— 这条不影响算分，是随机丢牌' },
   bl_wall: { note: '只是盲注需求更大（不影响这一手的分）' },
   bl_final_vessel: { note: '只是盲注需求更大' },
   bl_ox: { note: '只影响金钱' }, bl_tooth: { note: '只影响金钱' },
@@ -4554,6 +4554,10 @@ function scBlindImpact (it) {
   const rule = scBlindRule(it);
   const spec = (it.raw && it.raw.debuff) || {};
   if (rule && (rule.handLevel || rule.halfBase || rule.debuffAll)) return true;
+  /* 第 98 轮（gpt-6.3-astra 复审）：漏了 rule.env（会影响 env 依赖的小丑）和 rule.needCards（影响能不能出牌）。
+     env → 影响算分；needCards → 影响出牌。 */
+  if (rule && rule.env) return true;
+  if (rule && rule.needCards) return 'play';
   if (spec.all || spec.suit || spec.is_face || spec.value || spec.nominal) return true;
   if (spec.h_size_ge || spec.h_size_le || spec.hand) return 'play';
   return false;
@@ -4583,11 +4587,17 @@ function scPaintBlindArt (holder, item, px) {
   if (!cv) { holder.classList.add('noart'); return false }
   holder.innerHTML = '';
   holder.appendChild(cv);
+  /* 第 98 轮（gpt-6.3-astra 复审）：以前失败时加了 noart 类，重试成功却不清掉 —— 样式还挂着。 */
+  holder.classList.remove('noart');
   holder.__painted = true;
   return true;
 }
 /** 两句话是不是一个意思（够用的近似：汉字集合重合度 ≥ 0.7 就算） */
 function scSameMeaning (a, b) {
+  /* 第 98 轮（gpt-6.3-astra 复审）：汉字重合会吞掉数字差异 —— 「必须打出3张牌」与「必须打出5张牌」
+     会被判成同一句（数字不参与比较）。先把两边的数字序列比一下，不同就直接 false。 */
+  const nums = (t) => (String(t || '').match(/\d+/g) || []).join(',');
+  if (nums(a) !== nums(b)) return false;
   const set = (t) => new Set(String(t || '').replace(/[^\u4e00-\u9fa5]/g, '').split(''));
   const A = set(a), B = set(b);
   if (!A.size || !B.size) return false;
@@ -4600,9 +4610,13 @@ function scBlindEffectText (it) {
   if (!it) return '';
   const rule = scBlindRule(it);
   const spec = (it.raw && it.raw.debuff) || {};
-  const desc = ((it.text && (it.text[S.lang] || it.text['en-us'])) || []).join(' ');
+  /* 第 98 轮（gpt-6.3-astra 复审）：mod 的本地化文本可能直接是字符串（不是数组）——
+     以前 `.join(' ')` 会抛异常。这里兼容两种情况。 */
+  const t = it.text && (it.text[S.lang] || it.text['en-us']);
+  const desc = Array.isArray(t) ? t.join(' ') : String(t || '');
   const bits = [];
   if (desc) bits.push(desc);
+  if (!desc && spec.all) bits.push('所有牌被削弱');
   if (!desc && spec.suit) bits.push('所有' + scSuitName(spec.suit) + '牌被削弱');
   if (!desc && spec.is_face === 'face') bits.push('所有人头牌（J/Q/K）被削弱');
   if (!desc && spec.value) bits.push('点数 ' + spec.value + ' 的牌被削弱');
@@ -4628,7 +4642,7 @@ function scBlindBoxHtml () {
     : (impact === 'play' ? '<i class="scblindtag play">影响出牌</i>' : '<i class="scblindtag none">不影响算分</i>');
   return '<div class="scblindcur"><span class="scblindart" data-art="' + it.id + '"></span>' +
     '<div class="scblindrowmain"><div class="scblindname">' + esc(nm(it)) + (it.source ? ' <i class="mod">MOD</i>' : '') + tag + '</div>' +
-    '<div class="scblindfx">' + scBlindEffectText(it) + (auto ? '<span class="scblinda">这手里 ' + auto + ' 张牌被削弱</span>' : '') + '</div></div>' +
+    '<div class="scblindfx">' + esc(scBlindEffectText(it)) + (auto ? '<span class="scblinda">这手里 ' + auto + ' 张牌被削弱</span>' : '') + '</div></div>' +
     '<button class="btn scblindpick" type="button">换一个</button>' +
     '<button class="btn scblindclear" type="button">取消</button></div>';
 }
@@ -4653,11 +4667,11 @@ function scBlindPicker () {
     const impact = scBlindImpact(it);
     const tag = impact === true ? '<i class="scblindtag score">影响算分</i>'
       : (impact === 'play' ? '<i class="scblindtag play">影响出牌</i>' : '<i class="scblindtag none">不影响算分</i>');
-    return '<button class="scblindrow' + cur + '" data-blind="' + it.id + '">' +
-      '<span class="scblindart" data-art="' + it.id + '"></span>' +
+    return '<button class="scblindrow' + cur + '" data-blind="' + esc(it.id) + '">' +
+      '<span class="scblindart" data-art="' + esc(it.id) + '"></span>' +
       '<span class="scblindtext"><b>' + esc(nm(it)) + (it.source ? ' <i class="mod">MOD</i>' : '') +
       (cur ? ' <i class="cur">当前</i>' : '') + '</b>' +
-      '<span class="fx">' + scBlindEffectText(it) + '</span></span>' + tag + '</button>';
+      '<span class="fx">' + esc(scBlindEffectText(it)) + '</span></span>' + tag + '</button>';
   };
   const paint = (query) => {
     const s = (query || '').toLowerCase();

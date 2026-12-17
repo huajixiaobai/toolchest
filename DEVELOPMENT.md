@@ -449,6 +449,18 @@ node bundle.js
 
 ## 九、更新记录
 
+**第九十八轮（`gpt-6.3-astra` 复审 `sc*` 盲注辅助函数：HTML 注入、bl_hook 改错环境变量、needCards 漏判）**
+- 第二十批源码：得分计算器里的一群 `sc*` 辅助函数（`scBlindItem` / `scBlindRule` / `scSpecDebuffs` / `scCardDebuffed` / `scBlindImpact` / `scBlindArt` / `scSameMeaning` / `scBlindEffectText` / `scBlindBoxHtml` / `scBlindPicker`）。逐条核实后修：
+- **`scBlindEffectText(it)` 未转义直接拼进 innerHTML**（真 bug）：mod 的盲注描述可以注入 HTML。修：`scBlindBoxHtml` 与 picker 两处都加 `esc()`，`data-blind` / `data-art` 的 `it.id` 也加 `esc`。
+- **`bl_hook` 错误地改了环境变量**（真 bug）：`{ env: { discardsLeft: 2 }, note: '每打一手弃 2 张牌' }` ——
+  核实原版：bl_hook 是「每次出牌随机弃 2 张手牌」，**不是**「剩余弃牌次数 = 2」。设 `discardsLeft:2` 会误影响依赖弃牌次数的小丑。修：去掉 env，改成 note 说明「不改弃牌次数」。
+- **`scBlindImpact` 漏判 `needCards` / `env`**：`needCards`（必须打 N 张牌）应返回 `'play'`，`env` 应返回 `true`。修：补两条。
+- **`scPaintBlindArt` 重试成功没清 `noart`**：失败时加了 noart 类，成功重试后还挂着。修：`classList.remove('noart')`。
+- **`scBlindEffectText` 的字符串描述会崩**：mod 文本可能是字符串（不是数组）→ `.join()` 抛异常。修：`Array.isArray(t) ? t.join(' ') : String(t || '')`。
+- **`scBlindEffectText` 漏 `spec.all`**：`{all:true}` 没文本。修：补「所有牌被削弱」。
+- **`scSameMeaning` 吞掉数字差异**：`必须打出3张牌` 与 `必须打出5张牌` 判成同句。修：先比较数字序列，不同返回 false。
+- 回归：`scoreCalc`（4 个样例 180/160/220/75 全过）/ `scoreState` / `scorePickNew` / `scoreCoverage` 全 ✅。
+
 **第九十七轮（`gpt-6.3-astra` 复审 `viewMods` + `makezip.js`：root 监听累积、drop 没 catch、warnings 判空、zip 日期 0）**
 - 第十九批源码：`viewMods`（导入 Mod 界面）+ `makezip.js`（STORE zip 打包器）。逐条核实后修：
 - **`#content` 上的 root 监听器累积**（真 bug）：`#content` 是复用元素（render 只 `innerHTML=''`）——
