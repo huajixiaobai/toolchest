@@ -1085,3 +1085,14 @@ select option{background:#374244;color:#f2f6f8}
 
 /* 文件输入框：屏幕外但保持可见（display:none 会让手机上点按钮没反应），也不限制类型 */
 .filein{position:absolute;left:-9999px;top:0;width:1px;height:1px;opacity:0;pointer-events:none}
+
+/* 第 122 轮（用户反馈「带其他颜色的按钮 hover 没反馈」→ gpt-6.3-astra 建议）：
+   彩色分类按钮有 `.cat[data-cat="Tarot"]{background:#a782d1}` 等规则，优先级/顺序压过 `.cat:hover{background:#1a242e}`，
+   所以它们的 hover 看不到变化；`.cat.on` 等选中态也会压过 hover。
+   统一用 filter:brightness 做 hover 反馈 —— 不受 background 覆盖影响，对整个按钮（含文字）都变暗。 */
+:is(.btn,.tbtn,.cat,.pick,.scpk,.forgenav .nv,#tabs button):hover{filter:brightness(.75)}
+/* 第 122 轮（用户反馈「切换左侧栏卡顿」→ gpt-6.3-astra 建议）：长列表跳过屏外渲染 ——
+   527 张卡片全量建 DOM + 每张 box-shadow / canvas 滤镜，首次布局+绘制要几十 ms。
+   content-visibility:auto 让浏览器跳过视口外的 layout/paint（滚到附近才做），
+   contain-intrinsic-size 给个占位尺寸避免滚动条乱跳。 */
+.grid .cell{content-visibility:auto;contain-intrinsic-size:auto 170px}

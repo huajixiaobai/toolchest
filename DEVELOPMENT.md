@@ -449,6 +449,22 @@ node bundle.js
 
 ## 九、更新记录
 
+**第一百二十二轮（用户两条都还说没解决 → 交 `gpt-6.3-astra` 诊断，按它的分析改）**
+- 用户：卡顿还在；「鼠标仅停留的反馈」还是那「几个有其他颜色的」没反馈。
+- 交给 `gpt-6.3-astra` 看 CSS 后它指出：**真实遗漏不是 `.btn.primary` 那些**（我前面已修过、CDP 也测到叠层生效）——
+  而是**左侧栏里带 `[data-cat]` 的彩色分类按钮**（`.cat[data-cat="Tarot"]{background:#a782d1}` 等 7 条）
+  优先级与 `.cat:hover{background:#1a242e}` 相同、又**排在后面** → 把 hover 的背景盖掉；`.cat.on` 也会压过 hover。
+  它也点出我之前用 CDP 测 computed style 就判"修好"是有盲区的。
+- 按它的建议改：
+  1. **统一亮度 hover**：`app.css` 末尾追加 `:is(.btn,.tbtn,.cat,.pick,.scpk,.forgenav .nv,#tabs button):hover{filter:brightness(.75)}`
+     —— `filter` 不受 background 覆盖影响，整个按钮（含文字）变暗。**CDP 验证**：`.cat[data-cat="Tarot"]` 等彩色分类
+      hover 前 `filter:none` → hover 后 `filter: brightness(0.75)` ✅。
+  2. **长列表跳过屏外渲染**：`.grid .cell{content-visibility:auto;contain-intrinsic-size:auto 170px}`
+     —— 527 张卡片全量建 DOM 时，跳过视口外的 layout/paint。
+- 重新实测（headless）：toForge 100~105ms / toAll 4~12ms / toJoker 7~8ms / toTarot 3ms / toScore 10~13ms
+  —— **JS 同步耗时已经很低**；GPT 提醒「真实浏览器里还要看布局、绘制、大图解码、GPU」，可能还需要在真机上看。
+- 回归：`codex` / `jokers` / `forge` 全 ✅。
+
 **第一百二十一轮（用户补充「所有带其他颜色的都没有反馈」→ 彩色按钮的旧 `:hover` 规则优先级更高，把 hover 叠层盖掉了）**
 - 第 120 轮只修了 `.btn` 的 `background:` → `background-color:`；用户说带颜色的（`.btn.primary`/`.btn.orange`/…）还是没反馈。
 - 根因：CSS 第 165 行 `.btn:hover{...background:#1d2b34}` 与第 170 行 `.btn.primary:hover{background:#17453a}` 用的是 `background` **简写**，
