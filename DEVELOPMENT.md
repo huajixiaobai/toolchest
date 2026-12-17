@@ -449,6 +449,19 @@ node bundle.js
 
 ## 九、更新记录
 
+**第一百零二轮（`gpt-6.3-astra` 复审 `scPanel` / 编辑器：削弱高亮不一致、小丑面板不刷新、补不回缺图、hint 注入）**
+- 第二十四批源码：得分计算器的弹窗/编辑器（`scPanel` / `scClosePanel` / `scAfterEdit` / `scAfterEditJoker` / `scRefreshTiles` / `scSyncPanel` / `scPillGrid` / `scOpenCardEditor`）。逐条核实后修：
+- **削弱胶囊高亮前后不一致**（真 bug）：打开时 `c.debuff ? '1' : ''`，刷新时用 `(c[field] || '') === dataset.v` —— 值若为 `true` 会跟 `'1'` 对不上。
+  修：新增 `scPickValue(obj, field)`，初次渲染和刷新统一用它（`scAfterEdit` / `scAfterEditJoker` 都改了）。
+- **`scSyncPanel` 不刷新小丑面板**（真 bug）：它无条件调 `scAfterEdit()`，而后者只处理 `SC_UI.focus`（卡片）——
+  开着小丑编辑面板（`SC_UI.joker`）时胶囊和大图不会被刷新。修：按 `SC_UI.joker` 分流到 `scAfterEditJoker()`。
+- **局部刷新补不回缺失的图**（真 bug）：`scRefreshTiles` 里 `if (cv && old) replaceChild` —— 首次绘制失败没有 canvas 时，之后成功了也补不上。
+  修：没有旧图就 `insertBefore(cv, firstChild)`（卡片 + 小丑两处）。
+- **hint / title 初次走 innerHTML**（真 bug）：`scPanel` 里 `'<b>' + opts.title + '</b><span ...>' + opts.hint` 直接拼 HTML，刷新时却是 `textContent` ——
+  两套规则不一致（mod 名含 `<` / `&` 会被当 HTML）。修：title / hint / 完成按钮全用 `textContent` 创建。
+- 回归：`scoreState` / `scorePickNew` / `scorePickOpen` / `scoreCoverage` 全 ✅。
+- **推送**：`908ea71`、`60bc193` 因 GitHub 连不上（`Failed to connect to github.com:443`）仍待推送，本轮重试。
+
 **第一百零一轮（`gpt-6.3-astra` 复审 `scDrag*` / `scDup*`：拖拽状态残留、复制幽灵牌、浅拷贝共享状态）**
 - 第二十三批源码：得分计算器的拖拽/复制/操作函数（`scTileActions` / `scDupJoker` / `scDupCard` / `scDragStart` / `scDragOverTile` / `scDragLeaveTile` / `scDropOnTile` / `scDefaultHand`）。逐条核实后修：
 - **`SC_DRAG` 拖拽取消后残留**（真 bug）：只有成功 drop 才清空（`scDropOnTile` 末尾）—— 拖到空白处 / Esc 取消 / 拖回自身都会留下旧

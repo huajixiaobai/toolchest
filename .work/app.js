@@ -5716,8 +5716,13 @@ function scPanel (opts) {
     });
   }
   const top = root.querySelector('.scpicktop');
-  top.innerHTML = '<b>' + opts.title + '</b><span class="scpickhint">' + (opts.hint || '') + '</span>' +
-    '<button class="btn primary" id="scPanelDone">完成 ✓</button>';
+  /* 第 102 轮（gpt-6.3-astra 复审）：title/hint 以前直接拼 innerHTML，刷新时却用 textContent ——
+     两套规则不一致（mod 名里有 < & 会在初次渲染时被当 HTML 解析）；title/hint 统一 textContent。 */
+  top.textContent = '';
+  const tb = document.createElement('b'); tb.textContent = opts.title || '';
+  const th = document.createElement('span'); th.className = 'scpickhint'; th.textContent = opts.hint || '';
+  const td = document.createElement('button'); td.className = 'btn primary'; td.id = 'scPanelDone'; td.textContent = '完成 ✓';
+  top.appendChild(tb); top.appendChild(th); top.appendChild(td);
   root.querySelector('.scpanelscroll').innerHTML = opts.body || '';
   root.querySelector('.scpanelfoot').innerHTML = opts.foot || '';
   root.querySelector('.scpanelfoot').hidden = !opts.foot;
@@ -5737,8 +5742,8 @@ function scAfterEdit () {
   const host = document.getElementById('content');
   if (root && SC_UI.focus) {
     const c = SC_UI.focus;
-    /* 胶囊的选中态 */
-    root.querySelectorAll('[data-pick]').forEach((b) => b.classList.toggle('on', (c[b.dataset.pick] || '') === b.dataset.v));
+    /* 胶囊的选中态（第 102 轮：用 scPickValue 统一取值，debuff 为 true/1 也能对上） */
+    root.querySelectorAll('[data-pick]').forEach((b) => b.classList.toggle('on', scPickValue(c, b.dataset.pick) === b.dataset.v));
     /* 卡图：规格变了才重画 */
     const art = root.querySelector('.scmodalart');
     if (art) {
@@ -5758,7 +5763,7 @@ function scAfterEditJoker () {
   const host = document.getElementById('content');
   const j = SC_UI.joker;
   if (root && j) {
-    root.querySelectorAll('[data-pick]').forEach((b) => b.classList.toggle('on', (j[b.dataset.pick] || '') === b.dataset.v));
+    root.querySelectorAll('[data-pick]').forEach((b) => b.classList.toggle('on', scPickValue(j, b.dataset.pick) === b.dataset.v));
     const art = root.querySelector('.scmodalart');
     if (art) {
       const want = scJokerSig(j, 2);
@@ -5779,9 +5784,12 @@ function scRefreshTiles (host) {
     const c = SC_UI.focus;
     for (const t of host.querySelectorAll('.sctile')) {
       if (t.__card !== c) continue;
+      /* 第 102 轮（gpt-6.3-astra 复审）：以前只有新旧 canvas 都存在才 replaceChild ——
+         首次绘制失败没有 canvas 时，之后成功了也补不上图。现在没有旧图就插入新图。 */
       const old = t.querySelector('canvas');
       const cv = scoreCardCanvas(c, 1);
       if (cv && old) t.replaceChild(cv, old);
+      else if (cv) t.insertBefore(cv, t.firstChild);
       const b = t.querySelector('.scbadge');
       if (b) b.textContent = scCardLabel(c);
     }
@@ -5794,6 +5802,7 @@ function scRefreshTiles (host) {
       const old = tiles[idx].querySelector('canvas');
       const cv = scoreJokerCanvas(j, 1);
       if (cv && old) tiles[idx].replaceChild(cv, old);
+      else if (cv) tiles[idx].insertBefore(cv, tiles[idx].firstChild);
       const b = tiles[idx].querySelector('.scbadge');
       const st = scJokerStateText(j);
       if (b) b.textContent = scJokerName(j) + (st ? ' · ' + st : '');
@@ -5803,9 +5812,20 @@ function scRefreshTiles (host) {
 
 /** 兼容旧调用：面板开着就就地刷新 */
 function scSyncPanel () {
-  if (document.getElementById('scPanel')) scAfterEdit();
+  /* 第 102 轮（gpt-6.3-astra 复审）：以前无条件调 scAfterEdit()（只处理 SC_UI.focus）——
+     开着小丑编辑面板（SC_UI.joker）时，胶囊和大图不会被刷新。按当前编辑对象分流。 */
+  if (!document.getElementById('scPanel')) return;
+  if (SC_UI.joker) scAfterEditJoker();
+  else scAfterEdit();
 }
 
+/** 第 102 轮（gpt-6.3-astra 复审）：胶囊的「当前值」统一生成 ——
+ *  `debuff` 这种布尔字段在初次渲染是 `c.debuff ? '1' : ''`，刷新时以前直接用 `c[field]` 比较，
+ *  值若为 `true` / `1` 会跟 dataset.v（'1'）对不上 → 高亮丢失。两边都用这个函数。 */
+function scPickValue (obj, field) {
+  if (field === 'debuff') return obj && obj.debuff ? '1' : '';
+  return obj && obj[field] != null ? String(obj[field]) : '';
+}
 function scPillGrid (label, list, cur, field) {
   return '<div class="scpkrow"><span>' + label + '</span>' +
     list.map((x) => '<button class="scpk' + (x[0] === cur ? ' on' : '') + '" data-pick="' + field + '" data-v="' + esc(x[0]) + '" title="' + esc(x[0] || '无') + '">' + esc(x[1]) + '</button>').join('') +
