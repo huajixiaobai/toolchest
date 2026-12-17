@@ -5240,25 +5240,41 @@ function scDupJoker (j) {
   const i = SC.jokers.indexOf(j);
   if (i < 0) return;
   const c = jokerFromItem(BY_ID[j.id]);
+  if (!c) return;
   c.ed = j.ed;
-  c.state = Object.assign({}, j.state);
+  /* 第 101 轮（gpt-6.3-astra 复审）：state 浅拷贝 —— 若含嵌套对象/数组，两份副本会共享内部状态。
+     有 structuredClone 就用它深拷。 */
+  try { c.state = typeof structuredClone === 'function' ? structuredClone(j.state) : JSON.parse(JSON.stringify(j.state || {})) } catch (e) { c.state = Object.assign({}, j.state) }
   SC.jokers.splice(i + 1, 0, c);
 }
 
 /** 扑克牌：就地复制一张（留在同一侧、插在它后面） */
 function scDupCard (c) {
+  /* 第 101 轮（gpt-6.3-astra 复审）：以前先改 SC_UI.order，再查 played/held ——
+     传入失效引用时会在 order 里留一个不存在的「幽灵牌」。先确认归属，再复制。 */
+  const pi = SC.played.indexOf(c);
+  const hi = SC.held.indexOf(c);
+  if (pi < 0 && hi < 0) return;
   const copy = scCard(c.rank, c.suit, c.enh, c.ed, c.seal);
   const oi = SC_UI.order.indexOf(c);
   if (oi >= 0) SC_UI.order.splice(oi + 1, 0, copy);
-  const pi = SC.played.indexOf(c);
   if (pi >= 0) { SC.played.splice(pi + 1, 0, copy); return }
-  const hi = SC.held.indexOf(c);
-  if (hi >= 0) SC.held.splice(hi + 1, 0, copy);
+  SC.held.splice(hi + 1, 0, copy);
 }
 
 /* ---- 拖拽排序（游戏里牌的位置就是结算顺序，这里可以直接拖） ---- */
 const SC_DRAG = { kind: null, ref: null, from: -1 };
-function scDragStart (kind, ref, i) { return (e) => { SC_DRAG.kind = kind; SC_DRAG.ref = ref; SC_DRAG.from = i; e.dataTransfer.effectAllowed = 'move'; try { e.dataTransfer.setData('text/plain', String(i)) } catch (err) { /* 老浏览器 */ } } }
+/** 清掉拖拽状态（第 101 轮 / gpt-6.3-astra 复审：以前只有成功 drop 才清 ——
+ *  拖到空白处 / Esc 取消 / 拖回自身都会留下旧引用，之后外部拖入会被误识别。） */
+function scDragEndClear () { SC_DRAG.kind = null; SC_DRAG.ref = null; SC_DRAG.from = -1 }
+function scDragStart (kind, ref, i) {
+  return (e) => {
+    SC_DRAG.kind = kind; SC_DRAG.ref = ref; SC_DRAG.from = i;
+    e.dataTransfer.effectAllowed = 'move';
+    try { e.dataTransfer.setData('text/plain', String(i)) } catch (err) { /* 老浏览器 */ }
+    if (e.currentTarget && e.currentTarget.addEventListener) e.currentTarget.addEventListener('dragend', scDragEndClear, { once: true });
+  }
+}
 function scDragOverTile (kind, ref) {
   return (e) => {
     if (SC_DRAG.kind !== kind || SC_DRAG.ref === ref) return;
@@ -5284,7 +5300,7 @@ function scDropOnTile (kind, arr, ref) {
     if (to < 0) to = arr.length;
     arr.splice(before ? to : to + 1, 0, SC_DRAG.ref);
     if (kind === 'hand') SC_UI.order = arr.slice();       /* 手牌行自己维护顺序 */
-    SC_DRAG.kind = null; SC_DRAG.ref = null;
+    scDragEndClear();
     scStopPlay();
     render();
   }

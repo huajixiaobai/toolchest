@@ -449,6 +449,17 @@ node bundle.js
 
 ## 九、更新记录
 
+**第一百零一轮（`gpt-6.3-astra` 复审 `scDrag*` / `scDup*`：拖拽状态残留、复制幽灵牌、浅拷贝共享状态）**
+- 第二十三批源码：得分计算器的拖拽/复制/操作函数（`scTileActions` / `scDupJoker` / `scDupCard` / `scDragStart` / `scDragOverTile` / `scDragLeaveTile` / `scDropOnTile` / `scDefaultHand`）。逐条核实后修：
+- **`SC_DRAG` 拖拽取消后残留**（真 bug）：只有成功 drop 才清空（`scDropOnTile` 末尾）—— 拖到空白处 / Esc 取消 / 拖回自身都会留下旧
+  `kind`/`ref`，之后外部拖入会被误识别。修：新增 `scDragEndClear()`，`scDragStart` 的处理器给当前元素挂一次性 `dragend` 监听清状态；`scDropOnTile` 的清理也改用它。
+- **`scDupCard` 会造出幽灵牌**（真 bug）：先在 `SC_UI.order` 里插副本，再查 `played`/`held` —— 传入失效引用时 `order` 里多一个不在桌上任何一栏的牌。
+  修：先确认 `played.indexOf` / `held.indexOf`，两边都没有就 return；再复制、插 order、插栏位。
+- **`scDupJoker` 浅拷贝**（条件性 bug）：`Object.assign({}, j.state)` 若 state 含嵌套对象/数组，两份副本会共享内部状态。
+  修：`structuredClone`（降级 JSON 深拷再降级浅拷），并补 `jokerFromItem` 返回 null 的保护。
+- 回归：`scoreState` / `scorePickNew` / `scoreCalc` / `scoreDebug` 全 ✅。
+- **推送**：上一轮 `908ea71` 推送失败（`Failed to connect to github.com:443`）—— 本轮重试。
+
 **第一百轮（`gpt-6.3-astra` 复审 `scPicker*` 选牌弹窗：搜索条件残留、tooltip 残留、painted 过早、冗余计数）**
 - 第二十二批源码：得分计算器的选牌弹窗（`scPickerList` / `scPickerCell` / `scPickerTip` / `scPickerAdd` / `scPickerUndo` / `scPickerClearAdded` / `scPickerRemove` / `scPickerCountOf` / `scPickerMarkPicked` / `scPickerHead` / `scPickerRender` / `scPickerToggle`）。逐条核实后修：
 - **搜索条件残留**（真 bug）：`openScPicker` 重建了空搜索框但没重置 `SCP.q` / `SCP.suit` —— 搜过之后关掉再打开，输入框是空的、结果还被旧过滤卡着。修：打开时 `SCP.q = ''; SCP.suit = ''`。
