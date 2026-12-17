@@ -449,6 +449,17 @@ node bundle.js
 
 ## 九、更新记录
 
+**第一百二十一轮（用户补充「所有带其他颜色的都没有反馈」→ 彩色按钮的旧 `:hover` 规则优先级更高，把 hover 叠层盖掉了）**
+- 第 120 轮只修了 `.btn` 的 `background:` → `background-color:`；用户说带颜色的（`.btn.primary`/`.btn.orange`/…）还是没反馈。
+- 根因：CSS 第 165 行 `.btn:hover{...background:#1d2b34}` 与第 170 行 `.btn.primary:hover{background:#17453a}` 用的是 `background` **简写**，
+  且 `.btn.primary:hover` 优先级 (0,3,0) 高于统一 hover 规则 `.btn:hover{background-image:...}` (0,2,0) → 把 `background-image` 重置成 `none`；
+  `.btn.primary:hover` 还会把蓝色底染成绿色。
+- 修：165 行 `background:` → `background-color:`；**删除** 167 行旧的 `.btn.primary:hover{background:#17453a}`（让 hover = 蓝色底 + 统一深色叠层）。
+- 验证（CDP `CSS.forcePseudoState` 强制 hover）：
+  - `.btn.primary`：修复前 `bg: rgb(23,69,58)` + `img: none` → 修复后 `bg: rgb(0,157,255)`（蓝）+ `linear-gradient(rgba(0,0,0,.333), …)` ✅
+  - `.btn.orange`（得分页）：橙底 + 渐变叠层 ✅；普通 `.btn` 正常 ✅
+- 回归：`check-site` 28/28、Lua 语义 10/10。
+
 **第一百二十轮（用户反馈「鼠标划过去没有变暗反馈了」→ 找到 CSS 简写覆盖 hover 叠层）**
 - 用户反馈：hover 没有变暗反馈了。
 - 定位：`.work/app.css` 中 `--c-hover:#00000055` 定义在 `:root`（没问题），hover 规则

@@ -162,9 +162,13 @@ table.kv td:last-child{font-family:var(--mono);font-size:11.5px;word-break:break
 .btn{
   background:#1b2530;border:1px solid var(--line2);border-radius:6px;padding:5px 10px;font-size:11.5px;color:var(--fg2);transition:.14s
 }
-.btn:hover{border-color:var(--accent);color:var(--fg);background:#1d2b34}
+/* 第 121 轮（用户反馈「所有带其他颜色的都没有反馈」）：这里用 background 简写（以及 .btn.primary:hover），
+   它的优先级比统一的 `.btn:hover{background-image:...}` 高（0,3,0 > 0,2,0）→ 把 hover 的深色叠层
+   background-image 重置成 none。改成 background-color 就不会清掉叠层。 */
+.btn:hover{border-color:var(--accent);color:var(--fg);background-color:#1d2b34}
 .btn.primary{background:#12352b;border-color:var(--accent);color:var(--accent)}
-.btn.primary:hover{background:#17453a}
+/* 第 121 轮：旧的 `.btn.primary:hover{background:#17453a}` 已删 —— 它优先级比 `.btn:hover` 高，把蓝色底的
+   hover 染成绿色且重置 background-image。现在 hover = 蓝色底 + 统一的深色叠层（--c-hover）。 */
 .hint{color:var(--fg3);font-size:11px;margin-top:6px;line-height:1.5}
 
 /* ---------- forge ---------- */
