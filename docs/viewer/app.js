@@ -1,4 +1,4 @@
-window.__APP_BUILD__ = "6f94be16";
+window.__APP_BUILD__ = "4322b9d7";
 /* ============================================================================
  * Compile the game's own shaders — vanilla and mod — for WebGL.
  *
@@ -1443,7 +1443,10 @@ const COM = D.composition;
  * `phase` doubles as the game's G.TIMERS.REAL, so it drives both shaders and the float.
  */
 function compose (spec, scale, phase) {
-  scale = scale || 2;
+  /* 第 82 轮（gpt-6.3-astra 复审）：`scale || 2` 会把 0/NaN/负数都当 2。
+     统一钳到有限正数（项目里实际传 1/2，只是兜底）。 */
+  scale = Number(scale);
+  if (!Number.isFinite(scale) || scale <= 0) scale = 2;
   phase = phase === undefined ? S.phase : phase;
   if (spec.standalone) {
     const a = atlas(spec.standalone.atlas);
@@ -1470,12 +1473,11 @@ function compose (spec, scale, phase) {
   const gloss = EDITION_SHADER[spec.edition] || (GL && GL.programs[spec.edition] ? spec.edition : null);
   const drawShadedTile = (spec2, key, opts) => {
     if (!spec2) return;
-    const base = tileLayer(spec2, W, H, spec.highContrast);
-    /* 负片牌上**不能**再把原图垫回去：原版（card.lua:4414-4420）负片是"替换"底图，
-       之后只用 negative_shine 叠一层闪烁（那一层自己大部分是透明的）。
-       之前这里把原图重新画了上去，于是负片看起来几乎就是原卡 + 一点蓝 —— 也就是用户说的
-       "完全不对"。 */
-    if (!negative) ctx.drawImage(base, 0, 0);
+    /* 第 82 轮（gpt-6.3-astra 复审）：这里以前每次都先把 base 重画一遍（`if (!negative) ctx.drawImage(base,0,0)`），
+       结果后一次 shader（如 edition gloss）会把前一次 shader（如 setShader 的 voucher/booster 流光）
+       的 over 层盖掉 —— 因为 base 是不透明完整卡图。
+       1-2) 已经画过 centre/front 的 base，这里只画 shader 的叠加层（over）。
+       （旧注释说「负片不能再把原图垫回去」——现在这里根本不画 base，负片自然不会被垫回原图。） */
     const over = shadeTile(spec2, W, H, key, phase, opts);
     if (over) ctx.drawImage(over, 0, 0);
   };
@@ -2844,8 +2846,13 @@ function forgeSpec () {
     // card.lua: set_eternal requires eternal_compat and NOT perishable;
     // set_perishable requires perishable_compat and NOT eternal; rental is unrestricted.
     const list = [];
-    if (F.stickers.eternal && base.eternal_compat) list.push('eternal');
-    if (F.stickers.perishable && base.perishable_compat) list.push('perishable');
+    /* 第 82 轮（gpt-6.3-astra 复审）：UI 有互斥（勾 eternal 会关 perishable），
+       但这里没兜底 —— 旧状态/脚本注入能让两个都进 list，与原版「eternal XOR perishable」不符。
+       数据层也强制一下：都想要时 eternal 优先（原版先调 set_eternal 先赢）。 */
+    const wantEternal = !!(F.stickers.eternal && base.eternal_compat);
+    const wantPerishable = !!(F.stickers.perishable && base.perishable_compat);
+    if (wantEternal) list.push('eternal');
+    else if (wantPerishable) list.push('perishable');
     if (F.stickers.rental) list.push('rental');
     if (F.stickers.color) list.push(F.stickers.color);
     spec.stickers = list;
@@ -2878,7 +2885,9 @@ const ANIM_INFO_CACHE = new Map();
 function animInfoAsync (spec, apply) {
   let sig = '';
   try { sig = JSON.stringify(spec) + '|' + S.anim.fps + '|' + S.anim.seconds + '|' + (S.anim.loop || 'auto') + '|' + S.anim.speed } catch (e) { sig = '' }
-  if (ANIM_INFO_CACHE.has(sig)) { apply(ANIM_INFO_CACHE.get(sig)); return }
+  /* 第 82 轮（gpt-6.3-astra 复审）：stringify 失败时 sig 是空串，所有异常 spec 会共用同一个缓存键。
+     空 sig 就不查缓存（也不写缓存）。 */
+  if (sig && ANIM_INFO_CACHE.has(sig)) { apply(ANIM_INFO_CACHE.get(sig)); return }
   apply(undefined);
   const run = () => {
     let out = null;
@@ -2887,8 +2896,7 @@ function animInfoAsync (spec, apply) {
       const o = animOpts(spec);
       out = { frames: f.frames.length, delay: f.delay, seam: loopSeamRatio(f.frames), autoPeriod: o.autoPeriod || null, loopMode: (S.anim.loop || 'auto') };
     } catch (e) { out = null }
-    if (ANIM_INFO_CACHE.size > 40) ANIM_INFO_CACHE.clear();
-    ANIM_INFO_CACHE.set(sig, out);
+    if (sig) { if (ANIM_INFO_CACHE.size > 40) ANIM_INFO_CACHE.clear(); ANIM_INFO_CACHE.set(sig, out); }   /* 空 sig 不写缓存 */
     try { apply(out) } catch (e) { /* 元素可能已经不在页面上了 */ }
   };
   if (window.requestIdleCallback) requestIdleCallback(run, { timeout: 500 }); else setTimeout(run, 16);

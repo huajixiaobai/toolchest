@@ -449,6 +449,15 @@ node bundle.js
 
 ## 九、更新记录
 
+**第八十二轮（`gpt-6.3-astra` 复审 compose / forgeSpec：贴纸互斥兜底、shader 叠加被 base 盖掉、缓存空 key）**
+- 第四批源码片段喂给它：`compose`（卡牌合成渲染入口）、`forgeSpec`（合成台 spec 构建）。逐条核实后落地：
+- **`forgeSpec` 没强制贴纸互斥**（真 bug）：UI 层有互斥（勾 eternal 会关 perishable），但 `forgeSpec` 里两个 compat 都为真时会**同时 push** `eternal` 和 `perishable` —— 旧状态/脚本注入能造出非法 spec，与原版 `set_eternal requires eternal_compat and NOT perishable` 不符。修：数据层也强制，都想要时 **eternal 优先**（原版先调 set_eternal 先赢）。
+- **`drawShadedTile` 每次重画 base，把前一层 shader 的 over 盖掉**（真 bug）：注释里写的层序是 `centre(set shader) -> front -> edition shader -> seal -> sticker`，但 `drawShadedTile` 里 `if (!negative) ctx.drawImage(base, 0, 0)` 会在每次 shader 前把不透明完整卡图盖回去 —— 于是 `setShader`（voucher/booster 流光）的 over 被 `gloss`（edition）盖掉。修：去掉 base 重画（base 在第 1-2) 步已经画过），只画 `shadeTile` 的 over 层。
+- **`animInfoAsync` 缓存空 key**：`JSON.stringify(spec)` 失败时 `sig = ''`，所有异常 spec 共用同一个缓存键。修：空 sig 不查不写缓存。
+- **`compose` 的 `scale || 2`**：会把 0/NaN/负数都当 2。修：钳到有限正数。
+- **未采纳**（6.3-astra 这条判断错了）：说 `GL` 未声明会 ReferenceError —— 实际 `GL` 是模块级 `const`（第 490 行），总有声明。**照实记录，不跟着改**。
+- 回归：`codex / jokers / forge / editions / soulCompare / boxCompare` + Lua 语义 10/10 + 站点 28/28 全 ✅。
+
 **第八十一轮（`gpt-6.3-astra` 复审编码层：GIF trailer / 边界检查 / zip 上限 / 缓存 hash 二次确认）**
 - 第三批源码片段喂给它：`zipStore`（STORE 方法 zip）、`buildAnimFrames`、`encodeAPNG`、`encodeGIF`（GIF89a + LZW）、`collapseFrames`/`quickHash`。逐条核实后修复：
 - **GIF 文件缺 Trailer `0x3B`**（真 bug）：`encodeGIF` 最后直接 `return new Uint8Array(bytes)` —— 没写 GIF 文件结束符。omggif 容错还能读（所以之前的测试是绿的），但格式不完整，部分查看器/处理工具会失败。修：`push(0x3b)`。**实测**：`probe-gif-trailer.js` → `lastByte:59` (=0x3B) ✅、`magic:"GIF89a"` ✅。
