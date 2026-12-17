@@ -449,6 +449,16 @@ node bundle.js
 
 ## 九、更新记录
 
+**第九十五轮（`gpt-6.3-astra` 复审 `home.js` 站点首页 + Service Worker：activate 误删别的应用缓存、404 被缓存、离线回退错）**
+- 第十七批源码：`home.js`（「百宝箱」首页生成器 + Service Worker 生成）。逐条核实后修：
+- **SW 的 `activate` 删掉所有别的缓存**（真 bug）：`ks.filter((k) => k !== CACHE)` —— GitHub Pages 同域名下的其它项目共用
+  CacheStorage，会被这个 SW 清掉。修：只删 `toolbox-` 前缀的旧版本。
+- **导航请求会把 404/500 存进缓存**（真 bug）：`fetch` 遇到 HTTP 错误不 reject → 错误页覆盖正常离线页。
+  修：只在 `res.ok` 时 `c.put`；并用 `e.waitUntil(...)` 绑定生命周期（两处 `c.put` 都改了）。
+- **离线时 `viewer/` 会回退到首页**（真 bug）：cache 键是 `viewer/index.html`，目录请求 `viewer/` 命中不了 →
+  统一回退根 `index.html`（首页）。修：`caches.match(req, { ignoreSearch: true })`；没命中且 pathname 以 `/` 结尾再找 `<dir>index.html`。
+- 回归：`check-site.js` 28/28；起 8137 服务器后 `siteHome / siteViewer / liveBoot` 全 ✅；`docs/sw.js` 语法通过、含全部修复。
+
 **第九十四轮（`gpt-6.3-astra` 复审 `databuild.js`：resolvePath 返回 null 崩溃、atlas 行列 NaN/Infinity、英文名回退漏）**
 - 第十六批源码：`databuild.js`（把游戏 Lua 数据构建成查看器数据集：buildData / resolvePath / candidatesFor / fillVars / nameI18n）。逐条核实后修：
 - **`resolvePath` 返回 null → 构建崩溃**（真 bug）：`a.path.replace(...)` 之前没有判空。修：`for (const a of atlasList) { if (!a.path) { warnings.push(...); continue } ... }`。
