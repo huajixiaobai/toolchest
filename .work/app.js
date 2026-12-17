@@ -3599,8 +3599,11 @@ function scStateNum (path, j) {
      一旦写入，之后整体局面（SC.env）改了也不会更新。现在自动值放 j.autoParams（每次重算都刷新），
      手填值仍优先。 */
   if (j && j.autoParams && j.autoParams[path] !== undefined && j.autoParams[path] !== '') return j.autoParams[path];
+  /* 第 106 轮（gpt-6.3-astra 复审）：`#G.playing_cards`（带 # = 数量）以前进了表存在性判断返回 true →
+     下面的数量分支成了死代码。只有**不带 #** 的表名才返回 true（`G.playing_cards and …`）。 */
+  const isCount = /^#/.test(String(path).trim());
   const p = path.replace(/^#\s*/, '').trim();
-  if (SC_TABLE_PATHS.test(p)) return true;
+  if (!isCount && SC_TABLE_PATHS.test(p)) return true;
   if (/^G\.deck\.cards$/.test(p)) return e.deckCards;
   if (/^G\.playing_cards$/.test(p)) return e.deckCards + e.handCards + SC.played.length;   /* 还在牌组里的全部牌 */
   if (/^G\.hand\.cards$/.test(p)) return e.handCards;
@@ -3631,7 +3634,8 @@ function handPlayCount (name) {
 /** 把表达式里的外部状态替换成数字；认不出来的返回 null（调用方会标"需要手填"） */
 function substState (expr, j) {
   let unknown = false;
-  const s = String(expr).replace(/(#\s*)?(G\.GAME(?:\.[A-Za-z_][\w]*|\[[^\]]+\])*|G\.(?:deck|playing_cards|hand|jokers|consumeables)(?:\.[A-Za-z_][\w]*)*)/g, (all) => {
+  /* 第 106 轮（gpt-6.3-astra 复审）：正则里的表名漏了 `discard`（SC_TABLE_PATHS 里有 G.discard）。 */
+  const s = String(expr).replace(/(#\s*)?(G\.GAME(?:\.[A-Za-z_][\w]*|\[[^\]]+\])*|G\.(?:deck|playing_cards|hand|jokers|consumeables|discard)(?:\.[A-Za-z_][\w]*)*)/g, (all) => {
     const v = scStateNum(all, j);
     if (v === true) return 'true';
     if (v === false) return 'false';
@@ -3646,7 +3650,8 @@ function substState (expr, j) {
  *  记录值是「每用一张塔罗牌 +1 倍率」这类累计量，用户可以手填。 */
 function evalExpr (expr, jOrCfg, growth) {
   if (expr === undefined || expr === null) return null;
-  const j = (jOrCfg && jOrCfg.cfg) ? jOrCfg : { cfg: jOrCfg || {}, state: (growth ? { mult: growth } : {}) };
+  /* 第 106 轮（gpt-6.3-astra 复审）：growth 为 0 时 `growth ?` 会丢 —— 用 != null。 */
+  const j = (jOrCfg && jOrCfg.cfg) ? jOrCfg : { cfg: jOrCfg || {}, state: (growth != null ? { mult: growth } : {}) };
   const st = substState(expr, j);
   if (st == null) return null;
   const s = st.replace(/self\.ability\./g, '').replace(/\btemp_Mult\b/g, '0');
@@ -3656,7 +3661,9 @@ function evalExpr (expr, jOrCfg, growth) {
     /* ② 其次才是这张牌的静态配置（+4 倍率那种） */
     const p = path.split('.');
     let v = j.cfg;
-    for (const k of p) { if (v == null || typeof v !== 'object') return undefined; v = v[k] }
+    /* 第 106 轮（gpt-6.3-astra 复审）：cfg 缺中间层时以前直接 return undefined，绕过了下面
+       MUTABLE_FIELDS 的归零（比如 extra.chips 没配 → undefined 而不是 0）。break 后继续走。 */
+    for (const k of p) { if (v == null || typeof v !== 'object') { v = undefined; break } v = v[k] }
     if (typeof v === 'number') return v;
     /* ③ 没填过的可变字段按 0 起算（原版新建时也是 0） */
     if (MUTABLE_FIELDS.has(path)) return 0;
@@ -3664,13 +3671,16 @@ function evalExpr (expr, jOrCfg, growth) {
   };
   const tokens = s.match(/[A-Za-z_][A-Za-z0-9_.]*|\d+(?:\.\d+)?|[-+*/()]/g);
   if (!tokens) return null;
+  /* 第 106 轮（gpt-6.3-astra 复审）：match 会跳过不认识的字符 —— `2^3` 变 `23`、`10%3` 变 `103`、`.5` 变 `5`。
+     拼回来跟原文（去掉空白）比较，不一致就返回 null（不瞎算）。 */
+  if (tokens.join('') !== s.replace(/\s+/g, '')) return null;
   let ok = true;
   const js = tokens.map((t) => {
     if (/^[-+*/()]$/.test(t) || /^\d/.test(t)) return t;
     const v = get(t);
     if (typeof v !== 'number') { ok = false; return '0' }
     return String(v);
-  }).join('');
+  }).join(' ');
   if (!ok) return null;
   try {
     const v = Function('"use strict";return (' + js + ')')();   // 只由数字与运算符拼成

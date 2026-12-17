@@ -449,6 +449,20 @@ node bundle.js
 
 ## 九、更新记录
 
+**第一百零六轮（`gpt-6.3-astra` 复审 `evalExpr` / `substState` / `scStateNum`：`#G.playing_cards` 永远返回 true、非法字符被吞、负数拼成 `10--3`）**
+- 第二十八批源码：得分计算器的表达式求值器（`evalExpr` / `substState` / `scStateNum`）。逐条核实后修：
+- **`#G.playing_cards` 永远返回 true**（真 bug）：`SC_TABLE_PATHS` 里含 `G.playing_cards`，`scStateNum` 先 `SC_TABLE_PATHS.test(p)` 返回 true →
+  `if (/^G\.playing_cards$/.test(p)) return e.deckCards + ...` 成了**死代码**。而规则里 `Stone Joker` / `Steel Joker` 等的真实用法都是 `#G.playing_cards`（数量）。
+  修：只有**不带 `#`** 的表名才走存在性返回 true。**核实**：全文件 14 处 `G.playing_cards`，不带 `#` 的全在 `external` 列表里（不是表达式）。
+- **非法字符被静默吞掉**（真 bug）：`s.match(/[A-Za-z_][A-Za-z0-9_.]*|\d+(?:\.\d+)?|[-+*/()]/g)` 跳过不认识字符 —— `2^3`→`23`、`10%3`→`103`、`.5`→`5`。
+  修：`tokens.join('')` 与原文去空白比较，不一致就返回 null（不瞎算）。
+- **负数替换拼成 `10--3`**（真 bug）：`tokens.map(...).join('')` —— mult 为 -3 时 `10 - mult` 变 `10--3`（JS 当自减）→ null。
+  修：`.join(' ')`（运算符之间留空格，也防相邻数字粘连）。
+- **`growth` 为 0 时被 `growth ?` 丢掉**：改 `growth != null`。
+- **`get()` 里 cfg 缺中间层直接 return undefined**，绕过 `MUTABLE_FIELDS` 归零（`extra.chips` 无 extra → undefined 而非 0）。修：break 后继续走归零。
+- **`substState` 正则缺 `discard`**（`SC_TABLE_PATHS` 里有 `G.discard`）：修：正则加 `discard`。
+- 回归：`scoreCalc`（180/160/220/75）/ `scoreState` / `scoreDebug` / `scoreCoverage` 全 ✅。
+
 **第一百零五轮（`gpt-6.3-astra` 复审 `mkCondSnippet` / `mkEffectLua` / `mkManifest`：Lua 注入、四种时机丢条件、create_card 写法错）**
 - 第二十七批源码：条件/效果代码生成（`mkCondSnippet` / `mkEffectLua`）、`mkManifest` / `mkBuildFiles`。逐条核实后修：
 - **`mkCondSnippet` Lua 注入**（真 bug）：`suit` / `hand` / `enh` / `edition` / `seal` 直接拼 `v` 进引号字符串，`rank`/`count`/`deckcount` 的数字也直接拼
