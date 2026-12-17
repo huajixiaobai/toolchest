@@ -3230,6 +3230,10 @@ function selectItem (id, silent) {
 function renderDetail () {
   const d = document.getElementById('detail');
   const it = S.sel ? BY_ID[S.sel] : null;
+  /* 第 90 轮（gpt-6.3-astra 复审）：detailTimer（盲注动画的 setInterval）以前只在 render() 开头清 ——
+     但 renderDetail() 也会被单独调用（计分器里选牌、点小丑），那时旧定时器还活着：继续改
+     S.blindFrame、重绘已经脱离 DOM 的旧画布并持有旧节点。现在入口也清掉。 */
+  if (detailTimer) { clearInterval(detailTimer); detailTimer = null; }
   if (!it) {
     d.className = 'empty';
     d.innerHTML = '<div><div style="font-size:30px;opacity:.3">🂡</div><div style="margin-top:10px">从左侧选一项查看详情<br><span style="font-size:11.5px">支持搜索 <kbd>/</kbd>，如 <kbd>cat:Joker cost&gt;=5</kbd></span></div></div>';
@@ -3280,7 +3284,7 @@ function renderDetail () {
     const box = document.createElement('div'); box.className = 'names';
     box.innerHTML = `<div class="n"><i>Mod</i><span>${esc(it.sourceName || it.source)}</span></div>
       <div class="n"><i>Mod ID</i><span class="mono">${esc(it.source)}</span></div>` +
-      (it.modFile ? `<div class="n"><i>声明于</i><span class="mono">${esc(it.modFile)}${it.modLine ? ':' + it.modLine : ''}</span></div>` : '') +
+      (it.modFile ? `<div class="n"><i>声明于</i><span class="mono">${esc(it.modFile)}${it.modLine ? ':' + esc(String(it.modLine)) : ''}</span></div>` : '') +
       `<div class="n"><i>原始键</i><span class="mono">${esc(it.set || '')}${it.cat && it.set && it.set !== it.cat ? ' / ' + esc(it.cat) : ''}</span></div>`;
     s0.appendChild(box);
     const btns = document.createElement('div'); btns.className = 'btns'; btns.style.marginTop = '9px';
@@ -3315,10 +3319,15 @@ function renderDetail () {
     const row = document.createElement('div');
     row.style.cssText = 'display:flex;align-items:center;gap:9px;flex-wrap:wrap';
     const sl = document.createElement('input');
+    /* 第 90 轮（gpt-6.3-astra 复审）：S.blindFrame 可能是上次选的别的盲注留下的（比如 20），
+       而这张只有 5 帧 —— 滑杆会钳到 4、S.blindFrame 还是 20 → 标签显示「帧 21 / 5」。
+       进面板前先钳到合法范围（tileLayer 自己用取模兜底，这里让「显示」也一致）。 */
+    S.blindFrame = Math.max(0, Math.min(frames - 1, S.blindFrame | 0));
     sl.type = 'range'; sl.min = '0'; sl.max = String(frames - 1); sl.step = '1'; sl.value = String(S.blindFrame);
     sl.style.cssText = 'flex:1;min-width:140px;accent-color:var(--accent)';
     const lab = document.createElement('span'); lab.className = 'mono'; lab.style.color = 'var(--fg3)';
-    const setLab = () => { lab.textContent = `帧 ${S.blindFrame} / ${frames}`; };
+    /* 第 90 轮（gpt-6.3-astra 复审）：滑杆 0~20 但标签写着「帧 0/21..20/21」偏一 —— 改成 1-based（帧 1/21）。 */
+    const setLab = () => { lab.textContent = `帧 ${S.blindFrame + 1} / ${frames}`; };
     setLab();
     const play = document.createElement('button'); play.className = 'btn'; play.textContent = '▶ 播放';
     sl.oninput = () => { S.blindFrame = +sl.value; setLab(); paintPreview(); };
@@ -3341,7 +3350,9 @@ function renderDetail () {
   if (langs.length) {
     const ns = sect('其它语言名称');
     const box = document.createElement('div'); box.className = 'names';
-    for (const c of langs) box.innerHTML += `<div class="n"><i>${langLabel(c)}</i><span>${esc(it.i18n[c])}</span></div>`;
+    /* 第 90 轮（gpt-6.3-astra 复审）：`box.innerHTML +=` 在循环里每次重建整块 DOM（n 次解析）——
+       改成一次性拼好。langLabel 也过一次 esc（它的 fallback 是 it.i18n 的 key，可能来自 mod）。 */
+    box.innerHTML = langs.map((c) => `<div class="n"><i>${esc(langLabel(c))}</i><span>${esc(it.i18n[c])}</span></div>`).join('');
     ns.appendChild(box);
   }
   const txlangs = Object.keys(it.text || {}).filter((c) => c !== S.lang && (it.text[c] || []).length);
@@ -3349,7 +3360,7 @@ function renderDetail () {
     const s2 = sect('其它语言描述');
     for (const c of txlangs) {
       const b = document.createElement('div'); b.style.marginBottom = '8px';
-      b.innerHTML = `<div style="font-size:11px;color:var(--fg3);margin-bottom:2px">${langLabel(c)}</div><div class="desc">${(it.text[c] || []).map((l) => `<span class="ln">${markup(l)}</span>`).join('')}</div>`;
+      b.innerHTML = `<div style="font-size:11px;color:var(--fg3);margin-bottom:2px">${esc(langLabel(c))}</div><div class="desc">${(it.text[c] || []).map((l) => `<span class="ln">${markup(l)}</span>`).join('')}</div>`;
       s2.appendChild(b);
     }
   }

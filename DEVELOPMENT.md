@@ -449,6 +449,17 @@ node bundle.js
 
 ## 九、更新记录
 
+**第九十轮（`gpt-6.3-astra` 复审 `renderDetail` 详情面板：定时器残留、帧数标签偏一、帧索引越界、innerHTML O(n²)）**
+- 第十二批源码：`renderDetail` 头部（大图预览 / 多语言名称 / 动画帧滑杆 / 导出按钮）。逐条核实后修：
+- **`detailTimer` 只在 `render()` 开头清**（真 bug）：`renderDetail()` 也会被单独调用（计分器里选牌/点小丑），
+  那时旧的盲注动画 `setInterval` 还活着 —— 继续改 `S.blindFrame`、重绘已脱离 DOM 的旧画布并持有旧节点。修：`renderDetail` 入口也清。
+- **帧数标签偏一**：滑杆 0~20 但标签写「帧 0/21..20/21」。改成 1-based「帧 1/21」。**实测**：blind 场景 label 从 `帧 7 / 21` → `帧 8 / 21` ✓。
+- **`S.blindFrame` 可能越界**：上次选了 20 帧的盲注、换到只有 5 帧的 —— 滑杆钳到 4 但 S.blindFrame 还是 20 → 标签「帧 21 / 5」。
+  `tileLayer` 自己取模兜底不影响画面，但显示不一致。修：进面板前 `Math.max(0, Math.min(frames-1, S.blindFrame|0))`。
+- **`box.innerHTML +=` 循环**（O(n²)，n 次重解析）：改成 `langs.map(...).join('')` 一次写入。
+- **XSS 防护**（防御性）：`langLabel(c)` 的 fallback 是 `it.i18n` 的 key（可能来自 mod）；`it.modLine` 现在也过 `esc()`。
+- 回归：`blind` / `jokers` / `codex` / `tarot` 全 ✅。
+
 **第八十九轮（`gpt-6.3-astra` 复审 `viewForge` 中部：贴纸摘要没查 compat、动画按钮状态失同步、每帧重建画布）**
 - 第十一批源码：`viewForge` 中部（导出按钮 / 组合详情 / 动画按钮 / paintPreview）。逐条核实后修：
 - **贴纸摘要没检查 `eternal_compat` / `perishable_compat`**（真 bug）：`paintPreview` 的 `one` 里 `st` 直接看 `F2.stickers.eternal && '永恒'`，
