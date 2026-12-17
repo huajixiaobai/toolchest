@@ -56,8 +56,13 @@ const atlasList = []
 function resolvePath (p) {
   if (typeof p === 'string') return p
   if (p && typeof p === 'object' && p.expr) {
-    const strs = [...p.expr.matchAll(/"([^"]*)"/g)].map((m) => m[1])
-    if (strs.length >= 2) return strs[0] + '1' + strs.slice(1).join('')
+    /* 第 94 轮（gpt-6.3-astra 复审）：只扫了双引号字符串，单引号的路径拼不出来；
+       另外只要 ≥2 段就插 '1' —— `"foo/".."bar.png"` 会变 `foo/1bar.png`。
+       Lua 里路径是靠 `scaling`（1x/2x）拼的，只有 expr 里出现 scaling 才该插 '1'。 */
+    const strs = [...p.expr.matchAll(/["']([^"']*)["']/g)].map((m) => m[1])
+    if (!strs.length) return null
+    const scaling = /scaling/.test(p.expr)
+    if (strs.length >= 2 && scaling) return strs[0] + '1' + strs.slice(1).join('')
     return strs.join('')
   }
   return null
@@ -69,6 +74,10 @@ for (const rec of Object.values(ASSET_IMAGES)) atlasList.push({ name: rec.name, 
 const TEX = 'resources/textures/'
 const atlases = {}
 for (const a of atlasList) {
+  /* 第 94 轮（gpt-6.3-astra 复审）：resolvePath 可能返回 null → a.path.replace 崩。
+     还有 px/py 缺失或 0 时：img.width/(scale*0) = Infinity → JSON 里变 null（试过）。
+     一次性堵这两个。 */
+  if (!a.path) { warnings.push('无法解析贴图路径 ' + a.name); continue }
   const rel = a.path.replace(/^resources\/textures\//, '')
   const x2 = rel.replace(/^1x\//, '2x/') // ship the 2x art: same image, twice the pixels
   const file = exists(TEX + x2) ? x2 : rel
@@ -76,10 +85,12 @@ for (const a of atlasList) {
   if (!exists(full)) { warnings.push('缺少贴图 ' + file); continue }
   const img = pngSize(bytesAt(full))
   const scale = file.startsWith('2x/') ? 2 : 1
+  const px = a.px > 0 ? a.px : 71
+  const py = a.py > 0 ? a.py : 95
   atlases[a.name] = {
-    name: a.name, file, px: a.px, py: a.py, w: img.width, h: img.height, scale,
-    cols: Math.max(1, Math.round(img.width / (scale * a.px))),
-    rows: Math.max(1, Math.round(img.height / (scale * a.py))),
+    name: a.name, file, px, py: py, w: img.width, h: img.height, scale,
+    cols: Math.max(1, Math.floor(img.width / (scale * px))),
+    rows: Math.max(1, Math.floor(img.height / (scale * py))),
     frames: a.frames || null, kind: a.kind,
   }
 }
@@ -275,7 +286,9 @@ function nameI18n (key, set, fallback) {
     const d = locData[code].descriptions[set]?.[key]
     if (d && d.name) out[code] = d.name
   }
-  if (!Object.keys(out).length && fallback) out['en-us'] = fallback
+  /* 第 94 轮（gpt-6.3-astra 复审）：以前只有「一个名字都没有」才回退 en-us ——
+     名称表里只有中文、没有英文时 en-us 会缺。补上：en-us 缺失就用 fallback。 */
+  if (!out['en-us'] && fallback) out['en-us'] = fallback
   return { i18n: out, name: out['en-us'] || fallback || key }
 }
 
@@ -304,7 +317,8 @@ function nameCand (keys, sets, fallback) {
       if (man) out[code] = man
     }
   }
-  if (!Object.keys(out).length && fallback) out['en-us'] = fallback
+  /* 第 94 轮：同上 —— en-us 缺失就回退 fallback，不再要求「一个名字都没有」 */
+  if (!out['en-us'] && fallback) out['en-us'] = fallback
   return { i18n: out, name: out['en-us'] || fallback || keys[0] }
 }
 

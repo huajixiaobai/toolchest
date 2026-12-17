@@ -449,6 +449,21 @@ node bundle.js
 
 ## 九、更新记录
 
+**第九十四轮（`gpt-6.3-astra` 复审 `databuild.js`：resolvePath 返回 null 崩溃、atlas 行列 NaN/Infinity、英文名回退漏）**
+- 第十六批源码：`databuild.js`（把游戏 Lua 数据构建成查看器数据集：buildData / resolvePath / candidatesFor / fillVars / nameI18n）。逐条核实后修：
+- **`resolvePath` 返回 null → 构建崩溃**（真 bug）：`a.path.replace(...)` 之前没有判空。修：`for (const a of atlasList) { if (!a.path) { warnings.push(...); continue } ... }`。
+- **`resolvePath` 路径拼接歪了**（真 bug）：只扫了双引号（单引号路径拼不出来），并且只要 ≥2 段就插 `'1'`
+  —— `"foo/".."bar.png"` 变 `foo/1bar.png`。修：单双引号都扫；只有 expr 里出现 `scaling` 才插 `'1'`。
+- **atlas 的行列数可能是 NaN / Infinity**（真 bug）：`px` 缺失或 0 时 `img.width / (scale * 0)` = Infinity → JSON 变 `null`。
+  修：`px > 0 ? px : 71`（py 同理 95），并用 `Math.floor` 代替 `Math.round`。
+- **`nameI18n` / `nameCand` 的英文名回退漏**（真 bug）：`if (!Object.keys(out).length && fallback)` 只在「一个名字都没有」时回退
+  —— 名称表里只有中文、没有英文时 `en-us` 缺。修：`if (!out['en-us'] && fallback) out['en-us'] = fallback`（两处）。
+- **未采纳（如实记录）**：`fillVars` 的 `__dynamic` 留 `#n#` —— 核实后确认 `#n#` 在计分器里是用来**做控件替换**的
+  （`scJokerDescHtml` 把 `#n#` 换成花色下拉等），不能换成别的文字；界面里也已有「原始本地化文本（含 #n# 占位符）」提示。
+- 回归：`test-gameparse.js`（exe 解析 527 items/69 atlases/136 textures，与 out/data.json 完全一致）✅；
+  `codex / jokers / sealSticker / allItems` 全 ✅；站点 28/28；Lua 语义 10/10。
+- **推送**：上一轮 `8ec3e83` 推送因网络（`Failed to connect to github.com:443`）失败，本轮重试。
+
 **第九十三轮（`gpt-6.3-astra` 复审 `gameparse.js`：`f.bytes` 撞上 Blob.bytes() 方法、压缩方式没校验、中央目录静默 break）**
 - 第十五批源码：`gameparse.js`（把用户自己的 Balatro exe / 游戏文件夹在浏览器里解析成数据集）。逐条核实后修：
 - **`f.bytes` 撞上浏览器原生的 `Blob.prototype.bytes()`**（真 bug）：新版 Chrome 的 `File` 继承了 `Blob.bytes()`（方法）——
