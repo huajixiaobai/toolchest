@@ -449,6 +449,22 @@ node bundle.js
 
 ## 九、更新记录
 
+**第九十一轮（`gpt-6.3-astra` 复审 `boot.js` 启动页：拖放 files 过时取值、IDB 事务 abort 挂死、连接不关）**
+- 第十三批源码：`boot.js`（「自带游戏文件」启动页：拖放/文件选择、IndexedDB 缓存）。逐条核实后修：
+- **拖放 fallback 在 await 之后取 `dt.files`**（真 bug）：drop 事件结束后浏览器可能进 protected mode，
+  `dt.files` 返回空列表 → 拖文件「没反应」。修：函数开头**同步**快照 `const fallback = Array.from((dt && dt.files) || [])`。
+- **混合拖放丢文件**（真 bug）：部分 item 的 `webkitGetAsEntry()` 返回 null，但其它 entry 成功时直接 `return out` → 这些文件被丢。
+  修：对没有 entry 的 item 用 `getAsFile()` 补上，并按 name+size 去重合并。
+- **IndexedDB 事务 abort 会让 Promise 永久 pending**（真 bug）：`cachePut/get/drop` 只监听 `oncomplete/onerror`，事务在提交阶段被 abort
+  （配额/磁盘失败）时永远等不到结果。修：补 `tx.onabort`（put/get 时 reject，drop 时 resolve）。
+- **IndexedDB 连接不关闭**（真 bug）：每次操作都 `open` 但从不 `close` —— 以后升级数据库版本会被旧连接阻塞。
+  修：三个缓存函数 `finally { db.close() }`，并给连接挂 `db.onversionchange = () => db.close()`；`idbOpen` 补 `onblocked` 拒绝（避免无限等）；
+  `createObjectStore` 前先 `objectStoreNames.contains(STORE)`。
+- **验证方法（重要记录）**：站点场景（siteHome/siteViewer/liveBoot/siteFontLive/bootPhone/siteRemember）需要 `BALATRO_PAGE` 指向
+  **跑着的本地服务器**（`node .work/serve.js --dir docs --port 8137`）。直接跑（默认 PAGE 是单文件 file://）会 `chrome-error://chromewebdata/` ——
+  **这不是 bug，是测试跑错了姿势**。起服务器后重跑：`siteHome / siteViewer / liveBoot / siteFontLive / bootPhone / siteRemember` 全部 ✅
+  （liveBoot `appBooted:true` items 527 / atlases 69 / textureUrls 136；siteRemember 显示「已载入上次解析的素材」）。
+
 **第九十轮（`gpt-6.3-astra` 复审 `renderDetail` 详情面板：定时器残留、帧数标签偏一、帧索引越界、innerHTML O(n²)）**
 - 第十二批源码：`renderDetail` 头部（大图预览 / 多语言名称 / 动画帧滑杆 / 导出按钮）。逐条核实后修：
 - **`detailTimer` 只在 `render()` 开头清**（真 bug）：`renderDetail()` 也会被单独调用（计分器里选牌/点小丑），

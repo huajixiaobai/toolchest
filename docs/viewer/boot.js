@@ -1502,12 +1502,29 @@ if (typeof window !== 'undefined') window.__DATABUILD__ = { buildData }
     })
   }
   async function filesFromDrop (dt) {
+    /* 第 91 轮（gpt-6.3-astra 复审）：
+       ① `dt.files` 必须在 drop 事件里 **同步** 取走 —— await 之后浏览器可能进入 protected mode，
+          `dt.files` 返回空列表（拖文件就「没反应」）。
+       ② 部分 item 的 webkitGetAsEntry() 返回 null（比如不是真文件），但其它 entry 成功时
+          以前直接 `return out`，这些文件被静默丢掉 → 现在对没 entry 的 item 用 getAsFile() 补上。 */
+    const fallback = Array.from((dt && dt.files) || [])
     const out = []
     const items = dt && dt.items ? Array.from(dt.items) : []
     const entries = []
-    for (const it of items) if (it.kind === 'file' && typeof it.webkitGetAsEntry === 'function') { const en = it.webkitGetAsEntry(); if (en) entries.push(en) }
-    if (entries.length) { await Promise.all(entries.map((en) => filesFromEntry(en, out, ''))); if (out.length) return out }
-    return Array.from((dt && dt.files) || [])
+    const loose = []
+    for (const it of items) {
+      if (it.kind !== 'file') continue
+      let en = null
+      if (typeof it.webkitGetAsEntry === 'function') { try { en = it.webkitGetAsEntry() } catch (e) { en = null } }
+      if (en) entries.push(en)
+      else if (typeof it.getAsFile === 'function') { const f = it.getAsFile(); if (f) loose.push(f) }
+    }
+    if (entries.length) await Promise.all(entries.map((en) => filesFromEntry(en, out, '')))
+    /* entry 拿到的文件 + 没有 entry 的散文件（去重：按 name+size） */
+    const seen = new Set(out.map((f) => f.name + ':' + f.size))
+    for (const f of loose) { const k = f.name + ':' + f.size; if (!seen.has(k)) { seen.add(k); out.push(f) } }
+    if (out.length) return out
+    return loose.length ? loose : fallback
   }
 
   /** The status box lives in the start screen; these work before/after it exists. */
@@ -1564,38 +1581,59 @@ if (typeof window !== 'undefined') window.__DATABUILD__ = { buildData }
     return new Promise((resolve, reject) => {
       if (!window.indexedDB) return reject(new Error('no indexedDB'))
       const req = indexedDB.open(DB_NAME, 1)
-      req.onupgradeneeded = () => { try { req.result.createObjectStore(STORE) } catch (e) { /* ignore */ } }
-      req.onsuccess = () => resolve(req.result)
+      /* 第 91 轮（gpt-6.3-astra 复审）：onblocked（别的标签页还开着旧连接）以前没处理 —— 会无限等。 */
+      req.onblocked = () => reject(new Error('indexedDB blocked'))
+      req.onupgradeneeded = () => {
+        try { if (!req.result.objectStoreNames.contains(STORE)) req.result.createObjectStore(STORE) }
+        catch (e) { /* ignore */ }
+      }
+      req.onsuccess = () => {
+        const db = req.result
+        /* 别的页面升级数据库时，这页的连接要主动让路（否则会阻塞升级） */
+        db.onversionchange = () => { try { db.close() } catch (e) { /* ignore */ } }
+        resolve(db)
+      }
       req.onerror = () => reject(req.error || new Error('indexedDB open failed'))
     })
   }
   async function cachePut (rec) {
     const db = await idbOpen()
-    return new Promise((resolve, reject) => {
-      const tx = db.transaction(STORE, 'readwrite')
-      tx.objectStore(STORE).put(rec, KEY)
-      tx.oncomplete = () => resolve(true)
-      tx.onerror = () => reject(tx.error)
-    })
+    try {
+      return await new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE, 'readwrite')
+        tx.objectStore(STORE).put(rec, KEY)
+        tx.oncomplete = () => resolve(true)
+        tx.onerror = () => reject(tx.error)
+        /* 第 91 轮：事务可能在提交阶段 abort（配额/磁盘失败）—— 以前只监听 onerror/oncomplete，
+           被 abort 时 Promise 永远 pending。 */
+        tx.onabort = () => reject(tx.error || new Error('IDB aborted'))
+      })
+    } finally { try { db.close() } catch (e) { /* ignore */ } }
   }
   async function cacheGet () {
     const db = await idbOpen()
-    return new Promise((resolve, reject) => {
-      const tx = db.transaction(STORE, 'readonly')
-      const g = tx.objectStore(STORE).get(KEY)
-      g.onsuccess = () => resolve(g.result || null)
-      g.onerror = () => reject(g.error)
-    })
+    try {
+      return await new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE, 'readonly')
+        const g = tx.objectStore(STORE).get(KEY)
+        g.onsuccess = () => resolve(g.result || null)
+        g.onerror = () => reject(g.error)
+        tx.onabort = () => reject(tx.error || new Error('IDB aborted'))
+      })
+    } finally { try { db.close() } catch (e) { /* ignore */ } }
   }
   async function cacheDrop () {
     try {
       const db = await idbOpen()
-      await new Promise((resolve) => {
-        const tx = db.transaction(STORE, 'readwrite')
-        tx.objectStore(STORE).delete(KEY)
-        tx.oncomplete = () => resolve()
-        tx.onerror = () => resolve()
-      })
+      try {
+        await new Promise((resolve) => {
+          const tx = db.transaction(STORE, 'readwrite')
+          tx.objectStore(STORE).delete(KEY)
+          tx.oncomplete = () => resolve()
+          tx.onerror = () => resolve()
+          tx.onabort = () => resolve()
+        })
+      } finally { try { db.close() } catch (e) { /* ignore */ } }
     } catch (e) { /* ignore */ }
   }
 
