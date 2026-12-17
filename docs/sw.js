@@ -1,6 +1,6 @@
 /* 素材工具箱 — offline cache for the whole site (homepage + every tool page).
    The cache name carries the build id, so a rebuilt site never serves a stale page. */
-const BUILD = '546dbde695'
+const BUILD = '4da55208c6'
 const CACHE = 'toolbox-' + BUILD
 const CORE = [
   "./",

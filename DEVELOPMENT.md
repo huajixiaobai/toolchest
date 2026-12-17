@@ -449,6 +449,13 @@ node bundle.js
 
 ## 九、更新记录
 
+**第七十八轮（用户反馈「有些 bug」：实测出 3 个真 bug）**
+- **① `mkTag` 被定义了两次，旧版把新版盖掉了**。第 41/42 轮重写了 `mkTag()`（按类型给胶囊：小丑牌→稀有度/价格/立绘；消耗品→牌组/价格；补充包→包型/选几张/给几张/价格；盲注→底注/需求；其它→类型名），但**旧的 `mkTag` 定义留在了后面**（JS 函数声明提升，后面的覆盖前面的）→ 新版全白写。实测：预览卡上 Joker 显示「阿尔法普通$4」✅，但 Consumable 只有「测试塔罗$4」（缺牌组）、Booster 只有「测试补充包$4」（缺包型/张数）、Blind 只有「测试盲注$4」（缺底注/需求）。修法：删掉第二个（旧）`mkTag`，只留新版。修后实测：Consumable「测试塔罗塔罗$4」、Booster「测试补充包补充包选 1 / 给 3$4」、Blind「测试盲注底注 1–10需求 ×2」、Seal/Back/Enhanced/Edition/Tag 各显示类型名。
+- **② `mkPlaceholderText()` 自己调自己 → 无限递归 → 栈溢出**。原写法 `MK.type === 'Joker' ? mkPlaceholderText() : '…'`，当**小丑牌的效果为空**（用户删掉效果行 / 效果拆不出数值）时 `mkShownText()` 返回空串 → 走到 `mkPlaceholderText()` → 又调自己 → `Maximum call stack size exceeded`，渲染被 `render()` 的 try/catch 兜住，**整个 Mod 制作器界面变成「Mod 制作器出错：Maximum call stack size exceeded」**（`.maker` 都不存在了）。实测：清空 Joker 效果后 `renderOk` 但 `contentErr` 是那条错误。修法：Joker 分支改成返回占位文案「（还没有效果：点一下上面的预设，或加一条效果）」。修后实测：`contentErr` 变成正常界面、`hasMaker:true`、预览显示占位文案。
+- **③ Enhanced / Edition 的 `config` 导出是空的**。界面预览用 `MK_TYPE_FIELDS` 的默认值兜底（显示「固定 +筹码 30；固定 +倍率 4」/「×倍率 1.5」），但 `mkItemLua` 里直接读 `MK.t[k]`（用户没改过时是 `undefined`）→ `Number(undefined)` 是 `NaN` → 被 `.filter(k => Number(t2[k]))` 过滤掉 → **`config = { }` 空**。实测：Enhanced 界面 chips=30，但 Lua 里 `config = {  }`；手动改成 45 才变成 `config = { chips = 45 }`。修法：加 `tv(k)` 用字段表默认值兜底，`['chips','mult','xmult'].filter(k => tv(k) !== undefined && Number(tv(k)) !== 0 && !Number.isNaN(Number(tv(k))))`。修后实测：Enhanced 未改动时 `config = { chips = 30, mult = 4 }`；改成 45 后 `config = { chips = 45, mult = 4 }`。
+- 回归：`codex / jokers / tarot / forge / atlas / hands / data / search` + `modMaker / mkProject / mkTypes / mkMotion / mkGif` + `sealSticker / legendary / animExport / export` 全部 ✅ 0 报错。
+- 顺手留下 8 个临时探针（`probe-mktag.js` / `probe-enhcfg.js` / `probe-recursion*.js` 等，都在 `.work/verify/`，是验证这 3 个 bug 的复现脚本）。
+
 **第七十四轮（补账 + config 输入框的依赖写进标签）**
 - 第 66–73 轮的账一次性补在下面几条里（之前连着 8 轮在赶功能/修工具，没记）。
 - 查清一件小事：`config` 那个输入框是 `<input data-mk="config">`、**没有 id**（所以我上一轮想加的提示锚点没命中），真正的写入按钮是 `#mkApplyCfg`。现在把依赖写进它的标签：「config 覆盖（JSON，可留空）—— 填完要点右边「把 config JSON 写进 Lua」，点了才进 Lua」，省得用户以为填了没反应。

@@ -6299,7 +6299,10 @@ const MK_DEFAULT_NAME = {
 function mkShownText () { return MK.textZh || mkAutoText('zh') || '' }
 /** 预览里那句占位文案：小丑牌提示去选预设，其它类型提示专属设置还没填 */
 function mkPlaceholderText () {
-  return MK.type === 'Joker' ? mkPlaceholderText() : '（这个类型还有专属设置没填）';
+  /* 注意：这里以前写成了 `MK.type === 'Joker' ? mkPlaceholderText() : ...` —— 自己调自己，
+     只要小丑牌的 effects 为空（比如用户删掉了效果行），render 就会无限递归 → 栈溢出，
+     整个 Mod 制作器界面变成「Mod 制作器出错：Maximum call stack size exceeded」。 */
+  return MK.type === 'Joker' ? '（还没有效果：点一下上面的预设，或加一条效果）' : '（这个类型还有专属设置没填）';
 }
 /** 类型专属设置的当前值 → 一行行读得懂的说明（盲注：底注 1–10 / 需求 ×2 / 削弱梅花…） */
 function mkTypeSummaryLines () {
@@ -6355,13 +6358,6 @@ function mkTag () {
     bits.push('需求 ×' + (t.blind_mult || 2));
   } else bits.push(mkType()[1]);
   return bits.map((b) => '<i class="mktag">' + esc(String(b)) + '</i>').join('');
-}
-function mkTag () {
-  const bits = [];
-  if (MK.type === 'Joker') bits.push(...MK_RARITY.filter((r) => r[0] === MK.rarity).map((r) => r[1]));
-  bits.push('$' + MK.cost);
-  if (MK.soul.on && MK.type === 'Joker') bits.push('有立绘');
-  return bits.map((b) => '<i class="mktag">' + b + '</i>').join('');
 }
 /** 和哪张原版牌的效果一样（只有一条效果时给个参照，用户一眼知道自己在做什么） */
 function mkClosestVanilla () {
@@ -7449,11 +7445,18 @@ function mkItemLua () {
     L.push('    end');
     L.push('}');
   } else if (MK.type === 'Enhanced' || MK.type === 'Edition') {
-    const t2 = MK.t;
+    /* 类型专属字段在 MK.t 里可能还没被用户改过 → 是 undefined。
+       界面预览用 MK_TYPE_FIELDS 的默认值兜底（显示 30 / 4 / 1.5），
+       但以前这里直接读 t2[k]，结果 Number(undefined)=NaN 被 filter 掉 → 导出的 config 是空的！
+       （用户看到「固定 +筹码 30；固定 +倍率 4」，生成的 Lua 却是 config = { }）
+       统一用字段表里的默认值兜底，保证「界面上看到什么，Lua 里就写什么」。 */
+    const tf = {};
+    (MK_TYPE_FIELDS[MK.type] || []).forEach((f) => { tf[f[0]] = f[3] });
+    const tv = (k) => (MK.t[k] !== undefined ? MK.t[k] : tf[k]);
     L.push('SMODS.' + (MK.type === 'Enhanced' ? 'Enhancement' : 'Edition') + ' {');
     L.push("    key = '" + key + "',");
     L.push.apply(L, loc);
-    L.push('    config = { ' + ['chips', 'mult', 'xmult'].filter((k) => Number(t2[k])).map((k) => (k === 'xmult' ? 'x_mult' : k) + ' = ' + t2[k]).join(', ') + ' },');
+    L.push('    config = { ' + ['chips', 'mult', 'xmult'].filter((k) => tv(k) !== undefined && Number(tv(k)) !== 0 && !Number.isNaN(Number(tv(k)))).map((k) => (k === 'xmult' ? 'x_mult' : k) + ' = ' + tv(k)).join(', ') + ' },');
     L.push("    atlas = 'sheet_" + slug + "',");
     L.push('    pos = { x = ' + (MK.art.pos.x || 0) + ', y = ' + (MK.art.pos.y || 0) + ' },');
     L.push('    unlocked = true,');
@@ -8284,7 +8287,10 @@ function mkApplyCloneFrom (id) {
     art: { atlas: (mkItemArt(it) || { atlas: MK.art.atlas, pos: { x: 0, y: 0 } }).atlas, pos: Object.assign({ x: 0, y: 0 }, (mkItemArt(it) || {}).pos || {}), upload: null, uploadName: '', frames: null, animated: false, weights: null, gen: null, delays: null, speed: 1 },
     nameZh: nm(it, 'zh_CN'), nameEn: nm(it, 'en-us'), textZh: zh2.join(' '), textEn: ((it.text && it.text['en-US']) || (it.text && it.text['en-us']) || []).join(' '),
     rarity: it.rarity || MK.rarity, cost: it.cost || MK.cost, order: it.order || MK.order, weight: it.weight || MK.weight,
-    effects: effects.length ? effects : MK.effects,
+    /* 拆不出数值就清空效果行，**不再沿用上一张牌的** ——
+       否则切换预设时会看着像"效果没换"（实测：四张花色小丑都显示了上一张 j_joker 的 mult=4）。
+       原文已经在描述里，效果请用户自己挑一条，生成的 Lua 也如实只带一条注释。 */
+    effects: effects,
     set: setOut,
     t: t2,
   });

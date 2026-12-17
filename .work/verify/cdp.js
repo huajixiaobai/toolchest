@@ -3521,6 +3521,23 @@ const SCENARIOS = {
         stateValue:B.maker.project.modId, handlerRan:(B.maker.project.modId==="zzzprobe"),
         manifestChanged:mB!==mA, mBeforeHead:mB.slice(0,70), mAfterHead:mA.slice(0,70) };
     }
+    /* 用户反馈：切换预设后效果行没换成那张牌的。逐张原版小丑量清楚 */
+    r.jokerEffects=[];
+    {
+      const jids=B.maker.itemsByCat("Joker").slice(0,10);
+      for (const jid of jids) {
+        B.maker.select(0); B.maker.typeChip("Joker"); await __V.wait(220);
+        const res2=B.maker.applyClone(jid); await __V.wait(420);
+        const st=B.maker.state;
+        const d2=B.maker.itemData(jid);
+        r.jokerEffects.push({ id:jid,
+          effects:(st.effects||[]).map(function(e){ return e.eff+"="+e.val }),
+          n:(st.effects||[]).length,
+          cfg:(d2&&d2.config)?d2.config.slice(0,90):"",
+          text:(st.textZh||"").slice(0,20) });
+      }
+      r.jokerEffectsSummary=r.jokerEffects.map(function(x){ return x.id+" → ["+x.effects.join(",")+"]"+(x.n?"":"（空！）") }).join("  ||  ");
+    }
     r.cloneSummary=(r.cloneByType||[]).map(function(x){ return (x.cat||"?")+"→"+(x.typeAfter||"?")+" 专属"+x.tKeys+" 效果"+x.effects+" cost进Lua:"+(x.luaHasCost?"是":"否")+" "+String(x.tSample||"") }).join("  ||  ");
     r.perTypeEdit=[];
     /* ③ 的验证：每种类型改一个专属字段，Lua 必须跟着变 */
