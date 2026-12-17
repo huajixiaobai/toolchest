@@ -1,4 +1,4 @@
-window.__APP_BUILD__ = "c9f919a3";
+window.__APP_BUILD__ = "fb39804d";
 /* ============================================================================
  * Compile the game's own shaders — vanilla and mod — for WebGL.
  *
@@ -3071,12 +3071,16 @@ function viewForge (root) {
     if (head) head.textContent = `${base.width}×${base.height} · ${dir} · ${forgeBaseItem().name}`;
     const holder = left.querySelector('.pvbox');
     if (holder) {
-      holder.innerHTML = '';
-      const shown = newCanvas(base.width, base.height);
-      shown.getContext('2d').drawImage(base, 0, 0);
+      /* 第 89 轮（gpt-6.3-astra 复审）：以前每帧 innerHTML='' + newCanvas（动画 60fps 就是每秒 60 次
+         销毁重建 DOM/画布）。改成复用同一个 canvas，只在尺寸变了才设 width/height，绘制前 clearRect。 */
+      let shown = holder.querySelector('canvas');
+      if (!shown) { shown = newCanvas(base.width, base.height); holder.appendChild(shown); }
+      if (shown.width !== base.width || shown.height !== base.height) { shown.width = base.width; shown.height = base.height; }
+      const sctx = shown.getContext('2d');
+      sctx.clearRect(0, 0, shown.width, shown.height);
+      sctx.drawImage(base, 0, 0);
       const maxW = isNarrow() ? 88 : 320;
       shown.style.cssText = `width:${Math.min(maxW, previewWidth(base, 200))}px;height:auto;image-rendering:pixelated;display:block;pointer-events:none;-webkit-user-drag:none`;
-      holder.appendChild(shown);
     }
     paintSummary();
     const one = [];
@@ -3087,7 +3091,14 @@ function viewForge (root) {
     if (t2.allows.edition && F2.edition && BY_ID[F2.edition]) one.push('版本 ' + nm(BY_ID[F2.edition]));
     if (t2.allows.seal && F2.seal) one.push('蜡封 ' + F2.seal);
     if (t2.allows.sticker) {
-      const st = [F2.stickers.eternal && '永恒', F2.stickers.perishable && '易腐', F2.stickers.rental && '租用', F2.stickers.color].filter(Boolean);
+      /* 第 89 轮（gpt-6.3-astra 复审）：这里没检查 eternal_compat / perishable_compat ——
+         切到不兼容主体时摘要还显示「永恒/易腐」（forgeSummary 是检查过的，两处不一致）。 */
+      const baseIt = forgeBaseItem();
+      const st = [
+        F2.stickers.eternal && baseIt.eternal_compat && '永恒',
+        F2.stickers.perishable && baseIt.perishable_compat && '易腐',
+        F2.stickers.rental && '租用', F2.stickers.color,
+      ].filter(Boolean);
       if (st.length) one.push('贴纸 ' + st.join('+'));
     }
     if (t2.allows.back && !F2.showFront) one.push('牌背');
@@ -3150,6 +3161,8 @@ function viewForge (root) {
 
     const row2 = document.createElement('div'); row2.className = 'btns'; row2.style.cssText = 'justify-content:center;margin-top:8px';
     const animBtn = document.createElement('button'); animBtn.className = 'btn'; animBtn.textContent = '▶ 实时动画预览';
+    /* 第 89 轮（gpt-6.3-astra 复审）：动画进行中重建面板时，按钮文案要跟实际状态一致（不然显示「▶ 预览」但动画在跑）。 */
+    if (S.anim.on) { animBtn.textContent = '⏸ 停止动画'; animBtn.classList.add('primary'); }
     animBtn.onclick = () => {
       if (S.anim.on) { stopAnim(); animBtn.textContent = '▶ 实时动画预览'; animBtn.classList.remove('primary'); paintPreview(); return; }
       animBtn.textContent = '⏸ 停止动画'; animBtn.classList.add('primary');
@@ -4093,6 +4106,7 @@ function renderDetail () {
     const row = document.createElement('div'); row.className = 'btns';
     const btns2 = document.createElement('div'); btns2.className = 'btns';
     const animBtn = document.createElement('button'); animBtn.className = 'btn'; animBtn.textContent = '▶ 实时动画预览';
+    if (S.anim.on) { animBtn.textContent = '⏸ 停止动画'; animBtn.classList.add('primary'); }   /* 第 89 轮：状态同步 */
     animBtn.onclick = () => {
       if (S.anim.on) { stopAnim(); animBtn.textContent = '▶ 实时动画预览'; animBtn.classList.remove('primary'); paintPreview(); return; }
       animBtn.textContent = '⏸ 停止动画'; animBtn.classList.add('primary');

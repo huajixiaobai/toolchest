@@ -449,6 +449,15 @@ node bundle.js
 
 ## 九、更新记录
 
+**第八十九轮（`gpt-6.3-astra` 复审 `viewForge` 中部：贴纸摘要没查 compat、动画按钮状态失同步、每帧重建画布）**
+- 第十一批源码：`viewForge` 中部（导出按钮 / 组合详情 / 动画按钮 / paintPreview）。逐条核实后修：
+- **贴纸摘要没检查 `eternal_compat` / `perishable_compat`**（真 bug）：`paintPreview` 的 `one` 里 `st` 直接看 `F2.stickers.eternal && '永恒'`，
+  没像 `forgeSummary`（2324 行）那样检查 `base.eternal_compat` —— 切到不兼容主体时摘要仍显示「永恒/易腐」。修：两处都检查 compat。
+- **动画按钮状态失同步**（真 bug）：`animBtn` 无条件初始化为「▶ 实时动画预览」，动画进行中（`S.anim.on`）重建面板后按钮文案与实际状态不符。
+  `viewForge` 和 `viewDetail` 两处都修：初始化时若 `S.anim.on` 就显示「⏸ 停止动画」+ primary。
+- **每帧重建画布**（性能，动画 60fps 时每秒 60 次 `innerHTML=''` + `newCanvas`）：改成复用已有 canvas，尺寸变了才改宽高，绘制前 `clearRect`。
+- 回归：`forge` / `editions` / `codex` 全 ✅。
+
 **第八十八轮（`gpt-6.3-astra` 复审 `viewHands` / `viewData`：**等级分算成加法**、Markdown 转义、坐标排序碰撞）**
 - 第十批源码：`viewHands`（牌型数据表）、`viewData`（数据总表 + CSV/JSON/Markdown 导出）。逐条核实后修：
 - **`viewHands` 的「等级分」把乘法写成了加法**（真 bug，用户可见）：`(chips + l_chips*(n-1)) + (mult + l_mult*(n-1))` —— 
