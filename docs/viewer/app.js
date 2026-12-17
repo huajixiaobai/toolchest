@@ -1,4 +1,4 @@
-window.__APP_BUILD__ = "5fbd1209";
+window.__APP_BUILD__ = "4f8681e5";
 /* ============================================================================
  * Compile the game's own shaders — vanilla and mod — for WebGL.
  *
@@ -5670,21 +5670,32 @@ function scDetectHandDetail () {
   for (const c of live) cnt[RANK_ID[c.rank]] = (cnt[RANK_ID[c.rank]] || 0) + 1;
   const groups = Object.values(cnt).sort((a, b) => b - a);
   const sc = {};
-  for (const c of live) sc[suitOf(c)] = (sc[suitOf(c)] || 0) + 1;
+  /* 第 107 轮（gpt-6.3-astra 复审）：万能牌（m_wild）在原版 is_suit(..., flush_calc=true) 里算任意花色
+     （card.lua:4067）。以前完全没处理 —— 4 红桃 + 万能牌判不出同花。 */
+  let wild = 0;
+  for (const c of live) {
+    if (c.enh === 'm_wild') { wild++; continue; }
+    sc[suitOf(c)] = (sc[suitOf(c)] || 0) + 1;
+  }
   const need = fingers ? 4 : 5;
-  const allLive = live.length === cards.length;
-  const sameSuit = allLive && live.length >= need && Object.values(sc).some((v) => v >= need);
+  /* 第 107 轮（gpt-6.3-astra 复审）：石头牌不参与花色/点数判定 —— 原版 get_flush/get_straight 只数有效牌。
+     以前要求 allLive（石头牌一出现就让 both 变 false）→ 四红桃+石头、2345+石头都判不出来。已经 filter 过 live 了，直接用。 */
+  const maxSuit = Math.max(0, ...Object.values(sc));
+  const sameSuit = live.length >= need && (maxSuit + wild) >= need;
   const isStraight = (() => {
     const u = [...new Set(live.map((c) => RANK_ID[c.rank]))].sort((a, b) => a - b);
-    if (!allLive || u.length < need) return false;
+    if (u.length < need) return false;
+    /* 第 107 轮（gpt-6.3-astra 复审）：以前要求整个点数集合连续 —— 四指开启时 `2,3,4,5,K` 应该算顺子
+       （存在长度 4 的连续子序列），旧 runs 遇到 gap 就 return false 判成高牌。改成找连续段。 */
     const runs = (arr) => {
+      let len = 1;
       for (let i = 1; i < arr.length; i++) {
         const gap = arr[i] - arr[i - 1];
-        if (gap === 1) continue;
-        if (shortcut && gap === 2) continue;          /* 捷径：跳一个点数也算连着 */
-        return false;
+        if (gap === 1 || (shortcut && gap === 2)) len++;
+        else len = 1;
+        if (len >= need) return true;
       }
-      return arr.length >= need;
+      return len >= need;
     };
     if (runs(u)) return true;
     if (u.includes(14)) {                              /* A 可以当 1（A2345） */
@@ -5712,7 +5723,9 @@ function scDetectHandDetail () {
      poker_hands（misc_functions.lua）：五条 → 四条 → 三条 → 对子 逐级派生；葫芦同时满足 两对/对子；
      同花顺同时满足 同花/顺子。所以判断「这手牌是不是包含某个牌型」必须用包含关系，
      不是 `SC.hand === 名字` 严格相等（以前那样会漏：两对时 Sly Joker(type=Pair) 不触发）。 */
-  const set = new Set([topName]);
+  /* 第 107 轮（gpt-6.3-astra 复审）：原版 evaluate_poker_hand 只要 parts._highest 非空就填 High Card
+     （misc_functions.lua:502）—— 非空出牌都会包含 High Card。以前只在 topName 是它时才进 set。 */
+  const set = new Set([topName, 'High Card']);
   if (top >= 5) { set.add('Five of a Kind'); set.add('Four of a Kind'); set.add('Three of a Kind'); set.add('Pair') }
   else if (top >= 4) { set.add('Four of a Kind'); set.add('Three of a Kind'); set.add('Pair') }
   else if (top === 3) { set.add('Three of a Kind'); set.add('Pair'); if (second >= 2) set.add('Two Pair') }
@@ -5738,7 +5751,9 @@ function scHandContains (name) {
 function scSyncHand () {
   if (SC.handMode === 'manual') return;
   const d = scDetectHand();
-  if (d) SC.hand = d;
+  /* 第 107 轮（gpt-6.3-astra 复审）：以前 d 为 null（打出的牌清空）时什么都不做 →
+     旧牌型残留在 SC.hand 里会被 scoreCompute 拿来算分。空牌按「高牌」处理（原版也是 High Card）。 */
+  SC.hand = d || 'High Card';
 }
 
 /* ---- 牌型的中文名（图鉴数据里每种牌型都有 5 种语言的 i18n） ---- */

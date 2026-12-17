@@ -449,6 +449,20 @@ node bundle.js
 
 ## 九、更新记录
 
+**第一百零七轮（`gpt-6.3-astra` 复审牌型检测 `scDetectHandDetail`：四指顺子误判、石头牌阻断、万能牌没处理、High Card 漏进包含集）**
+- 第二十九批源码：牌型检测（`scDetectHandDetail` / `scDetectHand` / `scHandContains` / `scSyncHand`）。逐条核实后修：
+- **Four Fingers 顺子误判**（真 bug）：`runs(arr)` 遇到 gap 就 `return false`（要求整个点数集连续）——
+  开四指时 `2,3,4,5,K` 应该算顺子（存在长度 4 的连续子序列），旧逻辑判成高牌。修：改找连续段（`len` 累加，`>= need` 就 true）。
+- **石头牌阻断四指**（真 bug）：`sameSuit` / `isStraight` 都要求 `allLive` —— 石头牌一出现（它不参与花色/点数）就让两者 false。
+  原版 `get_flush` / `get_straight` 不这样要求。修：去掉 `allLive` 限制（`live` 已过滤石头牌）。
+- **漏判万能牌 `m_wild`**（真 bug）：原版 `is_suit(..., flush_calc=true)` 里 Wild Card 算任意花色（`card.lua:4067`），代码完全没处理。
+  修：`m_wild` 单独计数 `wild`，同花判定改成 `maxSuit + wild >= need`。
+- **包含集漏 High Card**（真 bug）：原版 `evaluate_poker_hand` 只要 `parts._highest` 非空就填 High Card（`misc_functions.lua:502`）——
+  非空出牌都包含 High Card。修：`new Set([topName, 'High Card'])`。
+- **空牌残留旧牌型**：`scSyncHand` 里 `if (d) SC.hand = d` —— 打出的牌清空后旧牌型残留会被 `scoreCompute` 拿来算分。修：`SC.hand = d || 'High Card'`。
+  （**实测变化**：初始未选牌时 `scoreState.handOptions.first` 从「自动：对子」→「自动：高牌」，`scorePickNew.hud` 从 对子 10/2/20 → 高牌 5/1/5 —— 符合空牌语义；无场景硬断言该值。）
+- 回归：`scoreCalc`（180/160/220/75）/ `scoreState` / `scoreDebug` / `scorePickNew` / `scoreCoverage` / `scorePickOpen` / `scoreNewPreset`（hud 同花 85/8/680 不变）/ `scoreProbe` 全 ✅。
+
 **第一百零六轮（`gpt-6.3-astra` 复审 `evalExpr` / `substState` / `scStateNum`：`#G.playing_cards` 永远返回 true、非法字符被吞、负数拼成 `10--3`）**
 - 第二十八批源码：得分计算器的表达式求值器（`evalExpr` / `substState` / `scStateNum`）。逐条核实后修：
 - **`#G.playing_cards` 永远返回 true**（真 bug）：`SC_TABLE_PATHS` 里含 `G.playing_cards`，`scStateNum` 先 `SC_TABLE_PATHS.test(p)` 返回 true →
