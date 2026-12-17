@@ -449,6 +449,16 @@ node bundle.js
 
 ## 九、更新记录
 
+**第八十五轮（`gpt-6.3-astra` 复审搜索/筛选：`>` 误含等号、atlas 排序不对称、pos/数字宽松解析、ante 缺失误命中）**
+- 第七批源码片段喂给它：`matchFilter`（搜索语法 `cat:Joker rarity:1 cost>=4` 这类）、`sortItems`、`viewCodex`。逐条核实后修：
+- **`>` 和 `>=` 全都按 `>=` 算**（真 bug）：`case '>': case '>=': return v >= want` 合在一起，`<` / `<=` 同样 —— `cost>4` 会匹配 cost=4 的条目。**实测**（`probe-search-op.js`）：`cost:4`=67、`cost>4`=160、`cost>=4`=227、`cost<4`=39、`cost<=4`=106 —— 修前 `cost>4` 会等于 227（含 67 个 cost=4），正好差 67 ✓。
+- **`sortItems` 的 atlas 比较器不对称**（真 bug）：只判断了 `a.pos`，`b.pos` 为 undefined 时 `b.pos.y` 是 undefined → 比较器返回 NaN。修：两边都 `?? Infinity`。
+- **`pos:abc,xyz` 匹配全部**（真 bug）：`Number('abc')` 是 NaN，旧代码 `(Number.isNaN(x) || it.pos.x === x)` 把 NaN 当「不限制」→ 匹配所有有坐标的。修：两个都不是数字 → 这条过滤器不匹配任何条目。**实测**：`pos:abc,xyz` → 0 条（修前 40 条）。
+- **`parseFloat('4abc')` → 4**（宽松）：改用 `Number()` 严格判断 + `f.val.trim()` 非空。**实测**：`cost:4abc` → 0 条（修前 67 条）。
+- **`min_ante` 缺失时当 -1**：`ante<3` 会命中所有缺 min_ante 的条目。修：`num('min_ante')` 缺失直接不匹配（和其它数值字段一致）。
+- 回归：`search`（q1~q6 数字没变 191/56/3/7/0/22）/ `sort` / `codex` / `jokers` / `tarot` / `forge` / `atlas` / `hands` / `data` / `modMaker` 全 ✅（10/10）。
+- 新增 `probe-search-op.js` 作这几条修复的回归锚点。
+
 **第八十四轮（`gpt-6.3-astra` 复审 `modimport.js`：findRoot 选错根、firstString 引号截断、keyCandidates 漏 classPrefix）**
 - 第六批源码片段喂给它：`modimport.js`（Mod 导入解析器：`findRoot` / `reRoot` / `firstString` / `declKey` / `keyCandidates`）。逐条核实后修：
 - **`findRoot` 用字符串长度当目录深度**（真 bug）：`dir.length < best.length` 挑「最浅的 manifest 目录」，但 `a/b` 比 `Cryptid-main` 短却更深 —— 多个 manifest 时会选错根目录。修：按 `dir.split('/').length` 比较深度。

@@ -1,4 +1,4 @@
-window.__APP_BUILD__ = "9dc883e2";
+window.__APP_BUILD__ = "7bf84e2d";
 /* ============================================================================
  * Compile the game's own shaders — vanilla and mod — for WebGL.
  *
@@ -1804,16 +1804,34 @@ function matchFilter (it, f) {
     case 'text':
       return (it.text ? Object.values(it.text).map((v) => [].concat(v).join(' ')).join('|') : '').toLowerCase().includes(f.val);
     case 'rarity': case 'cost': case 'order': case 'stake': case 'dollars': case 'mult': case 'weight': case 'ante': {
-      const v = f.field === 'ante' ? (it.min_ante ?? -1) : num(f.field);
+      /* 第 85 轮（gpt-6.3-astra 复审）：min_ante 缺失时以前当 -1 → `ante<3` 会命中所有缺 min_ante 的条目。
+         现在缺失就直接不匹配（v === null → false），和其它数值字段一致。 */
+      const v = f.field === 'ante' ? num('min_ante') : num(f.field);
       if (v === null) return false;
-      const want = parseFloat(f.val);
-      if (Number.isNaN(want)) return false;
-      switch (f.op) { case ':': case '=': return v === want; case '>': case '>=': return v >= want; case '<': case '<=': return v <= want; case '!=': return v !== want; default: return false; }
+      /* 第 85 轮（gpt-6.3-astra 复审）：parseFloat('4abc') 返回 4 太宽松，改用 Number() 严格判断 */
+      const want = Number(f.val);
+      if (!f.val.trim() || !Number.isFinite(want)) return false;
+      /* 第 85 轮（gpt-6.3-astra 复审）：以前把 '>' 和 '>=' 都当 >=、'<' 和 '<=' 都当 <= ——
+         `cost>4` 会匹配 cost=4。分开判断。 */
+      switch (f.op) {
+        case ':': case '=': return v === want;
+        case '>': return v > want;
+        case '>=': return v >= want;
+        case '<': return v < want;
+        case '<=': return v <= want;
+        case '!=': return v !== want;
+        default: return false;
+      }
     }
     case 'pos': {
+      /* 第 85 轮（gpt-6.3-astra 复审）：`pos:abc,xyz` 以前把 NaN 当「不限制」→ 匹配所有有坐标的条目。
+         现在要求 x/y 都是有效数字（也可以只写 `pos:1,` 表示只限 x）—— 但绝不能拿非法输入匹配全部。 */
       const [x, y] = f.val.split(',').map(Number);
       if (!it.pos) return false;
-      return (Number.isNaN(x) || it.pos.x === x) && (Number.isNaN(y) || it.pos.y === y);
+      if (f.val.trim() === '') return true;
+      const xOk = Number.isFinite(x), yOk = Number.isFinite(y);
+      if (!xOk && !yOk) return false;   /* 两个都不是数字 → 这条过滤作废，不匹配任何条目 */
+      return (!xOk || it.pos.x === x) && (!yOk || it.pos.y === y);
     }
     case 'rarityname': return String(it.rarity) === f.val;
     default: return buildBlob(it).includes(f.val);
@@ -1842,7 +1860,11 @@ function sortItems (list, mode) {
     cost: (a, b) => ((b.cost ?? -1) - (a.cost ?? -1)) || (a.order - b.order),
     rarity: (a, b) => ((a.rarity ?? 9) - (b.rarity ?? 9)) || (a.order - b.order),
     id: (a, b) => a.id.localeCompare(b.id),
-    atlas: (a, b) => String(a.atlas).localeCompare(String(b.atlas)) || ((a.pos ? a.pos.y - b.pos.y : 0) || (a.pos ? a.pos.x - b.pos.x : 0)),
+    /* 第 85 轮（gpt-6.3-astra 复审）：以前只判断了 a.pos —— b 没有 pos 时 `b.pos.y` 是 undefined，比较器不对称。
+       改成两边都取 `?? Infinity`（缺坐标的排最后）。 */
+    atlas: (a, b) => String(a.atlas).localeCompare(String(b.atlas))
+      || ((a.pos ? a.pos.y : Infinity) - (b.pos ? b.pos.y : Infinity))
+      || ((a.pos ? a.pos.x : Infinity) - (b.pos ? b.pos.x : Infinity)),
   }[mode] || null;
   if (cmp) arr.sort(cmp);
   return arr;
