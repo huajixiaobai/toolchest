@@ -1,4 +1,4 @@
-window.__APP_BUILD__ = "dc282097";
+window.__APP_BUILD__ = "02c3143c";
 /* ============================================================================
  * Compile the game's own shaders — vanilla and mod — for WebGL.
  *
@@ -7253,7 +7253,17 @@ function mkGrouped () {
 }
 /** 工程 → 可序列化对象；withImages=true 时把上传的图与帧编成 dataURL（工程备份用） */
 function mkProjectJSON (withImages) {
-  const img = (cv) => { try { return cv && cv.toDataURL ? cv.toDataURL('image/png') : null } catch (e) { return null } };
+  const img = (cv) => {
+    try {
+      if (!cv) return null;
+      /* 第 103 轮（gpt-6.3-astra 复审）：从工程恢复的图片是 Image（mkRestoreImages 用 new Image 加载），
+         Image 没有 toDataURL —— 以前二次导出时全变成 null。Image 取它的 src（本来就是 dataURL）。 */
+      if (typeof HTMLImageElement !== 'undefined' && cv instanceof HTMLImageElement) {
+        return typeof cv.src === 'string' && cv.src.startsWith('data:image/png;base64,') ? cv.src : null;
+      }
+      return cv.toDataURL ? cv.toDataURL('image/png') : null;
+    } catch (e) { return null }
+  };
   const one = (it) => {
     const o = {
       type: it.type, key: it.key, rarity: it.rarity, cost: it.cost, order: it.order, weight: it.weight,
@@ -7278,15 +7288,20 @@ function mkProjectJSON (withImages) {
 function mkApplyProject (o) {
   if (!o || !o.items || !o.items.length) return false;
   MKR.modId = o.modId || MKR.modId; MKR.modName = o.modName || MKR.modName; MKR.author = o.author || MKR.author;
-  MKR.version = o.version || MKR.version; MKR.prefix = o.prefix || MKR.prefix; MKR.desc = o.desc || MKR.desc;
+  MKR.version = o.version || MKR.version; MKR.prefix = o.prefix || MKR.prefix;
+  /* 第 103 轮（gpt-6.3-astra 复审）：desc 用 || —— 保存时是空字符串（用户清空了描述）也回退旧值。 */
+  MKR.desc = o.desc ?? MKR.desc;
   MKR.items = o.items.map((x) => {
     const it = mkBlankItem(x.type);
     Object.assign(it, {
       key: x.key || it.key, rarity: x.rarity != null ? x.rarity : it.rarity, cost: x.cost != null ? x.cost : it.cost,
       order: x.order != null ? x.order : it.order, weight: x.weight != null ? x.weight : it.weight,
       eternal: !!x.eternal, perishable: !!x.perishable, blueprint: !!x.blueprint,
-      nameZh: x.nameZh || it.nameZh, nameEn: x.nameEn || it.nameEn, textZh: x.textZh || '', textEn: x.textEn || '',
-      effects: (x.effects && x.effects.length ? x.effects : it.effects).map((e) => Object.assign({}, e)),
+      /* 第 103 轮：同上 —— 名称可清空，空字符串不该被 || 回退成默认名 */
+      nameZh: x.nameZh ?? it.nameZh, nameEn: x.nameEn ?? it.nameEn, textZh: x.textZh ?? '', textEn: x.textEn ?? '',
+      /* 第 103 轮（gpt-6.3-astra 复审）：空数组（用户删光效果）以前和「缺失」一样回退默认 ——
+         重新加载又出现默认效果。改成 Array.isArray 判断，空数组就是空的。 */
+      effects: (Array.isArray(x.effects) ? x.effects : it.effects).map((e) => Object.assign({}, e)),
       useKind: x.useKind || it.useKind, useVal: x.useVal != null ? x.useVal : it.useVal,
       set: x.set || it.set, advanced: !!x.advanced, config: x.config || '', cloneFrom: x.cloneFrom || '',
     });
@@ -7294,7 +7309,10 @@ function mkApplyProject (o) {
     if (x.soul) it.soul = { on: !!x.soul.on, atlas: x.soul.atlas || it.soul.atlas, pos: x.soul.pos || { x: 0, y: 0 }, upload: null, uploadName: x.soul.uploadName || '', frames: null, animated: false, weights: x.soul.weights || null, gen: x.soul.gen || null, delays: x.soul.delays || null };
     return it;
   });
-  MKR.cur = Math.max(0, Math.min(o.cur || 0, MKR.items.length - 1));
+  /* 第 103 轮（gpt-6.3-astra 复审）：o.cur 是小数/字符串/NaN 时 Math.min 结果可能非整数 →
+     MK = MKR.items[cur] 是 undefined。先转整数并夹在合法范围。 */
+  MKR.cur = Number.isInteger(o.cur) ? Math.max(0, Math.min(o.cur, MKR.items.length - 1))
+    : Math.max(0, Math.min(Math.trunc(Number(o.cur)) || 0, MKR.items.length - 1));
   MK = MKR.items[MKR.cur];
   mkNormalizeKeys();
   return true;
@@ -7308,7 +7326,8 @@ async function mkRestoreImages (o) {
     if (src.art && src.art.img) { const im = await load(src.art.img); if (im) it.art.upload = im }
     if (src.art && src.art.imgs && src.art.imgs.length) { const fl = []; for (const u of src.art.imgs) { const im = await load(u); if (im) fl.push(im) } if (fl.length > 1) { it.art.frames = fl; it.art.animated = true; it.art.upload = fl[0] } }
     if (src.soul && src.soul.img) { const im = await load(src.soul.img); if (im) it.soul.upload = im }
-    if (src.soul && src.soul.imgs && src.soul.imgs.length) { const fl = []; for (const u of src.soul.imgs) { const im = await load(u); if (im) fl.push(im) } if (fl.length > 1) { it.soul.frames = fl; it.soul.upload = fl[0] } }
+    /* 第 103 轮（gpt-6.3-astra 复审）：多帧 soul 恢复漏了 animated 标记（art 那边是设了的）。 */
+    if (src.soul && src.soul.imgs && src.soul.imgs.length) { const fl = []; for (const u of src.soul.imgs) { const im = await load(u); if (im) fl.push(im) } if (fl.length > 1) { it.soul.frames = fl; it.soul.animated = true; it.soul.upload = fl[0] } }
   }
 }
 /** 自动保存：只存设置（图片太大） */
@@ -7475,13 +7494,16 @@ function mkLua () {
   mkNormalizeKeys();   /* 生成 Lua 前也归一化一次（两个入口都要） */
   const keep = MK;
   const out = [];
-  MKR.items.forEach((it, i) => {
-    MK = it;
-    if (i) out.push('');
-    out.push(mkItemLua());
-  });
-  MK = keep;
-    return out.join('\n');
+  /* 第 103 轮（gpt-6.3-astra 复审）：mkItemLua() 抛异常时 MK = keep 不会执行 →
+     全局 MK 停在出错条目上，之后 UI 会改错对象。用 try/finally 保证还原。 */
+  try {
+    MKR.items.forEach((it, i) => {
+      MK = it;
+      if (i) out.push('');
+      out.push(mkItemLua());
+    });
+  } finally { MK = keep }
+  return out.join('\n');
 }
 /* ---------------------------------------------------------------- 动效（按游戏里的做法）
  * 游戏里的"动"就一件事：图集里横向排 N 帧 + fps（SMODS.Atlas 的 atlas_table = ANIMATION_ATLAS）。

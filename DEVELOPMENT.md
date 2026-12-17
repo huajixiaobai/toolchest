@@ -449,6 +449,19 @@ node bundle.js
 
 ## 九、更新记录
 
+**第一百零三轮（`gpt-6.3-astra` 复审 Mod 制作器：图片二次导出丢、空效果列表恢复默认、mkLua 异常后 MK 错乱）**
+- 第二十五批源码：`mkLua`（Lua 代码生成器）、`mkProjectJSON` / `mkApplyProject` / `mkRestoreImages`（工程存取）。逐条核实后修：
+- **图片二次导出丢失**（真 bug）：从工程恢复的图片是 `Image`（`mkRestoreImages` 用 `new Image()` 载入），而 `mkProjectJSON` 的 `img` 用 `cv.toDataURL ? ... : null`
+  —— Image 没有 toDataURL，二次导出全变 null。修：Image 取它的 `src`（`data:image/png;base64,` 开头才用）。
+- **删光效果后重新加载又冒出默认效果**（真 bug）：`x.effects && x.effects.length ? x.effects : it.effects` —— 空数组被当缺失。修：`Array.isArray(x.effects) ? x.effects : it.effects`。
+- **`mkItemLua()` 抛异常后全局 `MK` 错乱**（真 bug）：`MK = keep` 是普通顺序执行，异常跳过。修：`try { forEach... } finally { MK = keep }`。
+- **soul 多帧恢复漏 `animated` 标记**：art 是设了的，soul 没设。修：补 `it.soul.animated = true`。
+- **空字符串无法恢复**：`o.desc || MKR.desc`、`x.nameZh || it.nameZh` 等 —— 用户清空的描述/名称会回退旧值。修：这些可清空字段改 `??`。
+- **`o.cur` 小数/非法值**：`Math.min(o.cur || 0, ...)` 不保证整数 → `MK = MKR.items[cur]` 为 undefined。修：`Number.isInteger` + `Math.trunc` 夹取。
+- **未采纳（已核实）**：坏帧导致 delays/weights 错位 —— `mkFrameDelays` 已有 `length === n` 校验（6859 行），长度不符就废弃该数组，不会错位。
+- 回归：`mkProject` / `mkTypes`（各类型 Lua 语法通过）/ `mkMotion` 全 ✅。
+- **推送**：上一轮 GitHub 网络恢复已推上 100/101/102（`703a39f..3d8c18e`），本轮提交后继续试推。
+
 **第一百零二轮（`gpt-6.3-astra` 复审 `scPanel` / 编辑器：削弱高亮不一致、小丑面板不刷新、补不回缺图、hint 注入）**
 - 第二十四批源码：得分计算器的弹窗/编辑器（`scPanel` / `scClosePanel` / `scAfterEdit` / `scAfterEditJoker` / `scRefreshTiles` / `scSyncPanel` / `scPillGrid` / `scOpenCardEditor`）。逐条核实后修：
 - **削弱胶囊高亮前后不一致**（真 bug）：打开时 `c.debuff ? '1' : ''`，刷新时用 `(c[field] || '') === dataset.v` —— 值若为 `true` 会跟 `'1'` 对不上。
