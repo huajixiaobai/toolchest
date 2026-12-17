@@ -1,4 +1,4 @@
-window.__APP_BUILD__ = "ab659288";
+window.__APP_BUILD__ = "adf69d74";
 /* ============================================================================
  * Compile the game's own shaders — vanilla and mod — for WebGL.
  *
@@ -7459,7 +7459,8 @@ function mkTypeSummaryText () {
   }
   if (MK.type === 'Seal') return ['蜡封本身没有数值字段：它的效果由「拿它做了什么」决定（原版逻辑）', '外观取自贴图'];
   if (MK.type === 'Blind') {
-    const t2 = MK.t;
+    /* 第 114 轮：MK.t 可能缺失（旧工程/手工构造）—— 用 {} 兜底。 */
+    const t2 = MK.t || {};
     const min = t2.boss_min !== undefined ? t2.boss_min : 1, max = t2.boss_max !== undefined ? t2.boss_max : 10;
     const rest = lines.filter((x) => x.indexOf('起始底注') < 0 && x.indexOf('结束底注') < 0);
     return ['在底注 ' + min + '–' + max + ' 出现'].concat(rest);
@@ -7480,13 +7481,15 @@ function mkTag () {
   } else if (MK.type === 'Booster') {
     const kinds = [['Arcana', '秘术包'], ['Celestial', '天界包'], ['Standard', '标准包'], ['Buffoon', '小丑包'], ['Spectral', '幽灵包']];
     bits.push((kinds.filter((x) => x[0] === t.kind)[0] || ['', '补充包'])[1]);
-    bits.push('选 ' + (t.choose || 1) + ' / 给 ' + (t.extra || 3));
-    bits.push('$' + (t.cost || 4));
+    /* 第 114 轮（gpt-6.3-astra 复审）：合法的 0 被 `||` 默认值覆盖（免费补充包 cost=0 显示 $4）——
+       可空字段用 `??`。 */
+    bits.push('选 ' + (t.choose ?? 1) + ' / 给 ' + (t.extra ?? 3));
+    bits.push('$' + (t.cost ?? 4));
   } else if (MK.type === 'Voucher') {
     bits.push('$' + MK.cost);
   } else if (MK.type === 'Blind') {
-    bits.push('底注 ' + (t.boss_min || 1) + '–' + (t.boss_max || 10));
-    bits.push('需求 ×' + (t.blind_mult || 2));
+    bits.push('底注 ' + (t.boss_min ?? 1) + '–' + (t.boss_max ?? 10));
+    bits.push('需求 ×' + (t.blind_mult ?? 2));
   } else bits.push(mkType()[1]);
   return bits.map((b) => '<i class="mktag">' + esc(String(b)) + '</i>').join('');
 }
@@ -7494,18 +7497,27 @@ function mkTag () {
 function mkClosestVanilla () {
   if (MK.effects.length !== 1) return null;
   const e = MK.effects[0];
-  const want = e.eff === "chips" ? /chip/ : e.eff === "mult" ? /mult$/ : e.eff === "xmult" ? /xmult/i : null;
-  if (!want) return null;
+  /* 第 114 轮（gpt-6.3-astra 复审）：`/mult$/` 也匹配 `x_mult`（它) 以 mult 结尾）→ mult 效果的牌
+     会误匹配到 xmult 的规则；而且 nums 混了筹码/倍率/×倍率三种属性的值，会把「+4 倍率」和
+     「+4 筹码」的牌判成相似。改成精确 LHS + 按类型取对应数值。 */
+  const lhs = e.eff === "chips" ? ["chips", "chip_mod"]
+    : e.eff === "mult" ? ["mult", "mult_mod"]
+      : e.eff === "xmult" ? ["x_mult", "Xmult_mod", "xmult"]
+        : null;
+  if (!lhs) return null;
   const val = Number(e.val) || 0;
+  const pk = e.eff === "chips" ? (c) => c.extra && c.extra.chips
+    : e.eff === "mult" ? (c) => c.extra && c.extra.mult
+      : (c) => c.extra && c.extra.x_mult;
   const rules = (typeof JOKER_RULES !== "undefined" && JOKER_RULES.rules) || [];
   for (const it of ITEMS) {
     if (it.cat !== "Joker") continue;
     const r = rules.filter((x) => x.n === it.name)[0];
     if (!r || !r.e || r.k === "manual") continue;
-    const hit = r.e.some((ex) => want.test(ex.split("=")[0]));
+    const hit = r.e.some((ex) => lhs.includes(ex.split("=")[0]));
     if (!hit) continue;
     const cfg = it.config || {};
-    const nums = [cfg.extra && cfg.extra.chips, cfg.extra && cfg.extra.mult, cfg.extra && cfg.extra.x_mult, cfg.chip_mod, cfg.mult_mod, cfg.Xmult_mod, typeof cfg.extra === "number" ? cfg.extra : null];
+    const nums = [pk(cfg), typeof cfg.extra === "number" ? cfg.extra : null];
     if (nums.some((v) => typeof v === "number" && Math.abs(v - val) < 1e-6)) return { name: nm(it, "zh_CN"), id: it.id };
   }
   return null;
@@ -7538,9 +7550,10 @@ function mkTypeDescHtml () {
 }
 /** 顶部那一行实时摘要 */
 function mkSummaryHtml () {
+  /* 第 114 轮（gpt-6.3-astra 复审）：贴图信息（图集名/坐标）以前没 esc —— 其它字段都转义了，唯独这里漏了。 */
   return '<b>' + esc(mkType()[1]) + '</b> · ' + esc(MK.nameZh || MK.key) +
     ' <code>' + esc(MKR.prefix) + '_' + esc(MK.key) + '</code> · ' + esc(mkShownText() || '还没有效果') +
-    ' · 贴图 ' + (MK.art.upload ? '上传的图' : (MK.art.atlas + ' x' + MK.art.pos.x + ' y' + MK.art.pos.y));
+    ' · 贴图 ' + esc(MK.art.upload ? '上传的图' : (MK.art.atlas + ' x' + MK.art.pos.x + ' y' + MK.art.pos.y));
 }
 function mkAtlasName () {
   const a = D.atlases[MK.art.atlas];
@@ -7554,6 +7567,8 @@ function mkDrawSource (ctx, scale, dx, dy, src) {
   const a = D.atlases[src.atlas];
   if (src.upload) {
     const im = src.upload;
+    /* 第 114 轮（gpt-6.3-astra 复审）：图片宽高为 0 时 w/0 = Infinity → 后面算出 NaN 尺寸。 */
+    if (!(im.width > 0 && im.height > 0)) return;
     const r = Math.min(w / im.width, h / im.height);
     const iw = im.width * r, ih = im.height * r;
     ctx.drawImage(im, dx + (w - iw) / 2, dy + (h - ih) / 2, iw, ih);

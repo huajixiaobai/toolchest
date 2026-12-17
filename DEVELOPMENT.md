@@ -449,6 +449,20 @@ node bundle.js
 
 ## 九、更新记录
 
+**第一百一十四轮（`gpt-6.3-astra` 复审 `mkTypeSummaryText` / `mkSummaryHtml` 等：贴图信息未转义、0 值被默认覆盖、mkClosestVanilla 误匹配）**
+- 第三十六批源码：Mod 制作器的摘要/预览辅助（`mkTypeSummaryLines` / `mkTypeSummaryText` / `mkSummaryHtml` / `mkAtlasName` / `mkDrawSource` / `mkClosestVanilla`）。
+  逐条核实后修：
+- **`mkSummaryHtml` 贴图信息未转义**（真 bug）：其它字段都 `esc()` 了，唯独最后的 `MK.art.atlas + ' x' + pos.x + ' y' + pos.y` 直接拼 HTML。修：包 `esc(...)`。
+- **合法的 0 值被 `||` 默认值覆盖**（真 bug）：`t.cost || 4`、`t.choose || 1`、`t.extra || 3`、`t.boss_min || 1`、`t.boss_max || 10`、`t.blind_mult || 2` ——
+  免费补充包 cost=0 显示 $4。修：这些可空字段改 `??`。
+- **`mkClosestVanilla` 误匹配**（真 bug）：`/mult$/` 也匹配 `x_mult`（它以 mult 结尾）→ mult 效果会匹配 xmult 的规则；
+  `nums` 混了 chips/mult/x_mult 三种属性值 → 「+4 倍率」和「+4 筹码」会被判相似。修：按效果类型精确匹配 LHS（`mult`/`mult_mod`、`x_mult`/`Xmult_mod`），
+  只取对应类型的配置值。
+- **`mkTypeSummaryText` Blind 分支 `MK.t` 缺失会报错**：改 `const t2 = MK.t || {}`。
+- **`mkDrawSource` 图片宽高为 0 时 NaN**：计算前 `if (!(im.width > 0 && im.height > 0)) return`。
+- 回归：`mkTypes`（各类型 Lua 语法通过）/ `mkProject` / `mkMotion` 全 ✅。
+- **推送**：本轮开始前把之前积压的 111/112/113 推上去了（`6ad39df..8c2486f`），未推送 0。
+
 **第一百一十三轮（`gpt-6.3-astra` 复审 `mkCondText` / `mkEffText` / `mkAutoText`：英文描述仍是中文、0 被 `|| 1` 吞、负数双符号、repetition 描述重复、未知 eff 误报）**
 - 第三十五批源码：Mod 制作器的文本生成（`mkCondText` / `mkEffText` / `mkWhenText` / `mkAutoText`）。逐条核实后修：
 - **`mkAutoText('en')` 只换分隔符，描述仍是中文**（真 bug）→ 未手填的英文 `loc_txt.text` 导出中文。修：`mkAutoText` 加英文分支、
