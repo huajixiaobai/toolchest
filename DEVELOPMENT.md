@@ -449,6 +449,16 @@ node bundle.js
 
 ## 九、更新记录
 
+**第一百一十一轮（`gpt-6.3-astra` 复审 `scApplyPreset` / `scDealHand` / `scOpenCardEditor`：发牌数量未校验、小丑编辑残留、预设无效 id 崩）**
+- 第三十三批源码：`scApplyPreset` / `scDealHand` / `scStopPlay` / `scOpenCardEditor` 前段。逐条核实后修：
+- **发牌数量未校验**（真 bug）：`n || 8` 让 0 变 8、负数空手、`Infinity` 死循环。修：`Number.isFinite(n) ? Math.max(0, Math.min(100, Math.floor(n))) : 8`；花色随机 `* 4` 改 `* suits.length`。
+- **小丑编辑状态残留**（真 bug）：`scApplyPreset` / `scDealHand` 清了 `focus` 与 `edit` 但漏了 `SC_UI.joker` —— 预设替换小丑数组后可能还挂着旧对象。
+  修：两处都补 `SC_UI.joker = null`。
+- **预设无效 id 崩**（真 bug）：`(p.jokers || []).map((id) => jokerFromItem(BY_ID[id])).filter(Boolean)` —— `BY_ID[id]` 找不到时
+  `jokerFromItem(undefined)` 第一行读 `it.config` 抛异常。修：先 `.map(id => BY_ID[id]).filter(Boolean)` 再转换。
+- **未采纳**：「debuff 类型不一致」上轮已核实 —— 全是 truthy 判断，不是 bug。
+- 回归：`scoreState` / `scoreNewPreset`（同花 85/8/680）/ `scorePickNew` / `scoreCalc` 全 ✅。
+
 **第一百一十轮（`gpt-6.3-astra` 复审 `viewScore` 后半段：小丑输入失焦、牌型切换不重置 step、复选框漏 step、编辑不停止播放）**
 - 第三十二批源码：`viewScore` 后半段（手牌事件、播放条、账目点击、stage 代理、小丑编辑器 input/change）。逐条核实后修：
 - **小丑数值输入每打一个字就 `render()`**（真 bug）：全量重建 DOM → 输入框失焦，连续输入「123」只能输入「1」。

@@ -4914,24 +4914,33 @@ function scApplyPreset (name) {
   SC.hand = p.hand; SC.level = 1;
   SC.played = p.cards.map((c) => scCard(c[0], c[1], c[2] || '', c[3] || '', c[4] || ''));
   SC.held = (p.held || []).map((c) => scCard(c[0], c[1], c[2] || '', c[3] || '', c[4] || ''));
-  SC.jokers = (p.jokers || []).map((id) => jokerFromItem(BY_ID[id])).filter(Boolean);
+  /* 第 111 轮（gpt-6.3-astra 复审）：`BY_ID[id]` 找不到时 jokerFromItem(undefined) 会抛异常
+     （第一行读 it.config）；先过滤掉再转换。 */
+  SC.jokers = (p.jokers || []).map((id) => BY_ID[id]).filter(Boolean).map((it) => jokerFromItem(it)).filter(Boolean);
   SC.manual = { chips: 0, mult: 0, xmult: 1 };
   SC_UI.order = SC.played.concat(SC.held);
   SC_UI.edit = null; SC_UI.focus = null; SC_UI.step = -1;
+  /* 第 111 轮：预设替换了小丑数组，旧的小丑编辑引用要清掉（同 scDealHand）。 */
+  SC_UI.joker = null;
   render();
 }
 
 /** 随便发一手（8 张），像发牌那样 */
 function scDealHand (n) {
   scStopPlay();
+  /* 第 111 轮（gpt-6.3-astra 复审）：`n || 8` 让 0 变 8、负数空手、Infinity 死循环；
+     统一成有限非负整数（上限 100 防止一次发太多把页面卡死）。 */
+  const cnt = Number.isFinite(n) ? Math.max(0, Math.min(100, Math.floor(n))) : 8;
   const ranks = Object.keys(RANK_CHIPS);
   const suits = SUIT_ORDER;
   SC.played = []; SC.held = [];
-  for (let i = 0; i < (n || 8); i++) {
-    SC.held.push(scCard(ranks[Math.floor(Math.random() * ranks.length)], suits[Math.floor(Math.random() * 4)]));
+  for (let i = 0; i < cnt; i++) {
+    SC.held.push(scCard(ranks[Math.floor(Math.random() * ranks.length)], suits[Math.floor(Math.random() * suits.length)]));
   }
   SC_UI.order = SC.played.concat(SC.held);
   SC_UI.focus = null; SC_UI.edit = null; SC_UI.step = -1;
+  /* 第 111 轮：发牌会换掉整套手牌，旧的小丑编辑引用不能留（预设同理）。 */
+  SC_UI.joker = null;
   render();
 }
 
