@@ -449,6 +449,14 @@ node bundle.js
 
 ## 九、更新记录
 
+**第一百轮（`gpt-6.3-astra` 复审 `scPicker*` 选牌弹窗：搜索条件残留、tooltip 残留、painted 过早、冗余计数）**
+- 第二十二批源码：得分计算器的选牌弹窗（`scPickerList` / `scPickerCell` / `scPickerTip` / `scPickerAdd` / `scPickerUndo` / `scPickerClearAdded` / `scPickerRemove` / `scPickerCountOf` / `scPickerMarkPicked` / `scPickerHead` / `scPickerRender` / `scPickerToggle`）。逐条核实后修：
+- **搜索条件残留**（真 bug）：`openScPicker` 重建了空搜索框但没重置 `SCP.q` / `SCP.suit` —— 搜过之后关掉再打开，输入框是空的、结果还被旧过滤卡着。修：打开时 `SCP.q = ''; SCP.suit = ''`。
+- **Tooltip 残留**（真 bug）：`scPickerRender` 里 `grid.innerHTML = ''` 重建网格，被 hover 的格子被删掉不会触发 `mouseleave` → 说明框可能残留。修：渲染前 `scPickerTipHide()`。
+- **`painted` 置得太早**（真 bug）：`if (painted) return false; painted = true;` 在创建画布之前 —— Canvas 返回空时后续永远跳过（和第 80 轮的 `__painted` 同一个坑）。修：成功后才置 true。
+- **`SCP.added` 冗余计数不同步**：只增不减（Undo/remove 都不改），而且只写不读。修：删除这个变量，唯一数据源用 `SCP.addedList.length`。
+- 回归：`scorePickOpen`（cells 150 / painted 70 / errors 0）/ `scorePickNew` / `scorePickScrollMobile` 全 ✅。
+
 **第九十九轮（`gpt-6.3-astra` 复审 `sc*` 参数/表达式/状态：花色下拉嵌套、Blackboard 范围错、自动参数变快照）**
 - 第二十一批源码：得分计算器里小丑的参数 / 表达式 / 状态函数（`scParamForExpr` / `scParamCtl` / `scExprValue` / `scJokerDescHtml` / `scInitJokerState` / `scApplyAutoParams` / `scUpdateJokers` / `jokerFromItem`）。逐条核实后修：
 - **`scJokerDescHtml` 花色下拉嵌套**（真 bug）：`#2#` 已替换成 `<select>`（含 `<option>黑桃`）后，兜底的 `html.replace(花色词)` 又命中 `<option>` 里那个词 → select 里塞 select，HTML 坏掉。

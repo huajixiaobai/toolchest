@@ -1,4 +1,4 @@
-window.__APP_BUILD__ = "ca655cb4";
+window.__APP_BUILD__ = "4f6f6396";
 /* ============================================================================
  * Compile the game's own shaders — vanilla and mod — for WebGL.
  *
@@ -5305,9 +5305,12 @@ function scPickerCell (it) {
   cell.appendChild(art);
   let painted = false;
   const paint = () => {
-    if (painted) return false; painted = true;
+    /* 第 100 轮（gpt-6.3-astra 复审）：以前 painted 在创建画布之前就置 true ——
+       Canvas 返回空时后续调用永久跳过，不会再尝试（和第 80 轮的 __painted 同一个坑）。 */
+    if (painted) return false;
     const cv = it.cat === 'Joker' ? scoreJokerCanvas(jokerFromItem(it), 2) : scoreCardCanvas(scCardFromItem(it), 2);
     if (!cv) return false;
+    painted = true;
     cv.style.width = '71px'; cv.style.height = '95px';
     art.innerHTML = ''; art.appendChild(cv);
     return true;
@@ -5376,7 +5379,8 @@ function scPickerAdd (it, cell) {
     ref = c;
   }
   SCP.addedList.push({ kind: it.cat === 'Joker' ? 'joker' : 'card', ref, name: nm(it), id: it.id });
-  SCP.added++;
+  /* 第 100 轮：SCP.added 是只增不减的冗余计数（Undo/remove 都不同步），已删除——
+     唯一数据源用 SCP.addedList.length。 */
   if (cell) { cell.classList.add('just'); setTimeout(() => cell.classList.remove('just'), 420) }
   scPickerMarkPicked();
   scPickerHead();
@@ -5397,7 +5401,6 @@ function scPickerClearAdded () {
   const n = SCP.addedList.length;
   for (const a of SCP.addedList) scPickerRemove(a.ref);
   SCP.addedList = [];
-  SCP.added = 0;
   scPickerMarkPicked();
   scPickerHead();
   render();
@@ -5464,6 +5467,9 @@ function scPickerHead () {
 function scPickerRender () {
   const root = document.getElementById('scPick');
   if (!root) return;
+  /* 第 100 轮（gpt-6.3-astra 复审）：重建网格时被 hover 的格子被删掉不会触发 mouseleave ——
+     说明框可能残留。渲染前先收起 tooltip。 */
+  scPickerTipHide();
   const grid = root.querySelector('#scPickGrid');
   const list = scPickerList();
   grid.innerHTML = '';
@@ -5487,7 +5493,10 @@ function scPickerRender () {
 
 function openScPicker (tab) {
   closeScPicker();
-  SCP.open = true; SCP.added = 0; SCP.addedList = [];
+  SCP.open = true; SCP.addedList = [];
+  /* 第 100 轮（gpt-6.3-astra 复审）：重建了空搜索框却没重置 SCP.q / SCP.suit ——
+     搜过之后关掉再打开，输入框是空的但结果还被旧过滤条件卡着。 */
+  SCP.q = ''; SCP.suit = '';
   if (tab) SCP.tab = tab;
   const root = document.createElement('div');
   root.id = 'scPick';
