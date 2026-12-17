@@ -449,6 +449,15 @@ node bundle.js
 
 ## 九、更新记录
 
+**第八十三轮（`gpt-6.3-astra` 复审得分计算器 `scoreCompute`：多彩顺序、禁用小丑、留手牌、牌型包含判定）**
+- 第五批源码片段喂给它：`scoreCompute`（152 行，照原版 Balatro 对局算分顺序）。逐条核实后落地（**对照原版 lua 核实，不是照单全收**）：
+- **多彩版本 ×1.5 的顺序错了**（真 bug）：原版 `state_events.lua` 的 Joker Effects 段顺序是「edition 的 chip/mult → 小丑自身效果 → edition 的 x_mult 最后」。以前这里把 ×1.5 写在自身效果之前 —— 「多彩 Joker（+4）」会算成 2×1.5+4=7 而不是 (2+4)×1.5=9。修：把 `ed.xmult` 挪到这一张小丑这轮最后。**实测**：`probe-poly-order.js` → `withPoly.mult=9`（基准 mult=2 + Joker +4，再 ×1.5）✅。
+- **被禁用的（debuff）小丑仍会触发逐牌效果**（真 bug）：逐牌循环里只有 Suit Mult 那一句带了 `!j.debuff`，`jokerRule` 那一支没保护 —— 但原版 `calculate_joker` 第一行就是 `if self.debuff then return nil`。修：循环开头 `if (j.debuff) continue`。
+- **留手牌没判 debuff**（真 bug）：③ 留在手里的牌循环里没有 `scCardDebuffed(c)` —— 被削弱的钢铁牌还会 ×1.5。修：加 debuff 跳过 + 一行 `debuff` 的 row。
+- **牌型条件用了严格相等**（真 bug）：原版 `next(context.poker_hands[X])` 是**包含**语义（`evaluate_poker_hand` 会把同花顺同时填进 Flush/Straight、两对同时填进 Pair、五条派生四条→三条→对子）—— 项目用 `SC.hand === X` 严格相等会漏（两对时 Sly Joker(type=Pair) 不触发）。修：新增 `scDetectHandDetail()` 返回 `{top, has:Set}` + `scHandContains(name)`；三处 `SC.hand === X`（solo / poker_hands 替换 / typeOk）全部改用包含判断。
+- **未采纳**（6.3-astra 的其它几条，如实记录）：「加倍率增强牌的过程显示错误」（rows.push 在 mult 累加之前）—— 实测那个 row 显示的是「执行后的值」语义（其它 op:card 的 row 也是同样的写法），**保持现状不改**；「Blueprint 没覆盖逐牌效果」「踢脚牌（discard）也计分」—— 属未做的功能，不是回归。
+- 回归：`codex / jokers / forge / scoreCalc（4 个样例 180/160/220/75 全过）/ scoreState / scorePickNew / scoreCoverage` 全 ✅；站点 28/28；Lua 语义 10/10。
+
 **第八十二轮（`gpt-6.3-astra` 复审 compose / forgeSpec：贴纸互斥兜底、shader 叠加被 base 盖掉、缓存空 key）**
 - 第四批源码片段喂给它：`compose`（卡牌合成渲染入口）、`forgeSpec`（合成台 spec 构建）。逐条核实后落地：
 - **`forgeSpec` 没强制贴纸互斥**（真 bug）：UI 层有互斥（勾 eternal 会关 perishable），但 `forgeSpec` 里两个 compat 都为真时会**同时 push** `eternal` 和 `perishable` —— 旧状态/脚本注入能造出非法 spec，与原版 `set_eternal requires eternal_compat and NOT perishable` 不符。修：数据层也强制，都想要时 **eternal 优先**（原版先调 set_eternal 先赢）。

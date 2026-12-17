@@ -3666,9 +3666,11 @@ function condMatchesHand (cond, j, playedCount) {
   if (/^not context\.blueprint$/.test(c)) return true;
   if (/pseudorandom|context\.other_joker|context\.other_card|context\.destroying_card|G\.GAME\.blind\b/.test(c)) return null;
   const solo = /^next\(\s*context\.poker_hands\[['"]([^'"]+)['"]\]\s*\)$/.exec(c);
-  if (solo) return SC.hand === solo[1];
+  /* 第 83 轮：原版 next(poker_hands[X]) 是「包含」语义（同花顺也满足 Flush/Straight、两对也满足 Pair），
+     以前用 SC.hand === X 严格相等会漏。改用 scHandContains。 */
+  if (solo) return scHandContains(solo[1]);
   c = c
-    .replace(/next\(\s*context\.poker_hands\[['"]([^'"]+)['"]\]\s*\)/g, (m, h) => (SC.hand === h ? 'true' : 'false'))
+    .replace(/next\(\s*context\.poker_hands\[['"]([^'"]+)['"]\]\s*\)/g, (m, h) => (scHandContains(h) ? 'true' : 'false'))
     .replace(/#?\s*context\.full_hand/g, String(playedCount))
     .replace(/self\.ability\.extra\.size/g, '5')
     .replace(/self\.ability\.[A-Za-z_][\w.]*/g, (m) => { const v = jokerStateNum(j, m); return v == null ? '__UNK__' : String(v) })
@@ -3989,8 +3991,12 @@ function scoreCompute () {
       /* 逐牌小丑：花色小丑（通用配置）与具名规则都算在这张牌上 */
       for (let ji = 0; ji < SC.jokers.length; ji++) {
         const j = SC.jokers[ji];
+        /* 第 83 轮（gpt-6.3-astra 复审）：被禁用的（debuff）小丑整张跳过 ——
+           以前只有下面 Suit Mult 那一句带了 !j.debuff，jokerRule 这一支没保护，
+           于是被禁用的小丑还会触发逐牌效果（原版 calculate_joker 第一行就是 if self.debuff then return nil）。 */
+        if (j.debuff) continue;
         const cfg = j.cfg || {};
-        if (!j.debuff && cfg.effect === 'Suit Mult' && cfg.extra && SUIT_EN[c.suit] === cfg.extra.suit) {
+        if (cfg.effect === 'Suit Mult' && cfg.extra && SUIT_EN[c.suit] === cfg.extra.suit) {
           const add = Number(cfg.extra.s_mult) || 0;
           if (add) { mult += add; rows.push({ label: `${j.name} +${add} 倍率（${SUIT_SYM[c.suit]}）`, chips, mult, op: 'joker', ref: { kind: 'joker', i: ji } }) }
         }
@@ -4012,6 +4018,12 @@ function scoreCompute () {
   /* ③ 留在手里的牌 */
   for (let hi = 0; hi < SC.held.length; hi++) {
     const c = SC.held[hi];
+    /* 第 83 轮（gpt-6.3-astra 复审）：被削弱的留手牌不该触发（原版 debuff 的牌整张跳过）。
+       以前没有这个判断 —— 被削弱的钢铁牌还会 ×1.5。 */
+    if (scCardDebuffed(c)) {
+      rows.push({ label: `手中 ${c.rank}${SUIT_SYM[c.suit]} 被削弱 → 不参与算分`, chips, mult, op: 'debuff', ref: { kind: 'held', i: hi } });
+      continue;
+    }
     const ev = c.enh ? enhValues(c.enh) : null;
     if (ev && ev.h_xmult) {
       mult *= ev.h_xmult;
@@ -4034,10 +4046,14 @@ function scoreCompute () {
     const ed = EDITION_NUM[j.ed];
     if (ed && ed.chips) { chips += ed.chips; rows.push({ label: `${j.name} 版本 +${ed.chips} 筹码`, chips, mult, op: 'ed', ref: jref }) }
     if (ed && ed.mult) { mult += ed.mult; rows.push({ label: `${j.name} 版本 +${ed.mult} 倍率`, chips, mult, op: 'ed', ref: jref }) }
-    /* 多彩版本的 ×1.5 以前在小丑这一支里漏掉了（逐牌那一支有 ×1.5）—— 补上 */
-    if (ed && ed.xmult) { mult *= ed.xmult; rows.push({ label: `${j.name} 版本 ×${ed.xmult} 倍率`, chips, mult, op: 'x', ref: jref }) }
+    /* 第 83 轮（gpt-6.3-astra 复审，对照 state_events.lua 的 Joker Effects 段确认）：
+       原版顺序是「edition 的 chip/mult 先 → 小丑自身效果 → edition 的 x_mult_mult 最后」。
+       多彩的 ×1.5 不属于前面那组，它是在小丑自身效果之后才乘的（state_events.lua:960 附近）。
+       以前这里把 ×1.5 写在自身效果之前，『多彩 Joker（+4）』会算成 4×1.5+4=10 而不是 (4+4)×1.5=12。
+       现在把它挪到这一张小丑这轮的最后（下面 manual 之后）。 */
     const cfg = src.cfg, type = cfg.type;
-    const typeOk = !type || SC.hand === type;
+    /* 第 83 轮：牌型条件用包含判定（原版 poker_hands[X] 的语义），不是严格相等 */
+    const typeOk = scHandContains(type);
     if (cfg.x_mult > 1 && typeOk) { mult *= cfg.x_mult; rows.push({ label: `${tag} ×${cfg.x_mult} 倍率`, chips, mult, op: 'x', ref: jref }) }
     if (cfg.t_mult > 0 && typeOk) { mult += cfg.t_mult; rows.push({ label: `${tag} +${cfg.t_mult} 倍率`, chips, mult, op: 'joker', ref: jref }) }
     if (cfg.t_chips > 0 && typeOk) { chips += cfg.t_chips; rows.push({ label: `${tag} +${cfg.t_chips} 筹码`, chips, mult, op: 'joker', ref: jref }) }
@@ -4059,6 +4075,8 @@ function scoreCompute () {
       chips += j.manual.chips || 0; mult += j.manual.mult || 0; mult *= j.manual.xmult || 1;
       rows.push({ label: `${j.name}（手填）+${j.manual.chips || 0} 筹码 +${j.manual.mult || 0} 倍率 ×${j.manual.xmult || 1}`, chips, mult, op: 'manual', ref: jref });
     }
+    /* 多彩版本的 ×1.5 —— 原版在小丑自身效果之后（state_events.lua 的 Joker Effects 段），放最后 */
+    if (ed && ed.xmult) { mult *= ed.xmult; rows.push({ label: `${j.name} 版本 ×${ed.xmult} 倍率`, chips, mult, op: 'x', ref: jref }) }
   }
 
   /* ④.5 谁没算出来：把一行都没贡献的挑出来（有贡献的就不再提示了，免得满屏"没自动算"） */
@@ -4769,7 +4787,7 @@ function scStopPlay () {
 /* ================================================================ 牌型自动判定
  * 原版是拿"打出去的牌"判牌型的（evaluate_play 里的 poker_hand 检测），所以这里也按同样的
  * 顺序从强到弱判一遍。四指 / 捷径 / 涂抹小丑这三张会改判定规则，桌上有它们时自动放宽。 */
-function scDetectHand () {
+function scDetectHandDetail () {
   const cards = SC.played.slice();
   if (!cards.length) return null;
   const has = (n) => SC.jokers.some((j) => j.name === n);
@@ -4809,18 +4827,42 @@ function scDetectHand () {
   const five = cards.length >= 5;
   const top = groups[0] || 0;
   const second = groups[1] || 0;
-  if (five && top >= 5 && sameSuit) return 'Flush Five';
-  if (five && top === 3 && second === 2 && sameSuit) return 'Flush House';
-  if (five && top >= 5) return 'Five of a Kind';
-  if (sameSuit && isStraight) return 'Straight Flush';
-  if (top >= 4) return 'Four of a Kind';
-  if (top === 3 && second >= 2) return 'Full House';
-  if (sameSuit) return 'Flush';
-  if (isStraight) return 'Straight';
-  if (top >= 3) return 'Three of a Kind';
-  if (top === 2 && second === 2) return 'Two Pair';
-  if (top === 2) return 'Pair';
-  return 'High Card';
+  let topName = 'High Card';
+  if (five && top >= 5 && sameSuit) topName = 'Flush Five';
+  else if (five && top === 3 && second === 2 && sameSuit) topName = 'Flush House';
+  else if (five && top >= 5) topName = 'Five of a Kind';
+  else if (sameSuit && isStraight) topName = 'Straight Flush';
+  else if (top >= 4) topName = 'Four of a Kind';
+  else if (top === 3 && second >= 2) topName = 'Full House';
+  else if (sameSuit) topName = 'Flush';
+  else if (isStraight) topName = 'Straight';
+  else if (top >= 3) topName = 'Three of a Kind';
+  else if (top === 2 && second === 2) topName = 'Two Pair';
+  else if (top === 2) topName = 'Pair';
+  /* 第 83 轮（gpt-6.3-astra 复审）：原版 `evaluate_poker_hand` 会把「所有满足的子牌型」都填进
+     poker_hands（misc_functions.lua）：五条 → 四条 → 三条 → 对子 逐级派生；葫芦同时满足 两对/对子；
+     同花顺同时满足 同花/顺子。所以判断「这手牌是不是包含某个牌型」必须用包含关系，
+     不是 `SC.hand === 名字` 严格相等（以前那样会漏：两对时 Sly Joker(type=Pair) 不触发）。 */
+  const set = new Set([topName]);
+  if (top >= 5) { set.add('Five of a Kind'); set.add('Four of a Kind'); set.add('Three of a Kind'); set.add('Pair') }
+  else if (top >= 4) { set.add('Four of a Kind'); set.add('Three of a Kind'); set.add('Pair') }
+  else if (top === 3) { set.add('Three of a Kind'); set.add('Pair'); if (second >= 2) set.add('Two Pair') }
+  else if (top === 2) { set.add('Pair'); if (second === 2) set.add('Two Pair') }
+  if (sameSuit) set.add('Flush');
+  if (isStraight) set.add('Straight');
+  if (sameSuit && isStraight) { set.add('Straight Flush'); set.add('Flush'); set.add('Straight') }
+  if (topName === 'Full House' || topName === 'Flush House') { set.add('Full House'); set.add('Two Pair'); set.add('Pair'); set.add('Three of a Kind') }
+  return { top: topName, has: set };
+}
+function scDetectHand () {
+  const d = scDetectHandDetail();
+  return d ? d.top : null;
+}
+/** 这手牌是否「包含」某个牌型（原版 poker_hands[name] 的语义；同花顺也包含同花/顺子）。 */
+function scHandContains (name) {
+  if (!name) return true;   /* 空串 = 不限定牌型（原版的 self.ability.type == ''） */
+  const d = scDetectHandDetail();
+  return !!d && d.has.has(name);
 }
 
 /** 把"打出去的牌"判出来的牌型写回 SC.hand；玩家手动指定过就不动 */
