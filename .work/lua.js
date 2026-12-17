@@ -28,7 +28,8 @@ function tokenize (src) {
         const end = src.indexOf(close, i + m[0].length)
         i = end === -1 ? n : end + close.length
       } else {
-        while (i < n && src[i] !== '\n') i++
+        /* 第 92 轮：单行注释也要认独立的 \r（旧 Mac 行尾 / 混用行尾） */
+        while (i < n && src[i] !== '\n' && src[i] !== '\r') i++
       }
       continue
     }
@@ -40,7 +41,10 @@ function tokenize (src) {
         const start = i + m[0].length
         const end = src.indexOf(close, start)
         const raw = src.slice(start, end === -1 ? n : end)
-        toks.push({ t: 'str', v: raw[0] === '\n' ? raw.slice(1) : raw })
+        /* 第 92 轮（gpt-6.3-astra 复审）：Lua 的长字符串会忽略紧跟 `[[` 的第一个换行符 ——
+           但 Windows 文件是 `\r\n`，旧代码只看 `\n`，于是拿到的值开头多一个 `\r`。先归一化再剥。 */
+        const norm = raw.replace(/\r\n|\n\r/g, '\n')
+        toks.push({ t: 'str', v: norm[0] === '\n' ? norm.slice(1) : norm, at: i })
         i = end === -1 ? n : end + close.length
         continue
       }
@@ -65,32 +69,46 @@ function tokenize (src) {
             case '"': out += '"'; break
             case "'": out += "'"; break
             case '\n': out += '\n'; break
+            /* 第 92 轮（gpt-6.3-astra 复审）：Lua 的 `\z` 会跳过后续连续空白 —— 旧代码落到 default
+               输出一个字面 `z`。 */
+            case 'z': { while (j < n && /[ \t\r\n\v\f]/.test(src[j])) j++; break }
             case 'x': {
               const hex = src.substr(j, 2)
               out += String.fromCharCode(parseInt(hex, 16) || 0); j += 2; break
             }
             case 'u': {
-              const mm = /^\{(.+?)\}/.exec(src.slice(j))
-              if (mm) { out += String.fromCodePoint(parseInt(mm[1], 16)); j += mm[0].length }
+              /* 第 92 轮（gpt-6.3-astra 复审）：`\u{110000}` 的 String.fromCodePoint 会抛 RangeError，
+                 `\u{xyz}` 同理 —— 整个 mod 导入会挂。校验是十六进制、且码点合法，否则**原样输出**（不丢字符）。 */
+              const mm = /^\{([0-9a-fA-F]+)\}/.exec(src.slice(j))
+              if (mm) {
+                const cp = parseInt(mm[1], 16)
+                if (cp <= 0x10ffff) { out += String.fromCodePoint(cp); j += mm[0].length }
+                else { out += '\\u' + mm[0]; j += mm[0].length }
+              } else { out += '\\u'; }
               break
             }
             default:
               if (isDigit(e)) {
-                const ddd = src.substr(j - 1, 3)
-                out += String.fromCharCode(parseInt(ddd, 10)); j += 2
+                /* 第 92 轮：以前无条件读 3 位 —— `"\65abc"` 会读成 `65a` 再 j+=2，把 `bc` 吞掉。
+                   改成只读 1~3 位数字。 */
+                const dm = /^\d{1,3}/.exec(src.slice(j - 1))
+                const ddd = dm ? dm[0] : e
+                out += String.fromCharCode(parseInt(ddd, 10)); j += ddd.length - 1
               } else out += e
           }
         } else { out += src[j]; j++ }
       }
-      toks.push({ t: 'str', v: out })
+      toks.push({ t: 'str', v: out, at: i })
       i = j + 1
       continue
     }
     if (isDigit(c) || (c === '.' && isDigit(src[i + 1]))) {
-      const m = /^(0[xX][0-9a-fA-F]+|\d*\.?\d+(?:[eE][+-]?\d+)?)/.exec(src.slice(i))
+      /* 第 92 轮（gpt-6.3-astra 复审）：旧正则 `\d*\.?\d+` 会把 `1.` 只吃到 `1`（小数点丢了），
+         `1.e3` 同理。现在支持「整数部分 + 可选小数部分（可空）+ 可选指数」。 */
+      const m = /^(0[xX][0-9a-fA-F]+|(?:\d+(?:\.(?!\.)\d*)?|\.\d+)(?:[eE][+-]?\d+)?)/.exec(src.slice(i))
       const text = m[0]
       const v = /^0[xX]/.test(text) ? parseInt(text, 16) : parseFloat(text)
-      toks.push({ t: 'num', v })
+      toks.push({ t: 'num', v, at: i })
       i += text.length
       continue
     }
@@ -98,7 +116,7 @@ function tokenize (src) {
       let j = i
       while (j < n && isNameChar(src[j])) j++
       const w = src.slice(i, j)
-      toks.push({ t: KEYWORDS.has(w) ? 'kw' : 'name', v: w })
+      toks.push({ t: KEYWORDS.has(w) ? 'kw' : 'name', v: w, at: i })
       i = j
       continue
     }
@@ -284,7 +302,7 @@ function matchBrace (src, start) {
         const close = ']' + m[1] + ']'
         const e = src.indexOf(close, i)
         i = e === -1 ? n : e + close.length
-      } else while (i < n && src[i] !== '\n') i++
+      } else while (i < n && src[i] !== '\n' && src[i] !== '\r') i++
       continue
     }
     if (c === '[') {
@@ -354,21 +372,38 @@ function resolve (v) {
  */
 function extractDecls (src) {
   const out = []
-  const re = /(?:^|[^\w.])([A-Za-z_][A-Za-z0-9_]*)\s*\.\s*([A-Za-z_][A-Za-z0-9_]*)\s*(?:\{|\(\s*\{)/g
-  let m
-  while ((m = re.exec(src))) {
-    const braceAt = src.indexOf('{', m.index + m[0].length - 1)
-    if (braceAt < 0) break
+  /* 第 92 轮（gpt-6.3-astra 复审）：以前用正则在**原文**上扫 `NS.TYPE{...}` ——
+     不会跳过注释/字符串，`-- SMODS.Joker{fake=true}` 会被当成真声明（如果排在前面，真声明就被吃掉）。
+     改成用 tokenize 定位（token 里本来就没有注释）。 */
+  const toks = tokenize(src)
+  for (let i = 0; i + 3 < toks.length; i++) {
+    const a = toks[i], dot = toks[i + 1], b = toks[i + 2], open = toks[i + 3]
+    if (a.t !== 'name' || dot.t !== 'sym' || dot.v !== '.' || b.t !== 'name') continue
+    /* 第 92 轮：排除链式表达式 `G.FUNCS.use_card({...})`（那是**调用**不是声明）——
+       前一个 token 是 `.` 或 `:` 就跳过（旧正则的 `(?:^|[^\w.])` 就是这个效果）。 */
+    const prev = toks[i - 1]
+    if (prev && prev.t === 'sym' && (prev.v === '.' || prev.v === ':')) continue
+    /* 允许 `NS.Type {` 或 `NS.Type({` 或 `NS.Type ( {` */
+    let j = i + 3
+    if (!(open.t === 'sym' && open.v === '{')) {
+      if (open.t === 'sym' && open.v === '(') {
+        const o2 = toks[j + 1]
+        if (!(o2 && o2.t === 'sym' && o2.v === '{')) continue
+        j++
+      } else continue
+    }
+    const braceAt = toks[j].at
     let end
     try { end = matchBrace(src, braceAt) } catch { break }
     const raw = src.slice(braceAt, end + 1)
-    const line = src.slice(0, m.index).split('\n').length
+    const line = src.slice(0, a.at).split('\n').length
     try {
-      out.push({ ns: m[1], type: m[2], table: resolve(parseLua(raw)), raw, line })
+      out.push({ ns: a.v, type: b.v, table: resolve(parseLua(raw)), raw, line })
     } catch (e) {
-      out.push({ ns: m[1], type: m[2], error: e.message, raw: raw.slice(0, 200), line })
+      out.push({ ns: a.v, type: b.v, error: e.message, raw: raw.slice(0, 200), line })
     }
-    re.lastIndex = end + 1
+    /* 跳过这个表的所有 token（按 at 跳过到 end 之后） */
+    while (i + 1 < toks.length && toks[i + 1].at <= end) i++
   }
   return out
 }

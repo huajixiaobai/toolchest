@@ -449,6 +449,23 @@ node bundle.js
 
 ## 九、更新记录
 
+**第九十二轮（`gpt-6.3-astra` 复审 `lua.js` 解析器：十进制转义吞字符、`\u` 抛 RangeError、extractDecls 不认注释）**
+- 第十四批源码：`lua.js`（Lua 子集解析器：tokenize / parseLua / extractDecls）。逐条核实后修：
+- **`\65` 十进制转义吞字符**（真 bug）：`substr(j-1, 3)` 无条件读 3 位 —— `"\65abc"` 读成 `65a` 再 `j += 2`，把 `bc` 吞掉（结果 `Ac` 而不是 `Aabc`）。
+  修：`/^\d{1,3}/` 只读 1~3 位。**实测**：`\65abc` → `Aabc` ✓。
+- **`\u{110000}` / `\u{xyz}` 抛 RangeError**：`String.fromCodePoint` 收到超范围/NaN 码点直接抛，整个 mod 导入会挂。
+  修：校验十六进制 + `<= 0x10ffff`；非法则原样输出 `\u{...}`（不丢字符）。**实测**：`\u{110000}` → `\u{110000}` ✓。
+- **`extractDecls` 用正则在原文上扫**（不认注释/字符串）：`-- SMODS.Joker{fake=true}` 会被当成真声明。修：改用 tokenize 定位
+  （token 里本来就没有注释）。**实测**：注释里的 fake 被跳过、只认 real ✓。
+- **长字符串没处理 CRLF**：`raw[0] === '\n'` 只认 `\n`，Windows 文件 `\r\n` 会多一个 `\r`。修：先 `\r\n|\n\r → \n` 再剥开头换行。
+- **数字正则漏 `1.` / `1.e3`**：`\d*\.?\d+` 只吃到 `1`。修：`(?:\d+(?:\.(?!\.)\d*)?|\.\d+)`。**实测**：`1.`→1、`1.e3`→1000。
+- **单行注释不认独立 `\r`**：两处 `!== '\n'` 加 `!== '\r'`。**`\z` 转义**：加 case 跳过连续空白。**所有 token 补 `at` 字段**（extractDecls 要用）。
+- **⚠️ 自己踩的坑（如实记录）**：token 版 `extractDecls` 一开始把 `G.FUNCS.use_card({...})`（链式**调用**）也识别成声明，
+  多出 16 条。修：前一个 token 是 `.` / `:` 就跳过（对齐旧正则的 `(?:^|[^\w.])`）。修后对 Cryptid 的识别数 707
+  （旧正则 713）—— 差的 6 条是旧正则的**误识别**（5 条 localization 字符串里的 `J.Joker` + 1 条注释里的 `SMODS.calculate_context`），
+  新实现更准。`items 505` / `total 502` 不变。
+- 回归：`modImport / modFlat / modCryptid / modView / modPicker` 全 ✅；新增 `test-lua-fixes.js` 单测 5 条全过。
+
 **第九十一轮（`gpt-6.3-astra` 复审 `boot.js` 启动页：拖放 files 过时取值、IDB 事务 abort 挂死、连接不关）**
 - 第十三批源码：`boot.js`（「自带游戏文件」启动页：拖放/文件选择、IndexedDB 缓存）。逐条核实后修：
 - **拖放 fallback 在 await 之后取 `dt.files`**（真 bug）：drop 事件结束后浏览器可能进 protected mode，
