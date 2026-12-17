@@ -77,7 +77,9 @@
     const out = new Map()
     let p = base + cdOff
     for (let i = 0; i < count; i++) {
-      if (dv.getUint32(p, true) !== 0x02014b50) break
+      /* 第 93 轮（gpt-6.3-astra 复审）：中央目录签名不对时以前静默 break —— 会返回残缺的条目表，
+         后面报「缺少 game.lua」让人一头雾水。改成明确报错。 */
+      if (dv.getUint32(p, true) !== 0x02014b50) throw new Error('zip 中央目录损坏（第 ' + (i + 1) + ' 条签名不对）')
       const method = dv.getUint16(p + 10, true)
       let csize = dv.getUint32(p + 20, true)
       let usize = dv.getUint32(p + 24, true)
@@ -115,7 +117,11 @@
   async function entryBytes (ent) {
     if (ent._data) return ent._data
     const raw = ent.u8.subarray(ent.start, ent.start + ent.csize)
-    ent._data = ent.method === 0 ? new Uint8Array(raw) : await inflateRaw(raw)
+    /* 第 93 轮（gpt-6.3-astra 复审）：只支持 0（store）/ 8（deflate），其它压缩方式明确报错 ——
+       以前任何非 0 都当 deflate 去 inflate，会得到看不懂的错误或错数据。 */
+    if (ent.method === 0) ent._data = new Uint8Array(raw)
+    else if (ent.method === 8) ent._data = await inflateRaw(raw)
+    else throw new Error('不支持的 ZIP 压缩方式: ' + ent.method)
     return ent._data
   }
 
@@ -200,7 +206,10 @@
       if (!p) continue
       list.push({
         path: p,
-        get: () => (f.bytes
+        /* 第 93 轮（gpt-6.3-astra 复审）：新版 Chrome 的 `File` 继承了 `Blob.bytes()`（方法）——
+           `f.bytes` 是函数、truthy，会被当成字节数组 → `new Uint8Array(函数)` 得到空数据。
+           必须排除 function。 */
+        get: () => (f.bytes != null && typeof f.bytes !== 'function'
           ? Promise.resolve(f.bytes instanceof Uint8Array ? f.bytes : new Uint8Array(f.bytes))
           : f.arrayBuffer().then((b) => new Uint8Array(b))),
       })
@@ -210,7 +219,10 @@
     const map = new Map()
     const jobs = []
     for (const x of list) {
-      const rel = x.path.startsWith(root + '/') ? x.path.slice(root.length + 1) : x.path
+      /* 第 93 轮（gpt-6.3-astra 复审）：root 非空时只认 root 下的文件（以前 root 外的也用完整路径，
+         虽然 needed() 的锚定正则会挡掉大部分，但显式跳过更稳）。 */
+      if (root && !x.path.startsWith(root + '/')) continue
+      const rel = root ? x.path.slice(root.length + 1) : x.path
       if (!needed(rel)) continue
       jobs.push((async () => { map.set(rel, await x.get()) })())
     }

@@ -449,6 +449,19 @@ node bundle.js
 
 ## 九、更新记录
 
+**第九十三轮（`gpt-6.3-astra` 复审 `gameparse.js`：`f.bytes` 撞上 Blob.bytes() 方法、压缩方式没校验、中央目录静默 break）**
+- 第十五批源码：`gameparse.js`（把用户自己的 Balatro exe / 游戏文件夹在浏览器里解析成数据集）。逐条核实后修：
+- **`f.bytes` 撞上浏览器原生的 `Blob.prototype.bytes()`**（真 bug）：新版 Chrome 的 `File` 继承了 `Blob.bytes()`（方法）——
+  `f.bytes ? ... : ...` 把函数当字节数组 → `new Uint8Array(函数)` 得到空数据。**实测**：Node 24 里 `typeof (new File(...)).bytes === 'function'`。
+  修：`f.bytes != null && typeof f.bytes !== 'function'` 才当字节用。
+- **`entryBytes` 不校验压缩方式**（真 bug）：以前任何非 0 都当 deflate 去 inflate。修：只接受 0（store）/ 8（deflate），其它明确报错。
+- **中央目录签名不对时静默 break**（真 bug）：返回残缺条目表 → 后面报「缺少 game.lua」让人一头雾水。修：改为 `throw new Error('zip 中央目录损坏…')`。
+- **文件夹模式可能混入 root 外的文件**：`root` 非空时只认 root 下的文件（显式跳过）。
+- **未采纳**：`loveRoot` 返回 null 时没报错 —— 核实第 209 行**已有** `if (root === null) throw ...`，6.3-astra 这条不对；
+  ZIP64 的 base 计算（按它的说法只在 ZIP64+fused exe 时有问题，罕见，先不动）。
+- 回归：`test-gameparse.js`（exe 解析 527 items / 69 atlases / 136 textures，与 out/data.json 完全一致）✅；
+  起服务器后 `liveBoot / siteViewer / siteRemember` 全 ✅。
+
 **第九十二轮（`gpt-6.3-astra` 复审 `lua.js` 解析器：十进制转义吞字符、`\u` 抛 RangeError、extractDecls 不认注释）**
 - 第十四批源码：`lua.js`（Lua 子集解析器：tokenize / parseLua / extractDecls）。逐条核实后修：
 - **`\65` 十进制转义吞字符**（真 bug）：`substr(j-1, 3)` 无条件读 3 位 —— `"\65abc"` 读成 `65a` 再 `j += 2`，把 `bc` 吞掉（结果 `Ac` 而不是 `Aabc`）。
