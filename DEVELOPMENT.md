@@ -449,6 +449,17 @@ node bundle.js
 
 ## 九、更新记录
 
+**第八十一轮（`gpt-6.3-astra` 复审编码层：GIF trailer / 边界检查 / zip 上限 / 缓存 hash 二次确认）**
+- 第三批源码片段喂给它：`zipStore`（STORE 方法 zip）、`buildAnimFrames`、`encodeAPNG`、`encodeGIF`（GIF89a + LZW）、`collapseFrames`/`quickHash`。逐条核实后修复：
+- **GIF 文件缺 Trailer `0x3B`**（真 bug）：`encodeGIF` 最后直接 `return new Uint8Array(bytes)` —— 没写 GIF 文件结束符。omggif 容错还能读（所以之前的测试是绿的），但格式不完整，部分查看器/处理工具会失败。修：`push(0x3b)`。**实测**：`probe-gif-trailer.js` → `lastByte:59` (=0x3B) ✅、`magic:"GIF89a"` ✅。
+- **`encodeGIF` 缺边界检查**（真 bug）：空 `frames` 会直接抛（`frames[0].width`）、帧尺寸不一致会错位（`getImageData` 用第一帧的 W/H 读别的帧）、尺寸超 16 位会回绕。修：入口检查，空/非法/不一致返回 `null`。**实测**：`encodeGIF([], …)` → `null` ✅。
+- **`encodeAPNG` 的 `delay_num` 是 uint16**：`delayMs` > 65535 会被 `setUint16` 静默回绕（负数同）。项目里实际值 100~400ms，钳制到 `[0, 65535]` 兜底。
+- **`zipStore` 字段上限**：文件数超 65535 / 文件名超 65535 字节 / 总大小超 4GB 会在 `setUint16`/`setUint32` 静默回绕 → 坏包。入口检查并抛错；DOS 日期钳制到 ≥1980。
+- **`collapseFrames` 的 `quickHash` 可能碰撞**：步长 7 采样的 FNV，撞了会把「不同的一帧」当重复删掉。修：hash 相同还要 `frameDiff < 1e-6` 确认（逐像素比，几乎零成本）。
+- **未采纳/待确认**（如实记录）：`buildAnimFrames` 的 `opts.fps || ANIM_FPS` 无法表达 `fps=0`（0 fps 本身不合理，UI 滑块最小值>0，暂不改）；APNG 其它帧的 IHDR 校验（canvas 输出必然一致，项目内不可达）。
+- 回归：`animExport / mkGif / export` + Lua 语义 10/10 全 ✅。
+- **已知遗留**：`check-apng.js` 依赖 blob 的 b64 内联（大文件 b64 为 false 时找不到 blob）→ 这是原有工具链状态，不是本轮回归。
+
 **第八十轮（继续让 `gpt-6.3-astra` 看真实代码：又修 6 个 bug + 一个测试防空跑）**
 - 这次把**真实源码片段**（render / exportAnim / encodeAPNG / miniThumb / group / IO 回调）喂给它复审，它按「确定存在的 bug」和「需要补看上下文的风险」分开列。逐条核实后落地：
 - **`exportAnim` 异步异常逃逸**（真 bug）：三个 `saveAnim*` 都是 async，原来的 `try { saveAnimAPNG(...) } catch` 抓不到 Promise rejection —— 编码失败时只有控制台报错，用户看不到失败提示。修：`setTimeout(async …)` + `await` + `catch`。顺手加了**导出互斥锁**（连点两次时第二次 toast「上一次导出还没完成」），并给 `base` / `forgeSpec()` / `S.gifBg` 都拍了快照（以前这 30ms 里换主体会「文件名是 A、内容是 B」）。

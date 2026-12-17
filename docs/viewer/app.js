@@ -1,4 +1,4 @@
-window.__APP_BUILD__ = "89f50f37";
+window.__APP_BUILD__ = "6f94be16";
 /* ============================================================================
  * Compile the game's own shaders — vanilla and mod — for WebGL.
  *
@@ -1842,10 +1842,21 @@ const TE = new TextEncoder();
 
 /** Minimal STORE-method ZIP writer (PNG payloads are already compressed). */
 function zipStore (files) {
+  /* 第 81 轮（gpt-6.3-astra 复审）：传统 ZIP 字段是 16/32 位，超了会静默回绕成坏包。
+     入口统一挡：文件数 ≤ 65535、文件名 ≤ 65535 字节、总大小 ≤ 4GB。 */
+  if (!files || !files.length) throw new Error('zipStore: 没有文件');
+  if (files.length > 65535) throw new Error('zipStore: 文件数超过 65535（需要 ZIP64，未实现）');
+  let _total = 0;
+  for (const f of files) {
+    if (TE.encode(f.name).length > 65535) throw new Error('zipStore: 文件名太长（> 65535 字节）');
+    _total += 30 + TE.encode(f.name).length + f.data.length + 46 + TE.encode(f.name).length;
+  }
+  if (_total > 0xffffffff) throw new Error('zipStore: 总大小超过 4GB（ZIP64 未实现）');
   const chunks = []; const central = []; let offset = 0;
   const dt = new Date();
   const dosTime = ((dt.getHours() << 11) | (dt.getMinutes() << 5) | (dt.getSeconds() >> 1)) & 0xffff;
-  const dosDate = (((dt.getFullYear() - 1980) << 9) | ((dt.getMonth() + 1) << 5) | dt.getDate()) & 0xffff;
+  const _year = Math.max(1980, dt.getFullYear());   /* DOS 日期从 1980 起，早于 1980 会算出异常年份 */
+  const dosDate = (((_year - 1980) << 9) | ((dt.getMonth() + 1) << 5) | dt.getDate()) & 0xffff;
   for (const f of files) {
     const nameB = TE.encode(f.name);
     const data = f.data;
@@ -2198,13 +2209,16 @@ async function encodeAPNG (frames, delayMs) {
   av.setUint32(0, frames.length); av.setUint32(4, 0); // 0 plays = loop forever
   parts.push(pngChunk('acTL', actl));
   let seq = 0;
+  /* 第 81 轮：delay_num 是 uint16，delayMs 超过 65535 会被 setUint16 静默回绕（负数同样错）。
+     先把毫秒钳制进合法范围（项目里实际值 100~400ms，钳制只是兜底）。 */
+  const dMs = Math.max(0, Math.min(65535, Math.round(Number(delayMs) || 0)));
   const fcTL = () => {
     const b = new Uint8Array(26);
     const v = new DataView(b.buffer);
     v.setUint32(0, seq++);
     v.setUint32(4, W); v.setUint32(8, H);
     v.setUint32(12, 0); v.setUint32(16, 0);
-    v.setUint16(20, delayMs); v.setUint16(22, 1000);
+    v.setUint16(20, dMs); v.setUint16(22, 1000);
     b[24] = 0; // dispose: none
     b[25] = 0; // blend: source (full frames overwrite)
     return b;
@@ -2439,8 +2453,13 @@ function lzwEncode (indices, minCodeSize) {
 /** Encode canvases into an animated GIF89a. bg = null keeps transparency. */
 function encodeGIF (frames, delayMs, bg, opts) {
   opts = opts || {};
-  const want = opts.colors || 256;
+  /* 第 81 轮：边界检查 —— 空帧数组会直接抛（frames[0].width）、帧尺寸不一致会错位
+     （getImageData 用第一帧的 W/H 去读其它帧）、尺寸超 16 位会回绕。统一在这里挡。 */
+  if (!frames || !frames.length) return null;
   const W = frames[0].width; const H = frames[0].height;
+  if (!(W > 0) || !(H > 0) || W > 65535 || H > 65535) return null;
+  for (const f of frames) if (f.width !== W || f.height !== H) return null;
+  const want = opts.colors || 256;
   const datas = frames.map((f) => f.getContext('2d').getImageData(0, 0, W, H).data);
   // index 0 is reserved for transparency, so the rest of the table is what is left
   const maxColors = Math.min(want, bg === null ? 255 : 256);
@@ -2503,6 +2522,9 @@ function encodeGIF (frames, delayMs, bg, opts) {
     }
     push(0);
   }
+  /* 第 81 轮（gpt-6.3-astra 复审编码层）：GIF 文件必须以 0x3B（Trailer）结尾，以前漏了 ——
+     omggif 等容错解码器还能读，但部分浏览器/后续处理工具会认为文件不完整。 */
+  push(0x3b);
   return new Uint8Array(bytes);
 }
 async function saveAnimGIF (frames, delayMs, filename, bg) {
@@ -2525,11 +2547,15 @@ function hasAnim (it) {
 /** BlindChips holds one pose for most of its 21 frames; drop the duplicates for export. */
 function collapseFrames (frames) {
   const out = [];
-  let last = null;
+  let lastHash = null;
+  let lastFrame = null;
   for (const f of frames) {
     const h = quickHash(f);
-    if (h === last) continue;
-    last = h;
+    /* 第 81 轮：quickHash 是步长 7 采样的 FNV —— 碰撞概率低但不是 0，撞了会把「不同的一帧」
+       当重复删掉。现在 hash 相同还要 frameDiff 确认（逐像素比，几乎零成本）。 */
+    if (h === lastHash && lastFrame && frameDiff(f, lastFrame) < 1e-6) continue;
+    lastHash = h;
+    lastFrame = f;
     out.push(f);
   }
   return out.length ? out : frames;
