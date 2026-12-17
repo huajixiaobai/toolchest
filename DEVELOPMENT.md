@@ -449,6 +449,17 @@ node bundle.js
 
 ## 九、更新记录
 
+**第一百一十九轮（用户反馈「切换左侧栏卡顿」→ 实测定位：合成台缩略图缓存被每次切换清空 + 贴纸缩略图重复 compose）**
+- 用户反馈：切左侧栏要等一会。用 headless Chrome CDP 实测各栏切换耗时：
+  - 切到「卡牌合成台」**166~307ms**（反复都慢），其它 tab 5~18ms，图鉴分类 1~29ms。**慢的是合成台**。
+  - CDP CPU Profile 栈：`compose < mkStick < viewForge`（88 采样）、`paintPreview < viewForge`（49）、`texImage2D < sheetTexture < shade < shadeTile < drawShadedTile < compose < paintPreview`（40）。
+- **根因 1**：`const MINI_CACHE = new Map()` 建在 `viewForge()` **函数内部** —— 每次 `viewForge()` 调用（每次切到合成台）都会 `new Map()` 清空 →
+  缓存跨切页完全失效。修：提到模块级 `FORGE_MINI_CACHE`，函数内改为引用它。
+- **根因 2**：`mkStick`（3 个贴纸）和 `mkColor`（彩色贴纸）每次切到合成台都用 `phaseNow()` 重新 `compose`（走 WebGL 着色），无缓存。
+  修：新增 `forgeChipThumb(cacheKey, spec)`，固定 phase 0 + 模块级缓存，6 处缩略图都用它。
+- **实测改善**（同样方法）：第一次 96ms，切走再切回 **13ms / 10ms**（之前 166~307ms）。
+- 回归：`forge` / `editions` / `codex` / `modImport` 全 ✅。
+
 **第一百一十八轮（`gpt-6.3-astra` 复审 `mkApplyCloneFrom`「按名字克隆现成的牌」：规则取值串属性、效果重复、0 值被覆盖、自检失败提示成功）**
 - 第三十九批源码：`mkApplyCloneFrom`（从图鉴选一张现成牌，抄它的属性/效果/专属设置）+ 收尾的自检逻辑。逐条核实后修：
 - **规则取值串属性**（真 bug）：`cand2` 混了 chips / mult / x_mult 三种值 —— `mult` 规则会拿到 `extra.chips` 的数值。

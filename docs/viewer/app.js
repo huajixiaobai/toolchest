@@ -1,4 +1,4 @@
-window.__APP_BUILD__ = "4b74fb0c";
+window.__APP_BUILD__ = "39501e3f";
 /* ============================================================================
  * Compile the game's own shaders — vanilla and mod — for WebGL.
  *
@@ -2964,6 +2964,10 @@ function animInfoAsync (spec, apply) {
   if (window.requestIdleCallback) requestIdleCallback(run, { timeout: 500 }); else setTimeout(run, 16);
 }
 
+/* 第 119 轮（性能：用户反馈切换左侧栏卡顿）：合成台的缩略图缓存以前建在 viewForge() 内部 ——
+   每次切到合成台都会 new Map() 清空，缓存跨次切换完全失效；切到合成台要 170~316ms。
+   提到模块级后，「切走再切回来」能直接命中缓存。 */
+const FORGE_MINI_CACHE = new Map();
 function viewForge (root) {
   refreshForgeLists();
   const wrap = document.createElement('div'); wrap.className = 'forge';
@@ -3277,7 +3281,7 @@ function viewForge (root) {
    * 「选择主体」最多有 150+ 项，以前每次重排（切牌型 / 搜索框每敲一个字）都要把每一项
    * 重新 compose 一遍（每张 1-3ms，一敲就是几百毫秒）。这里按条目 id 缓存那张 26×35 的小图，
    * 重排时只做一次 drawImage 复制。相位固定 0，保证缓存可复用。 */
-  const MINI_CACHE = new Map();
+  const MINI_CACHE = FORGE_MINI_CACHE;
   const miniThumb = (it) => {
     let src = MINI_CACHE.get(it.id);
     if (!src) {
@@ -3441,6 +3445,24 @@ function viewForge (root) {
     const base = forgeBaseItem();
     return { eternal: !!base.eternal_compat, perishable: !!base.perishable_compat };
   };
+  /* 第 119 轮（性能）：贴纸/彩色缩略图以前每次切到合成台都用 `phaseNow()` 重新 compose（走 WebGL 着色），
+     它们只用于缩略图展示，用固定 phase 0 + 模块级缓存即可（和 miniThumb 共用同一套缓存）。
+     phaseNow() 在动画播放时会变 → 缓存键加 phase 会失效，所以这里固定用 0。 */
+  const forgeChipThumb = (cacheKey, spec) => {
+    let src = FORGE_MINI_CACHE.get(cacheKey);
+    if (!src) {
+      const mini = compose(Object.assign({}, spec, { center: { atlas: 'Joker', pos: { x: 0, y: 0 } } }), 2, 0);
+      src = newCanvas(26, 35);
+      const c2 = src.getContext('2d'); c2.imageSmoothingEnabled = false;
+      const r = Math.min(src.width / mini.width, src.height / mini.height);
+      c2.drawImage(mini, (src.width - mini.width * r) / 2, (src.height - mini.height * r) / 2, mini.width * r, mini.height * r);
+      if (FORGE_MINI_CACHE.size > 1500) { const f = FORGE_MINI_CACHE.keys().next().value; FORGE_MINI_CACHE.delete(f) }
+      FORGE_MINI_CACHE.set(cacheKey, src);
+    }
+    const out = newCanvas(26, 35);
+    out.getContext('2d').drawImage(src, 0, 0);
+    return out;
+  };
   const mkStick = (key, label, kind) => {
     const b = document.createElement('button');
     b.className = 'pick';
@@ -3448,12 +3470,7 @@ function viewForge (root) {
     b.dataset.key = key;
     const spec = specForItem(BY_ID['sticker_' + key] || BY_ID['sticker_eternal']);
     if (spec) {
-      const mini = compose(Object.assign({}, spec, { center: { atlas: 'Joker', pos: { x: 0, y: 0 } } }), 2, phaseNow());
-      const sm = newCanvas(26, 35);
-      const c2 = sm.getContext('2d'); c2.imageSmoothingEnabled = false;
-      const r = Math.min(sm.width / mini.width, sm.height / mini.height);
-      c2.drawImage(mini, (sm.width - mini.width * r) / 2, (sm.height - mini.height * r) / 2, mini.width * r, mini.height * r);
-      b.appendChild(sm);
+      b.appendChild(forgeChipThumb('chip:sticker_' + key, spec));
     }
     const s = document.createElement('span'); s.textContent = label; b.appendChild(s);
     b.onclick = () => {
@@ -3482,12 +3499,8 @@ function viewForge (root) {
     const src = BY_ID['sticker_' + (key || 'White')];
     const spec = specForItem(src);
     if (spec) {
-      const mini = compose(Object.assign({}, spec, { center: { atlas: 'Joker', pos: { x: 0, y: 0 } } }), 2, phaseNow());
-      const sm = newCanvas(26, 35);
-      const c2 = sm.getContext('2d'); c2.imageSmoothingEnabled = false;
-      const r = Math.min(sm.width / mini.width, sm.height / mini.height);
-      c2.drawImage(mini, (sm.width - mini.width * r) / 2, (sm.height - mini.height * r) / 2, mini.width * r, mini.height * r);
-      b.appendChild(sm);
+      /* 第 119 轮（性能）：同 mkStick —— 用固定 phase 0 + 模块级缓存 */
+      b.appendChild(forgeChipThumb('chip:color_' + (key || 'White'), spec));
     }
     const s = document.createElement('span'); s.textContent = label; b.appendChild(s);
     b.onclick = () => { S.forge.stickers.color = key; draw(); updateStickers(); };
