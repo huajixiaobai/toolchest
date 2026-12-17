@@ -449,6 +449,15 @@ node bundle.js
 
 ## 九、更新记录
 
+**第八十四轮（`gpt-6.3-astra` 复审 `modimport.js`：findRoot 选错根、firstString 引号截断、keyCandidates 漏 classPrefix）**
+- 第六批源码片段喂给它：`modimport.js`（Mod 导入解析器：`findRoot` / `reRoot` / `firstString` / `declKey` / `keyCandidates`）。逐条核实后修：
+- **`findRoot` 用字符串长度当目录深度**（真 bug）：`dir.length < best.length` 挑「最浅的 manifest 目录」，但 `a/b` 比 `Cryptid-main` 短却更深 —— 多个 manifest 时会选错根目录。修：按 `dir.split('/').length` 比较深度。
+- **`firstString` 引号匹配截断**（真 bug）：`/['"]([^'"]+)['"]/` 遇到字符串里含另一种引号就断（`"King's Card"` 会取成 `King`）。修：反向引用成对引号 `/(['"])([\s\S]*?)\1/`。
+- **`keyCandidates` 无前缀时漏 classPrefix**（真 bug）：`if (prefix)` 把 classPrefix 分支也包住了 —— `keyCandidates('foo','','j')` 只给 `['foo']`，缺 `j_foo`。修：把 classPrefix 分支独立出来。
+- **`declKey` 接受空字符串**（小修）：`key=''` 不算合法，否则多个空 key 互相覆盖。修：`k.length > 0`。
+- **发现但未修**（如实记录）：`modCryptid` 的日志写「条目 505」但 `B.items` 里 `source===cryptid` 的只有 502 条 —— 差 3 条是「3 条声明用了同一个 key 已合并」造成的（505 是解析数，502 是去重后注册数）。**实测对照：改动前后都是 505/502，不是我这次改出来的**。日志的「条目」数字与列表数不一致，属既有的小瑕疵，留待后续。
+- 回归：`modImport / modProbe / modView / modDrop / modFlat / modCryptid / modPicker / codex` 全 ✅（8/8）。
+
 **第八十三轮（`gpt-6.3-astra` 复审得分计算器 `scoreCompute`：多彩顺序、禁用小丑、留手牌、牌型包含判定）**
 - 第五批源码片段喂给它：`scoreCompute`（152 行，照原版 Balatro 对局算分顺序）。逐条核实后落地（**对照原版 lua 核实，不是照单全收**）：
 - **多彩版本 ×1.5 的顺序错了**（真 bug）：原版 `state_events.lua` 的 Joker Effects 段顺序是「edition 的 chip/mult → 小丑自身效果 → edition 的 x_mult 最后」。以前这里把 ×1.5 写在自身效果之前 —— 「多彩 Joker（+4）」会算成 2×1.5+4=7 而不是 (2+4)×1.5=9。修：把 `ed.xmult` 挪到这一张小丑这轮最后。**实测**：`probe-poly-order.js` → `withPoly.mult=9`（基准 mult=2 + Joker +4，再 ×1.5）✅。

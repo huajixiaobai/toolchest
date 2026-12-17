@@ -124,12 +124,16 @@ function looksLikeManifest (text) {
  * names the manifest after the mod (Cryptid.json), so any plausible manifest is accepted.
  */
 function findRoot (files) {
+  /* 第 84 轮（gpt-6.3-astra 复审）：以前用 dir.length（字符串长度）挑「最浅的 manifest 目录」，
+     但 `a/b` 比 `Cryptid-main` 短却更深 —— 有多个 manifest 时可能选错根目录，整个 mod 漏解析。
+     改成按目录深度比（split('/').length）；同深度保留第一个。 */
+  const dirDepth = (d) => (d ? d.split('/').length : 0)
   let best = null
   for (const p of files.keys()) {
     if (!isManifestPath(p)) continue
     if (!looksLikeManifest(dec(files.get(p)))) continue
     const dir = dirOf(p)
-    if (best === null || dir.length < best.length) best = dir
+    if (best === null || dirDepth(dir) < dirDepth(best)) best = dir
   }
   if (best !== null) return best
   // no manifest at all: the shallowest folder that directly holds lua files is the mod root
@@ -155,7 +159,9 @@ function reRoot (files, root) {
 const firstString = (v) => {
   if (typeof v === 'string') return v;
   if (v && typeof v === 'object') {
-    if (v.expr) { const m = /['"]([^'"]+)['"]/.exec(v.expr); return m ? m[1] : null }
+    /* 第 84 轮（gpt-6.3-astra 复审）：以前是 /['"]([^'"]+)['"]/ —— 字符串里含另一种引号就截断，
+       例如 "King's Card" 会取成 "King"。改成「成对引号」（反向引用 \1）。 */
+    if (v.expr) { const m = /(['"])([\s\S]*?)\1/.exec(v.expr); return m ? m[2] : null }
     for (const k of ['default', 'en-us', 'en_US', 'zh_CN']) if (typeof v[k] === 'string') return v[k];
     for (const k of Object.keys(v)) if (typeof v[k] === 'string') return v[k];
   }
@@ -165,16 +171,21 @@ const firstString = (v) => {
 /** A declaration is only usable if its key is a literal string. */
 function declKey (t) {
   const k = t && t.key;
-  return typeof k === 'string' ? k : null;
+  /* 第 84 轮：key = '' 不算合法（否则多个空 key 会互相覆盖） */
+  return typeof k === 'string' && k.length > 0 ? k : null;
 }
 
 /** Try the several key spellings SMODS may end up with. */
 function keyCandidates (key, prefix, classPrefix) {
   // order matters: the LAST entry is the key the game really ends up with
   const out = [key];
-  if (prefix) {
-    out.push(prefix + '_' + key);
-    if (classPrefix) { out.push(classPrefix + '_' + key); out.push(classPrefix + '_' + prefix + '_' + key) }
+  if (prefix) out.push(prefix + '_' + key);
+  /* 第 84 轮（gpt-6.3-astra 复审）：以前 classPrefix 被包在 if (prefix) 里 ——
+     没有 mod 前缀时就漏掉了 classPrefix 的拼写（keyCandidates('foo', '', 'j') 只给 ['foo']，缺 'j_foo'）。
+     把 classPrefix 的分支移出来独立判断。 */
+  if (classPrefix) {
+    out.push(classPrefix + '_' + key);
+    if (prefix) out.push(classPrefix + '_' + prefix + '_' + key);
   }
   return [...new Set(out)];
 }
