@@ -4640,7 +4640,7 @@ function scPickerTip (it, cell) {
     panel.appendChild(tip);
   }
   const lines = (it.text && (it.text[S.lang] || it.text['en-us'])) || [];
-  const meta = [categoryLabel(it.cat), it.rarity ? RARITY[it.rarity] : null, it.cost != null ? '\$' + it.cost : null, it.source ? 'MOD' : null].filter(Boolean).join(' · ');
+  const meta = [categoryLabel(it.cat), it.rarity ? RARITY[it.rarity] : null, it.cost != null ? '$' + it.cost : null, it.source ? 'MOD' : null].filter(Boolean).join(' · ');
   tip.innerHTML = '<div class="scpicktipname">' + esc(nm(it)) + '</div>' +
     (lines.length ? lines.map((l) => '<div class="ln">' + markup(l) + '</div>').join('') : '<div class="ln" style="opacity:.6">—</div>') +
     '<div class="scpicktipmeta">' + esc(meta) + (it.source ? '　' + esc(it.id) : '') + '</div>';
@@ -5217,7 +5217,9 @@ function scJokerStateText (j) {
     if (SC_FIELD_HAND.has(f)) { if (j.state[f]) bits.push(handCN(handByKey(j.state[f]))); continue }
     const v = j.state[f];
     if (!v) continue;
-    bits.push(/^(x_mult|extra\.x_mult|caino_xmult)\$/.test(f) ? '×' + (+v).toFixed(2) : String(v) + (/(mult|chips|dollars)\$/.test(f) ? '' : ''));
+    /* 第 115 轮（gpt-6.3-astra 复审）：这两个正则写的是 `\$`（字面 `$`，不是行尾锚点）——
+       x_mult 字段永远匹配不上 → 不会显示成 `×1.50`。改成行尾锚点 `$`。 */
+    bits.push(/^(x_mult|extra\.x_mult|caino_xmult)$/.test(f) ? '×' + (+v).toFixed(2) : String(v) + (/(mult|chips|dollars)$/.test(f) ? '' : ''));
   }
   return bits.length ? bits.join(' ') : '';
 }

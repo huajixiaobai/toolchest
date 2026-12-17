@@ -449,6 +449,15 @@ node bundle.js
 
 ## 九、更新记录
 
+**第一百一十五轮（自查发现：`\$` 写成了字面美元而不是行尾锚点 + 悬停提示 `\$` 显示反斜杠）**
+- 本轮不是 6.3-astra 给的（它上一批已给完），是我在复用 Codex 记忆里的「`\$` 误用」经验时自己扫 `app.js` 发现的：
+- **`scJokerStateText` 里两个正则用了 `\$`**（真 bug）：在 JS 正则字面量里 `\$` 是**字面 `$`**，不是行尾锚点 ——
+  `x_mult` 字段永远匹配不上 → 不会显示成 `×1.50`（显示成 `1.5`）。修：改成行尾锚点 `$`。**实测**（node 单测）：`/^(x_mult|extra\.x_mult|caino_xmult)\$/` 对 `'x_mult'` → false、对 `'x_mult$'` → true，证实是字面美元。
+- **`scPickerTip` 的 `'\$' + it.cost`**（真 bug）：字符串里 `\$` = 反斜杠+美元 → 悬停提示会显示 `\$5`。修：改成 `'$' + it.cost`。
+- 用 Node 按 charCode 构造字符串做替换（`edit` 工具因转义对不上失败两次），`node --check` 通过。
+- 扫了其余 `.work/*.js` 的 `\$`：`bundle.js` / `gen-locvars.js` 的是正则字符类 `\\$&`（合法），保留。
+- 回归：`scoreState` / `scorePickNew` / `scoreCalc` / `scoreDebug` 全 ✅。
+
 **第一百一十四轮（`gpt-6.3-astra` 复审 `mkTypeSummaryText` / `mkSummaryHtml` 等：贴图信息未转义、0 值被默认覆盖、mkClosestVanilla 误匹配）**
 - 第三十六批源码：Mod 制作器的摘要/预览辅助（`mkTypeSummaryLines` / `mkTypeSummaryText` / `mkSummaryHtml` / `mkAtlasName` / `mkDrawSource` / `mkClosestVanilla`）。
   逐条核实后修：
