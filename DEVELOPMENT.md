@@ -449,6 +449,17 @@ node bundle.js
 
 ## 九、更新记录
 
+**第一百一十七轮（`gpt-6.3-astra` 复审 `viewMaker` 后半段：innerHTML 属性未转义、gen 默认对象漏字段、导入失败不回滚）**
+- 第三十八批源码：`viewMaker` 后半段（条目按钮、上传/图集选择、动效、导出流程）。逐条核实后修：
+- **多处 `innerHTML` 拼接未转义**（真 bug）：图集名 `x` 进 `<option value>`、`mkAtlasLabel(x)`、`gen.amp`、`wNow[i]`、`i.id`（克隆下拉），
+  来自导入数据里的引号可破属性。修：这些地方都包 `esc(...)`。
+- **`MK.art.gen || 默认` 只处理整个对象缺失**（真 bug）：若 JSON 只有 `{kind:'bounce'}`，`n/fps/amp` 会是 `undefined`。修：逐字段补默认
+  （`{ kind: genRaw.kind || '', n: genRaw.n || 8, fps: genRaw.fps || 10, amp: genRaw.amp || 3 }`）。
+- **导入工程失败不回滚**（真 bug）：`mkApplyProject(o)` 先改全局 MKR/MK，`mkRestoreImages(o)` 抛错会留半导入状态。
+  修：导入前 `mkProjectJSON(false)` 快照，`mkRestoreImages` 失败时 `mkApplyProject(snap)` 回滚再抛。
+- 未采纳（改动面大）：导入 JSON 的全字段类型/范围校验（`gen.n`/`fps`/`amp` 可能非法）—— 记录在案。
+- 回归：`mkTypes` / `mkProject` / `mkMotion` 全 ✅。
+
 **第一百一十六轮（`gpt-6.3-astra` 复审 `viewMaker` 头部：条目列表键盘不可用、工程字段双重数据源）**
 - 第三十七批源码：Mod 制作器主界面 `viewMaker` 头部（表单渲染、预览、列表、字段绑定）。逐条核实后修：
 - **条目列表键盘不可用**（真 bug）：`el = document.createElement('div')` 只绑 `onclick` —— Tab 聚焦不了、Enter 选不了。

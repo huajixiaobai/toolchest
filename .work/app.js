@@ -8223,8 +8223,12 @@ function viewMaker (root) {
         const f = inp.files && inp.files[0]; if (!f) return;
         try {
           const o = JSON.parse(await f.text());
+          /* 第 117 轮（gpt-6.3-astra 复审）：mkApplyProject 会先改全局 MKR/MK，mkRestoreImages 失败时
+             半导入状态会留下。先快照旧工程，失败回滚。 */
+          const snap = mkProjectJSON(false);
           if (!mkApplyProject(o)) { status('这个 JSON 里没有条目，导不进来。'); return }
-          await mkRestoreImages(o);
+          try { await mkRestoreImages(o) }
+          catch (e2) { mkApplyProject(snap); throw e2 }
           mkSaveProject(); redraw();
           status('已导入工程：' + MKR.items.length + ' 个条目（图片也一起恢复了）。', 'ok');
         } catch (e) { status('导入失败：' + e.message) }
@@ -8272,26 +8276,31 @@ function viewMaker (root) {
     allItems.filter((i) => i.source).forEach((i) => { (modGroups[i.source] = modGroups[i.source] || []).push(i) });
     clone.innerHTML = '<span>按名字找现成的牌（原版 + 已导入的 mod 全都在这里）—— 也可以直接在下面的图格子上点</span>' +
       '<select class="tbtn" id="mkClone"><option value="">（不复制，自己从头做）</option>' +
-      '<optgroup label="原版 Balatro（' + vanilla.length + '）">' + vanilla.map((i) => '<option value="' + i.id + '">' + esc(i.cat + ' · ' + nm(i)) + '</option>').join('') + '</optgroup>' +
+      /* 第 117 轮：i.id 也 esc（mod 的 id 可来自导入数据） */
+      '<optgroup label="原版 Balatro（' + vanilla.length + '）">' + vanilla.map((i) => '<option value="' + esc(i.id) + '">' + esc(i.cat + ' · ' + nm(i)) + '</option>').join('') + '</optgroup>' +
       Object.keys(modGroups).map((k) => '<optgroup label="' + esc(modGroups[k][0].sourceName || k) + '（' + modGroups[k].length + '）">' +
-        modGroups[k].map((i) => '<option value="' + i.id + '">' + esc(i.cat + ' · ' + nm(i)) + '</option>').join('') + '</optgroup>').join('') +
+        modGroups[k].map((i) => '<option value="' + esc(i.id) + '">' + esc(i.cat + ' · ' + nm(i)) + '</option>').join('') + '</optgroup>').join('') +
       '</select>';
     src.appendChild(clone);
     /* 2) 从图集里取一格 + 上传自己的图 */
     const atlasNames = Object.keys(D.atlases);
     const row = document.createElement('div'); row.className = 'mkrow';
     row.appendChild(field('② 从哪个图集取图', '<select class="tbtn" id="mkAtlas">' +
-      atlasNames.map((x) => '<option value="' + x + '"' + (MK.art.atlas === x ? ' selected' : '') + '>' + mkAtlasLabel(x) + '</option>').join('') + '</select>'));
+      /* 第 117 轮（gpt-6.3-astra 复审）：x / mkAtlasLabel(x) 以前直接拼进 innerHTML —— 引号可破属性。 */
+      atlasNames.map((x) => '<option value="' + esc(x) + '"' + (MK.art.atlas === x ? ' selected' : '') + '>' + esc(mkAtlasLabel(x)) + '</option>').join('') + '</select>'));
     row.appendChild(field('③ 或上传自己的图（可多选，每张图当一帧）', '<input type="file" id="mkUpload" accept="image/*" multiple>', 'mkfile'));
     src.appendChild(row);
     /* 动效：不用导入动图也能动 —— 按预设把一张静图现场渲染成帧序列（游戏里的做法就是横向 N 帧 + fps） */
-    const gen = MK.art.gen || { kind: '', n: 8, fps: 10, amp: 3 };
+    /* 第 117 轮（gpt-6.3-astra 复审）：`MK.art.gen || 默认` 只能处理整个对象缺失 ——
+       若 JSON 只给了 {kind:'bounce'}，n/fps/amp 会 undefined。逐字段补默认。 */
+    const genRaw = MK.art.gen || {};
+    const gen = { kind: genRaw.kind || '', n: genRaw.n || 8, fps: genRaw.fps || 10, amp: genRaw.amp || 3 };
     const genRow = document.createElement('div'); genRow.className = 'mkrow';
     genRow.appendChild(field('④ 让它动起来（不导入动图也行，按预设现场生成帧）',
       '<select class="tbtn" id="mkMotion">' + MK_MOTION.map((m) => '<option value="' + m[0] + '"' + (gen.kind === m[0] ? ' selected' : '') + '>' + m[1] + '</option>').join('') + '</select>'));
     genRow.appendChild(field('帧数', '<select class="tbtn" id="mkMotionN">' + [4, 6, 8, 10, 12, 16, 20].map((k) => '<option value="' + k + '"' + (gen.n === k ? ' selected' : '') + '>' + k + ' 帧</option>').join('') + '</select>'));
     genRow.appendChild(field('帧率（原版默认 10）', '<select class="tbtn" id="mkMotionFps">' + [4, 6, 8, 10, 12, 15, 20, 25].map((k) => '<option value="' + k + '"' + (gen.fps === k ? ' selected' : '') + '>' + k + ' fps</option>').join('') + '</select>'));
-    genRow.appendChild(field('幅度', '<input type="range" id="mkMotionAmp" min="1" max="8" value="' + gen.amp + '">'));
+    genRow.appendChild(field('幅度', '<input type="range" id="mkMotionAmp" min="1" max="8" value="' + esc(String(gen.amp)) + '">'));
     const spd = MK.art.speed || 1;
     genRow.appendChild(field('播放速度（越大越慢；导入的动图默认 2×）', '<select class="tbtn" id="mkSpeed">' + [[0.5, '0.5×（更快）'], [1, '1×（按动图本身的时长）'], [1.5, '1.5×'], [2, '2×（默认）'], [3, '3×'], [4, '4×（很慢）']].map((k) => '<option value="' + k[0] + '"' + (spd === k[0] ? ' selected' : '') + '>' + k[1] + '</option>').join('') + '</select>'));
     src.appendChild(genRow);
@@ -8301,7 +8310,7 @@ function viewMaker (root) {
       const wRow = document.createElement('div'); wRow.className = 'mkweights';
       const wNow = MK.art.weights || [];
       wRow.innerHTML = '<span class="mklabel">每帧时长（倍数，1 = 一个基准时长）</span>' + frNow.map((_x, i) =>
-        '<label class="mkweight"><span>' + (i + 1) + '</span><input type="number" min="1" max="99" data-frame="' + i + '" value="' + (wNow[i] || 1) + '"></label>').join('') +
+        '<label class="mkweight"><span>' + (i + 1) + '</span><input type="number" min="1" max="99" data-frame="' + i + '" value="' + esc(String(wNow[i] || 1)) + '"></label>').join('') +
         '<div class="hint" id="mkWeightHint">' + mkWeightHintText() + '</div>';
       src.appendChild(wRow);
     }
@@ -8313,7 +8322,7 @@ function viewMaker (root) {
       const soul = document.createElement('div'); soul.className = 'mksoul';
       const row2 = document.createElement('div'); row2.className = 'mkrow';
       row2.appendChild(field('立绘从哪个图集取', '<select class="tbtn" id="mkSoulAtlas">' +
-        atlasNames.map((x) => '<option value="' + x + '"' + (MK.soul.atlas === x ? ' selected' : '') + '>' + mkAtlasLabel(x) + '</option>').join('') + '</select>'));
+        atlasNames.map((x) => '<option value="' + esc(x) + '"' + (MK.soul.atlas === x ? ' selected' : '') + '>' + esc(mkAtlasLabel(x)) + '</option>').join('') + '</select>'));
       row2.appendChild(field('或上传立绘文件（可多选，每张图当一帧）', '<input type="file" id="mkSoulUp" accept="image/*" multiple>', 'mkfile'));
       const pickBtn = document.createElement('button');
       pickBtn.className = 'btn'; pickBtn.type = 'button'; pickBtn.id = 'mkSoulPick';
