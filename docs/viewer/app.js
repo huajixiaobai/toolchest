@@ -1,4 +1,4 @@
-window.__APP_BUILD__ = "32c98974";
+window.__APP_BUILD__ = "2ef1943e";
 /* ============================================================================
  * Compile the game's own shaders — vanilla and mod — for WebGL.
  *
@@ -8221,17 +8221,25 @@ function mkStartAnim (delay) {
 }
 function mkCondSnippet (e) {
   const v = e.condVal;
-  if (e.cond === 'suit') return "context.other_card:is_suit('" + v + "')";
-  if (e.cond === 'rank') return 'context.other_card:get_id() == ' + ({ Jack: 11, Queen: 12, King: 13, Ace: 14 }[v] || v);
+  /* 第 105 轮（gpt-6.3-astra 复审）：v 直接拼接进 Lua 字符串/数字 —— 含引号/换行就能注入；
+     数字字段也先校验有限性。字符串一律走 mkLuaStr。 */
+  const num = (d) => { const n = Number(v); return Number.isFinite(n) ? n : d; };
+  if (e.cond === 'suit') return 'context.other_card:is_suit(' + mkLuaStr(v) + ')';
+  if (e.cond === 'rank') {
+    const r = ({ Jack: 11, Queen: 12, King: 13, Ace: 14 }[v]) || Number(v);
+    return 'context.other_card:get_id() == ' + (Number.isFinite(r) ? r : 2);
+  }
   if (e.cond === 'face') return 'context.other_card:is_face()';
-  if (e.cond === 'hand') return "context.scoring_name == '" + v + "'";
-  if (e.cond === 'count') return '#' + 'context.full_hand >= ' + (v || 5);
-  if (e.cond === 'enh') return "context.other_card.config.center.key == '" + (v || 'm_bonus') + "'";
+  if (e.cond === 'hand') return 'context.scoring_name == ' + mkLuaStr(v);
+  if (e.cond === 'count') return '#' + 'context.full_hand >= ' + (num(5) || 5);
+  if (e.cond === 'enh') return 'context.other_card.config.center.key == ' + mkLuaStr(v || 'm_bonus');
   if (e.cond === 'even') return 'context.other_card:get_id() <= 10 and context.other_card:get_id() % 2 == 0';
-  if (e.cond === 'odd') return '(context.other_card:get_id() % 2 == 1 or context.other_card:get_id() == 14)';
-  if (e.cond === 'edition') return "context.other_card.edition and context.other_card.edition.key == '" + (v || 'e_foil') + "'";
-  if (e.cond === 'seal') return "context.other_card.seal == '" + (v || 'Red') + "'";
-  if (e.cond === 'deckcount') return '#G.playing_cards >= ' + (v || 40);
+  /* 原版 Odd Todd：`(get_id() <= 10 and get_id() >= 0 and get_id() % 2 == 1) or get_id() == 14`
+     —— 以前的 `% 2 == 1` 会把 J(11) / K(13) 也算奇数（错）。 */
+  if (e.cond === 'odd') return '((context.other_card:get_id() <= 10 and context.other_card:get_id() >= 0 and context.other_card:get_id() % 2 == 1) or context.other_card:get_id() == 14)';
+  if (e.cond === 'edition') return 'context.other_card.edition and context.other_card.edition.key == ' + mkLuaStr(v || 'e_foil');
+  if (e.cond === 'seal') return 'context.other_card.seal == ' + mkLuaStr(v || 'Red');
+  if (e.cond === 'deckcount') return '#G.playing_cards >= ' + (num(40) || 40);
   return '';
 }
 /** 一行效果 → Lua 片段 */
@@ -8244,46 +8252,65 @@ function mkEffectLua (e) {
           : e.eff === 'hands' ? 'hands = ' + (val || 1)
             : e.eff === 'discards' ? 'discards = ' + (val || 1)
               : e.eff === 'handsize' ? 'h_size = ' + (val || 1)
-                : e.eff === 'tarot' ? "create_card('Tarot', G.play)"
-                  : e.eff === 'planet' ? "create_card('Planet', G.play)"
+                : e.eff === 'tarot' ? '__CREATE_TAROT__'
+                  : e.eff === 'planet' ? '__CREATE_PLANET__'
                     : e.eff === 'levelup' ? 'level_up = true'
-                      : e.eff === 'joker' ? "create_card('Joker', G.play)"
+                      : e.eff === 'joker' ? '__CREATE_JOKER__'
                         : 'repetitions = ' + (val || 1);
+  /* 第 105 轮（gpt-6.3-astra 复审）：create_card('Tarot', G.play) 被放进了 `return { ... }` 的表里 ——
+     那是「返回一个数组」，卡牌不会进卡槽。这三个应该**先调用** create_card（SMODS.add_card 才真正加牌），
+     再 return nil。 */
+  const creates = eff === '__CREATE_TAROT__' ? { type: 'Tarot' }
+    : eff === '__CREATE_PLANET__' ? { type: 'Planet' }
+      : eff === '__CREATE_JOKER__' ? { type: 'Joker' }
+        : null;
+  const effExpr = creates ? 'nil' : eff;
+  const createLine = creates ? "SMODS.add_card({ set = '" + creates.type + "' })" : '';
   const cond = mkCondSnippet(e);
   const lines = [];
   if (e.when === 'card') {
     lines.push('if context.cardarea == G.play and context.individual then');
     if (cond) lines.push('    if ' + cond + ' then');
-    lines.push((cond ? '        ' : '    ') + 'return { ' + eff + ' }');
+    if (creates) lines.push((cond ? '        ' : '    ') + createLine + '; return nil'); else lines.push((cond ? '        ' : '    ') + 'return { ' + effExpr + ' }');
     if (cond) lines.push('    end');
     lines.push('end');
   } else if (e.when === 'hand') {
+    /* 第 105 轮（gpt-6.3-astra 复审）：下面 4 个时机算了 cond 却没用 —— 有条件的效果变成了无条件。
+       统一用 if ... then 包住（没有 cond 就和以前一样）。 */
     lines.push('if context.cardarea == G.play and not context.individual then');
-    lines.push('    return { ' + eff + ' }');
+    if (cond) lines.push('    if ' + cond + ' then');
+    if (creates) lines.push((cond ? '        ' : '    ') + createLine + '; return nil'); else lines.push((cond ? '        ' : '    ') + 'return { ' + effExpr + ' }');
+    if (cond) lines.push('    end');
     lines.push('end');
   } else if (e.when === 'held') {
     lines.push('if context.cardarea == G.hand and context.individual then');
     if (cond) lines.push('    if ' + cond + ' then');
-    lines.push((cond ? '        ' : '    ') + 'return { ' + eff + ' }');
+    if (creates) lines.push((cond ? '        ' : '    ') + createLine + '; return nil'); else lines.push((cond ? '        ' : '    ') + 'return { ' + effExpr + ' }');
     if (cond) lines.push('    end');
     lines.push('end');
   } else if (e.when === 'repetition') {
     lines.push('if context.repetition and context.cardarea == G.play then');
     if (cond) lines.push('    if ' + cond + ' then');
-    lines.push((cond ? '        ' : '    ') + 'return { ' + eff + ' }');
+    if (creates) lines.push((cond ? '        ' : '    ') + createLine + '; return nil'); else lines.push((cond ? '        ' : '    ') + 'return { ' + effExpr + ' }');
     if (cond) lines.push('    end');
     lines.push('end');
   } else if (e.when === 'discard') {
     lines.push('if context.discard then');
-    lines.push('    return { ' + eff + ' }');
+    if (cond) lines.push('    if ' + cond + ' then');
+    if (creates) lines.push((cond ? '        ' : '    ') + createLine + '; return nil'); else lines.push((cond ? '        ' : '    ') + 'return { ' + effExpr + ' }');
+    if (cond) lines.push('    end');
     lines.push('end');
   } else if (e.when === 'independent') {
     lines.push('if context.independent then');
-    lines.push('    return { ' + eff + ' }');
+    if (cond) lines.push('    if ' + cond + ' then');
+    if (creates) lines.push((cond ? '        ' : '    ') + createLine + '; return nil'); else lines.push((cond ? '        ' : '    ') + 'return { ' + effExpr + ' }');
+    if (cond) lines.push('    end');
     lines.push('end');
   } else if (e.when === 'sell') {
     lines.push('if context.sell then');
-    lines.push('    return { ' + eff + ' }');
+    if (cond) lines.push('    if ' + cond + ' then');
+    if (creates) lines.push((cond ? '        ' : '    ') + createLine + '; return nil'); else lines.push((cond ? '        ' : '    ') + 'return { ' + effExpr + ' }');
+    if (cond) lines.push('    end');
     lines.push('end');
   }
   return lines.join('\n');
@@ -8598,6 +8625,9 @@ async function mkBuildFiles () {
   /* 逐条目打包：每条自己的帧条文件（sheet_<slug>.png / soul_<slug>.png），和 Lua 里的图集 key 一一对应。
      生成时把 MK 临时切到那一条上 —— 贴图/帧序列/动效/逐帧时长这些逻辑一行都不用改。 */
   const keepMK = MK;
+  /* 第 105 轮（gpt-6.3-astra 复审）：帧条尺寸不对会 throw、canvasBytes 编码也可能失败 ——
+     以前 MK = keepMK 是顺序执行，异常时跳过 → 全局 MK 停在出错条目上。用 try/finally。 */
+  try {
   for (const it of MKR.items) {
     MK = it;
     const slug = mkSlug(it);
@@ -8621,7 +8651,7 @@ async function mkBuildFiles () {
       files.push({ name: 'assets/2x/soul_' + slug + '.png', data: await canvasBytes(q2) });
     }
   }
-  MK = keepMK;
+  } finally { MK = keepMK }
   return files;
 }
 /** 只刷新 Lua 文本框与预览那行（文本框里打字时用） */

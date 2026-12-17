@@ -449,6 +449,20 @@ node bundle.js
 
 ## 九、更新记录
 
+**第一百零五轮（`gpt-6.3-astra` 复审 `mkCondSnippet` / `mkEffectLua` / `mkManifest`：Lua 注入、四种时机丢条件、create_card 写法错）**
+- 第二十七批源码：条件/效果代码生成（`mkCondSnippet` / `mkEffectLua`）、`mkManifest` / `mkBuildFiles`。逐条核实后修：
+- **`mkCondSnippet` Lua 注入**（真 bug）：`suit` / `hand` / `enh` / `edition` / `seal` 直接拼 `v` 进引号字符串，`rank`/`count`/`deckcount` 的数字也直接拼
+  —— 含引号/换行就能注入。修：字符串一律走 `mkLuaStr(v)`，数字先 `Number.isFinite` 校验（rank 额外限制为有限数）。
+- **四种触发时机丢掉条件**（真 bug）：`hand` / `discard` / `independent` / `sell` 算了 `cond` 却没用 —— 有条件的效果成了无条件。
+  修：这 4 个分支都改成用 `if cond then ... end` 包住 `return`（对齐 card/held/repetition）。
+- **`create_card(...)` 被放进 `return { ... }`**（真 bug）：返回的 table 里塞函数调用，卡牌不会真正进卡槽。
+  修：这三个 eff（tarot/planet/joker）先 `SMODS.add_card({ set = 'Tarot' })` 再 `return nil`。
+- **奇数判断包含 J/K**（真 bug）：原版 Odd Todd 是 `(get_id() <= 10 and get_id() >= 0 and get_id() % 2 == 1) or get_id() == 14`
+  —— 旧的 `% 2 == 1` 把 J(11)/K(13) 也算奇数。修：照原版改写（已对照 `card.lua:3206`）。
+- **`mkBuildFiles` 异常后全局 `MK` 污染**（真 bug）：`MK = keepMK` 顺序执行，帧条尺寸 throw 就跳过。修：`try/finally`。
+- 回归：`mkTypes`（所有类型 Lua 语法通过）/ `mkProject` / `mkMotion` 全 ✅。
+- 未采纳（记录）：数值 `Infinity` 校验、`val || 1` 吞零值、未知 eff 默认 repetitions —— 涉及读取语义，改动面大。
+
 **第一百零四轮（`gpt-6.3-astra` 复审 `mkItemLua`：Lua 字符串转义不全、注释换行注入、Joker 多效果 cfg 漏逗号）**
 - 第二十六批源码：Mod 制作器的 Lua 生成（`mkItemLua` 头尾）、`mkAutoText`。逐条核实后修：
 - **Lua 字符串转义不完整**（真 bug）：`nameZh.replace(/'/g, "\\'")` 只转义了单引号 —— 反斜杠（`\n` 改变原意）、
