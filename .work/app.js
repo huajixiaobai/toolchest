@@ -2218,17 +2218,23 @@ function forgeSpec () {
  *  apply(undefined) = 占位中 / apply(null) = 算不出来 / apply(obj) = 结果 */
 const ANIM_INFO_CACHE = new Map();
 function animInfoAsync (spec, apply) {
-  let sig = '';
-  try { sig = JSON.stringify(spec) + '|' + S.anim.fps + '|' + S.anim.seconds + '|' + (S.anim.loop || 'auto') + '|' + S.anim.speed } catch (e) { sig = '' }
+  const makeSig = () => {
+    try { return JSON.stringify(spec) + '|' + S.anim.fps + '|' + S.anim.seconds + '|' + (S.anim.loop || 'auto') + '|' + S.anim.speed } catch (e) { return '' }
+  };
+  const sig = makeSig();
   /* 第 82 轮（gpt-6.3-astra 复审）：stringify 失败时 sig 是空串，所有异常 spec 会共用同一个缓存键。
      空 sig 就不查缓存（也不写缓存）。 */
   if (sig && ANIM_INFO_CACHE.has(sig)) { apply(ANIM_INFO_CACHE.get(sig)); return }
   apply(undefined);
   const run = () => {
+    /* 第 86 轮（gpt-6.3-astra 复审）：sig 是调度时（含 S.anim 参数）算的，但 run 在空闲回调里才跑 ——
+       这期间用户可能改了 fps/时长/循环模式；那时 animOpts() 读的是新参数，把新结果写进旧 sig 的缓存 → 缓存污染。
+       现在 run 开头重算 sig，不等就直接放弃（状态变了，自然会有新的调度）。 */
+    if (sig && makeSig() !== sig) return;
     let out = null;
     try {
-      const f = buildAnimFrames(spec, 1, animOpts(spec));
       const o = animOpts(spec);
+      const f = buildAnimFrames(spec, 1, o);
       out = { frames: f.frames.length, delay: f.delay, seam: loopSeamRatio(f.frames), autoPeriod: o.autoPeriod || null, loopMode: (S.anim.loop || 'auto') };
     } catch (e) { out = null }
     if (sig) { if (ANIM_INFO_CACHE.size > 40) ANIM_INFO_CACHE.clear(); ANIM_INFO_CACHE.set(sig, out); }   /* 空 sig 不写缓存 */
@@ -2898,20 +2904,29 @@ function viewAtlas (root) {
 
   const list = document.createElement('div');
   for (const f of files) {
-    const disp = ATLAS[f.file] ? f.file : f.file.replace(/^1x\//, '2x/');
+    /* 第 86 轮（gpt-6.3-astra 复审）：files 已经 filter 过 `ATLAS[f.file]`，所以三元永远取第一项 —— 死代码。
+       直接写 disp 就是 f.file。 */
+    const disp = f.file;
     const row = document.createElement('div'); row.className = 'atarow';
     const h = document.createElement('div'); h.className = 'atahead';
     const a = Object.values(D.atlases).find((x) => x.file === disp);
     h.innerHTML = `<span class="fn">${disp}</span><span class="dim">${f.w}×${f.h}px</span>` +
       (a ? `<span class="dim">· 格子 ${a.px}×${a.py} · ${a.cols}×${a.rows}${a.frames ? ' · ' + a.frames + ' 帧动画' : ''}</span>` : '') +
-      '<span class="spacer"></span><span class="dim">展开 ▾</span>';
+      '<span class="spacer"></span><span class="dim" data-toggle>展开 ▾</span>';
     row.appendChild(h);
     const body = document.createElement('div'); body.className = 'atabody'; body.style.display = 'none';
     let built = false;
+    const toggleEl = h.querySelector('[data-toggle]');
     h.onclick = () => {
       const open = body.style.display === 'none';
       body.style.display = open ? 'block' : 'none';
-      if (open && !built) { built = true; buildAtlasBody(body, disp, a, f); }
+      /* 第 86 轮（gpt-6.3-astra 复审）：展开后标题还写着「展开 ▾」—— 现在跟着状态切换。
+         另：built 改成构建成功后再置 true（以前先置 true，抛错就永远打不开）。 */
+      if (toggleEl) toggleEl.textContent = open ? '收起 ▴' : '展开 ▾';
+      if (open && !built) {
+        try { buildAtlasBody(body, disp, a, f); built = true; }
+        catch (e) { body.innerHTML = ''; console.error('[图集] 构建失败:', e); }
+      }
     };
     row.appendChild(body);
     list.appendChild(row);

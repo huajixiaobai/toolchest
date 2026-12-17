@@ -449,6 +449,15 @@ node bundle.js
 
 ## 九、更新记录
 
+**第八十六轮（`gpt-6.3-astra` 复审 `viewForge` / `viewAtlas`：animInfoAsync 缓存污染、展开标题不变、built 提前置 true）**
+- 第八批源码片段喂给它：`viewForge` 头部、`viewAtlas`（图集浏览）。逐条核实后修：
+- **`animInfoAsync` 缓存污染**（真 bug）：`sig` 是在调度时算的（含 `S.anim.fps/seconds/loop/speed`），但 `run()` 在空闲回调里才跑 —— 这期间用户改了 fps，`animOpts()` 读的是新参数，会把新结果写进旧 sig 的缓存。修：`run` 开头重算 sig，不等就放弃；顺手把 `animOpts(spec)` 从调两次改成调一次。
+- **展开后标题还写「展开 ▾」**（真 bug，界面可见）：加 `[data-toggle]` 标记，展开/收起时切换「展开 ▾ / 收起 ▴」。
+- **`built` 提前置 true**（真 bug）：`buildAtlasBody` 抛错后这个图集永远打不开。修：构建成功后再置 true，失败时清空残留节点。
+- **`disp` 的死代码**：`files` 已经 filter 过 `ATLAS[f.file]`，三元表达式永远取第一项 —— 改成 `const disp = f.file`。
+- 回归：`atlas`（rows 68 / openedBody 68 / gridCells 52 与改前一致）、`forge`、`codex` 全 ✅。
+- **推送失败**：GitHub 又连不上（`Failed to connect to github.com:443`），本轮提交与上一轮 `b2fff8a` 都留在本地。
+
 **第八十五轮（`gpt-6.3-astra` 复审搜索/筛选：`>` 误含等号、atlas 排序不对称、pos/数字宽松解析、ante 缺失误命中）**
 - 第七批源码片段喂给它：`matchFilter`（搜索语法 `cat:Joker rarity:1 cost>=4` 这类）、`sortItems`、`viewCodex`。逐条核实后修：
 - **`>` 和 `>=` 全都按 `>=` 算**（真 bug）：`case '>': case '>=': return v >= want` 合在一起，`<` / `<=` 同样 —— `cost>4` 会匹配 cost=4 的条目。**实测**（`probe-search-op.js`）：`cost:4`=67、`cost>4`=160、`cost>=4`=227、`cost<4`=39、`cost<=4`=106 —— 修前 `cost>4` 会等于 227（含 67 个 cost=4），正好差 67 ✓。
