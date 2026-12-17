@@ -6091,6 +6091,19 @@ const MK_TYPE_FIELDS = {
       ['Straight Flush', '同花顺'], ['Five of a Kind', '五条'], ['Flush House', '同花葫芦'], ['Flush Five', '同花五条']]]],
   Seal: [['seal_note', '你想让它做什么（只会作为注释写进 Lua，不会自动实现）', 'str', '']],
 };
+/* 第 79 轮：类型专属字段的"唯一读取口"。
+   以前 UI（mkTypeSummaryLines / 字段渲染）、Lua 生成（mkItemLua）各自写 `MK.t[k] !== undefined ? MK.t[k] : 默认值`，
+   结果 Enhanced/Edition 在 Lua 那边漏了默认值兜底 → config 导出成空的（已修）。现在统一走这里，
+   界面看到什么，Lua 就写什么。 */
+function mkTVal (key, def) {
+  if (MK.t && MK.t[key] !== undefined) return MK.t[key];
+  // 没给 def 时查字段表
+  if (def === undefined) {
+    const f = (MK_TYPE_FIELDS[MK.type] || []).filter((x) => x[0] === key)[0];
+    if (f) return f[3];
+  }
+  return def;
+}
 let MK = {
   type: 'Joker',
   modId: 'mymod', modName: '我的 Mod', author: 'me', version: '1.0.0', desc: '由图鉴 Mod 制作器生成',
@@ -6311,7 +6324,7 @@ function mkTypeSummaryLines () {
   const out = [];
   defs.forEach((f) => {
     const key = f[0], label = f[1], kind = f[2], opt = f[3];
-    const v = MK.t[key] !== undefined ? MK.t[key] : opt;
+    const v = mkTVal(key, opt);
     if (kind === 'bool') { if (v) out.push(label); return }
     if (kind === 'sel') { const o = (opt || []).filter((x) => x[0] === v)[0]; out.push(label + '：' + (o ? o[1] : v)); return }
     if (kind === 'num') { out.push(label + ' ' + v); return }
@@ -7307,6 +7320,9 @@ function mkItemLua () {
   const loc = [
     '    loc_txt = {',
     "        name = '" + nameZh.replace(/'/g, "\\'") + "',",
+    /* 第 79 轮（6.3-astra 的 Lua 导出语义检查点出来的）：英文名以前没写进 loc_txt，
+       只写了 name（中文）。Steamodded 的本地化认 name / name_en，补一行英文名。 */
+    "        name_en = '" + String(nameEn || nameZh).replace(/'/g, "\\'") + "',",
     '        text = {',
     "            '" + textZh.replace(/'/g, "\\'") + "'",
     '        }',
@@ -7446,13 +7462,9 @@ function mkItemLua () {
     L.push('}');
   } else if (MK.type === 'Enhanced' || MK.type === 'Edition') {
     /* 类型专属字段在 MK.t 里可能还没被用户改过 → 是 undefined。
-       界面预览用 MK_TYPE_FIELDS 的默认值兜底（显示 30 / 4 / 1.5），
-       但以前这里直接读 t2[k]，结果 Number(undefined)=NaN 被 filter 掉 → 导出的 config 是空的！
-       （用户看到「固定 +筹码 30；固定 +倍率 4」，生成的 Lua 却是 config = { }）
-       统一用字段表里的默认值兜底，保证「界面上看到什么，Lua 里就写什么」。 */
-    const tf = {};
-    (MK_TYPE_FIELDS[MK.type] || []).forEach((f) => { tf[f[0]] = f[3] });
-    const tv = (k) => (MK.t[k] !== undefined ? MK.t[k] : tf[k]);
+       以前这里直接读 t2[k]，结果 Number(undefined)=NaN 被 filter 掉 → 导出的 config 是空的！
+       现在统一走 mkTVal(k)（字段表默认值兜底），保证「界面上看到什么，Lua 里就写什么」。 */
+    const tv = (k) => mkTVal(k);
     L.push('SMODS.' + (MK.type === 'Enhanced' ? 'Enhancement' : 'Edition') + ' {');
     L.push("    key = '" + key + "',");
     L.push.apply(L, loc);
@@ -7884,7 +7896,7 @@ function mkItemAtCell (atlas, x, y) {
       const rowT = document.createElement('div'); rowT.className = 'mkrow';
       MK_TYPE_FIELDS[MK.type].forEach((f) => {
         const key = f[0], label = f[1], kind = f[2], opt = f[3];
-        const cur = MK.t[key] !== undefined ? MK.t[key] : opt;
+        const cur = mkTVal(key, opt);
         if (kind === 'num') {
           rowT.appendChild(field(label, '<input class="tbtn mkn" type="number" step="0.5" data-mkt="' + key + '" value="' + cur + '">'));
         } else if (kind === 'bool') {

@@ -449,6 +449,22 @@ node bundle.js
 
 ## 九、更新记录
 
+**第七十九轮（用 `gpt-6.3-astra` 的中转站 API 做优化：打包器防呆 + 配置读取统一 + Lua 导出语义回归）**
+- 来源：用户给了中转站 `https://uuapi.io/v1` 的 key，指定用 `gpt-6.3-astra`（不是 6-astra）做"优化一下"。调它做了一轮代码审查，它按投入产出比给了 5 条建议，本轮落地前 3 条。
+- **① 打包器防呆检查（`bundle.js` 的 `lintApp`）**：这个项目两次吃过"能解析但语义坏了"的亏（`mkTag` 同名覆盖、`mkPlaceholderText` 自递归），语法门禁拦不住。现在 `node .work/bundle.js` 会先扫 `app.js`：
+  - **同层同名函数声明** → 报错并给两处行号（旧版会静默覆盖新版）；
+  - **把自我调用直接作为 return 的返回值** → 报错（`mkPlaceholderText` 这种形态）。正常递归（`filesFromEntry` 在 Promise 里回调自己）不匹配，不报。
+  - 注：同名检测只比"同一缩进"，因为 `shade` 在 `GL` 的箭头函数里和 IIFE 里各有一个同名、不同作用域，不算冲突（第一次写太严误报了，已修）。
+  - **验证**：注入同名函数 / 注入自递归两条都让打包失败并指出行号（`test-lint.js`）；当前源码通过。
+- **② 类型专属字段的"唯一读取口" `mkTVal(key, def)`**：以前 UI（`mkTypeSummaryLines` / 字段渲染）和 Lua 生成（`mkItemLua`）各自写 `MK.t[k] !== undefined ? MK.t[k] : 默认值`，结果 Enhanced/Edition 的 Lua 那边漏了兜底 → config 导出成空（第七十八轮已修）。现在三处统一走 `mkTVal`，界面看到什么、Lua 就写什么，不会再出现两套默认值对不上。
+- **③ `test-lua-semantic.js`：Lua 导出的语义级回归**（对 CDP 场景的补充——场景全绿不代表导出内容对）：
+  - 10 个类型各给一份最小输入（设 key/名字/成本/专属字段/效果），断言预期 Lua 片段真的出现在导出里；
+  - 结果 **10 过 / 0 失败**；
+  - **反向验证** `test-lua-semantic-neg.js`：把 Joker 的 `cost` 输出改坏 → 检查变红（`缺: cost = 7`），证明检查不是空转；改完记得**不能用 `process.exit` 提前退出**（会跳过 `finally` 把改坏的源码留下），已改成还原后再 exit。
+- **④ 顺手修掉 `nameEn` 没进 Lua 的老问题**（上面那个语义检查点出来的）：`loc_txt` 里补 `name_en = '…'`（Steamodded 本地化认 `name` / `name_en`）。语义检查里 `[nameEn: 在]`。
+- 回归：`codex / jokers / modMaker / mkProject / mkTypes / mkGif` 全绿，`check-site.js` 28/28。
+- 新增文件：`.work/verify/test-lint.js`、`test-lua-semantic.js`、`test-lua-semantic-neg.js`；`.work/selfcall-scan.js`、`.work/dbg-recursion.js` 是调试用（可删）。
+
 **第七十八轮（用户反馈「有些 bug」：实测出 3 个真 bug）**
 - **① `mkTag` 被定义了两次，旧版把新版盖掉了**。第 41/42 轮重写了 `mkTag()`（按类型给胶囊：小丑牌→稀有度/价格/立绘；消耗品→牌组/价格；补充包→包型/选几张/给几张/价格；盲注→底注/需求；其它→类型名），但**旧的 `mkTag` 定义留在了后面**（JS 函数声明提升，后面的覆盖前面的）→ 新版全白写。实测：预览卡上 Joker 显示「阿尔法普通$4」✅，但 Consumable 只有「测试塔罗$4」（缺牌组）、Booster 只有「测试补充包$4」（缺包型/张数）、Blind 只有「测试盲注$4」（缺底注/需求）。修法：删掉第二个（旧）`mkTag`，只留新版。修后实测：Consumable「测试塔罗塔罗$4」、Booster「测试补充包补充包选 1 / 给 3$4」、Blind「测试盲注底注 1–10需求 ×2」、Seal/Back/Enhanced/Edition/Tag 各显示类型名。
 - **② `mkPlaceholderText()` 自己调自己 → 无限递归 → 栈溢出**。原写法 `MK.type === 'Joker' ? mkPlaceholderText() : '…'`，当**小丑牌的效果为空**（用户删掉效果行 / 效果拆不出数值）时 `mkShownText()` 返回空串 → 走到 `mkPlaceholderText()` → 又调自己 → `Maximum call stack size exceeded`，渲染被 `render()` 的 try/catch 兜住，**整个 Mod 制作器界面变成「Mod 制作器出错：Maximum call stack size exceeded」**（`.maker` 都不存在了）。实测：清空 Joker 效果后 `renderOk` 但 `contentErr` 是那条错误。修法：Joker 分支改成返回占位文案「（还没有效果：点一下上面的预设，或加一条效果）」。修后实测：`contentErr` 变成正常界面、`hasMaker:true`、预览显示占位文案。

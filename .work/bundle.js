@@ -29,6 +29,68 @@ function gate (inline) {
 }
 gate({ lua: luaSrc, glshaders: glSrc, modimport: modSrc, app })
 
+/* ---- 防呆检查（第 79 轮，来自 gpt-6.3-astra 的审查建议）----
+   这个项目吃过两次亏，都是"能解析但语义坏了"，语法门禁拦不住：
+     ① 同名函数声明被后者静默覆盖（mkTag 被定义了两次，旧版把新版盖掉 → 预览标签全错）；
+     ② 函数无条件调用自己（mkPlaceholderText 写成 MK.type==='Joker' ? mkPlaceholderText() : … → 栈溢出）。
+   下面把这两类错误挡在打包阶段：要么在源码里修掉，要么别打包。 */
+function lintApp (src, label) {
+  const problems = []
+  const lines = src.split(/\r?\n/)
+
+  // ① 同层同名函数声明 —— JS 函数声明提升，后者覆盖前者，不会报错。
+  //    只比「同一缩进」的声明：不同缩进通常是不同作用域（例如 GL 内部 vs 外层 IIFE），不算冲突。
+  const fnRe = /^([ \t]*)function\s+([A-Za-z_$][\w$]*)\s*\(/gm
+  const declared = new Map()
+  let m
+  while ((m = fnRe.exec(src))) {
+    const indent = m[1].length
+    const name = m[2]
+    const key = indent + ':' + name
+    const line = src.slice(0, m.index).split('\n').length
+    if (declared.has(key)) problems.push(`同层同名函数声明 "${name}"：第 ${declared.get(key)} 行与第 ${line} 行（缩进 ${indent}，后者会静默覆盖前者）`)
+    declared.set(key, line)
+  }
+
+  // ② 函数体里直接调用自己：只看「把自我调用当作 return 值」这种最危险的形态
+  //    （mkPlaceholderText 就是 `return MK.type==='Joker' ? mkPlaceholderText() : '…'`）
+  //    带终止条件的正规递归（如 return n<=1 ? 1 : f(n-1)）不报 —— 那种有可终止的分支。
+  const fnStartRe = /function\s+([A-Za-z_$][\w$]*)\s*\([^)]*\)\s*\{/g
+  while ((m = fnStartRe.exec(src))) {
+    const name = m[1]
+    const start = src.indexOf('{', m.index)
+    if (start < 0) continue
+    let depth = 0, i = start
+    for (; i < src.length; i++) {
+      const ch = src[i]
+      if (ch === '{') depth++
+      else if (ch === '}') { depth--; if (depth === 0) break }
+    }
+    const body = src.slice(start + 1, i)
+    // 去掉注释与字符串再判断
+    const code = body.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '').replace(/'[^']*'|"[^"]*"|`[^`]*`/g, '""')
+    const selfCall = '\\b' + name.replace(/[$]/g, '\\$') + '\\s*\\('
+    const selfCalls = (code.match(new RegExp(selfCall, 'g')) || []).length
+    if (!selfCalls) continue
+    // 只报「把自我调用当作 return 的返回值」这种形态（mkPlaceholderText 就是这样）。
+    // 正常递归（如 filesFromEntry 在 Promise.all 里回调自己）不匹配这里，不报。
+    const directReturnSelf = new RegExp('\\breturn\\b[^;\\n]*' + selfCall).test(code)
+    if (directReturnSelf) {
+      const line = src.slice(0, m.index).split('\n').length
+      problems.push(`函数 "${name}"（第 ${line} 行）把自我调用直接作为 return 的返回值 —— 疑似无限递归`)
+    }
+  }
+
+  if (problems.length) {
+    console.error(`\n❌ 防呆检查未通过（${label}）：`)
+    for (const p of problems) console.error('   · ' + p)
+    throw new Error(`lint failed for ${label}: ${problems.length} problem(s)`)
+  }
+  return fnCount => fnCount
+}
+lintApp(app, 'app.js')
+console.log('lint ✓  ' + 'app.js 无同名函数声明、无自递归调用')
+
 const put = (src, marker, value) => src.replace(marker, () => value)
 
 let html = shell
