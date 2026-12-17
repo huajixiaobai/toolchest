@@ -6777,6 +6777,21 @@ function mkDrawSource (ctx, scale, dx, dy, src) {
 }
 /** 主体 / 立绘的一帧或整套帧序列（动图时横向铺开，正是原版图集的排法） */
 /** 整个工程的 Lua：逐条目生成（生成时把 MK 临时切到那一条上），条目之间空一行 */
+/** 第 104 轮（gpt-6.3-astra 复审）：Lua 单引号字符串转义 —— 以前只转义 `'`，
+ *  反斜杠（`\n` 改变原意）、真实换行（破坏语法）、回车/制表都漏了。 */
+function mkLuaStr (v) {
+  const s = String(v == null ? '' : v)
+    .replace(/\\/g, '\\\\')   /* 反斜杠先转，否则会把下面插入的转义再转一次 */
+    .replace(/'/g, "\\'")
+    .replace(/\r/g, '\\r')
+    .replace(/\n/g, '\\n')
+    .replace(/\t/g, '\\t')
+  return "'" + s + "'"
+}
+/** Lua 注释里不能有换行（换行 = 注释结束，后面可以插代码）。 */
+function mkLuaComment (v) {
+  return String(v == null ? '' : v).replace(/[\r\n]+/g, ' ')
+}
 function mkLua () {
   mkNormalizeKeys();   /* 生成 Lua 前也归一化一次（两个入口都要） */
   const keep = MK;
@@ -7620,8 +7635,10 @@ function mkItemLua () {
   const key = String(MK.key || 'thing').replace(/[^A-Za-z0-9_]/g, '_') || 'thing';
   const nameZh = MK.nameZh || key, nameEn = MK.nameEn || nameZh;
   const textZh = MK.textZh || mkAutoText('zh'), textEn = MK.textEn || mkAutoText('en');
-  L.push('-- ' + MKR.modName + ' · 由图鉴「Mod 制作器」生成');
-  L.push('-- 直接放：%AppData%/Balatro/Mods/' + MKR.modId + '/');
+  /* 第 104 轮（gpt-6.3-astra 复审）：注释里的自由文本（mod 名 / mod id）含换行就能注入 Lua 代码 ——
+     用 mkLuaComment 压成单行。 */
+  L.push('-- ' + mkLuaComment(MKR.modName) + ' · 由图鉴「Mod 制作器」生成');
+  L.push('-- 直接放：%AppData%/Balatro/Mods/' + mkLuaComment(MKR.modId) + '/');
   L.push('');
   /* 图集：动图要写全三样（atlas_table / frames / fps），字段之间的逗号统一在这里拼，避免手写续行漏逗号 */
   const atlasLines = (key, file, anim) => {
@@ -7650,12 +7667,14 @@ function mkItemLua () {
   L.push('');
   const loc = [
     '    loc_txt = {',
-    "        name = '" + nameZh.replace(/'/g, "\\'") + "',",
+    /* 第 104 轮（gpt-6.3-astra 复审）：换成 mkLuaStr（反斜杠/引号/换行/回车/制表全转义）。
+       以前只有 replace(/'/g) —— 描述里有真实换行直接破坏 Lua 语法。 */
+    '        name = ' + mkLuaStr(nameZh) + ',',
     /* 第 79 轮（6.3-astra 的 Lua 导出语义检查点出来的）：英文名以前没写进 loc_txt，
        只写了 name（中文）。Steamodded 的本地化认 name / name_en，补一行英文名。 */
-    "        name_en = '" + String(nameEn || nameZh).replace(/'/g, "\\'") + "',",
+    '        name_en = ' + mkLuaStr(nameEn || nameZh) + ',',
     '        text = {',
-    "            '" + textZh.replace(/'/g, "\\'") + "'",
+    '            ' + mkLuaStr(textZh),
     '        }',
     '    },',
   ];
@@ -7670,7 +7689,9 @@ function mkItemLua () {
     L.push.apply(L, loc);
     L.push('    config = {');
     L.push('        extra = {');
-    L.push.apply(L, cfg);
+    /* 第 104 轮（gpt-6.3-astra 复审）：cfg 各行之间没有逗号 —— 两个以上效果就是非法 Lua
+       （`mult = 1` 换行 `mult = 2`）。用 join(',\n') 拼。 */
+    if (cfg.length) L.push(cfg.join(',\n'));
     L.push('        }');
     L.push('    },');
     L.push('    rarity = ' + MK.rarity + ',');
@@ -7690,7 +7711,7 @@ function mkItemLua () {
     }
     L.push('    calculate_joker = function(self, context)');
     MK.effects.forEach((e, i) => {
-      L.push('        -- ' + (i + 1) + '. ' + mkWhenText(e) + '：' + mkEffText(e));
+      L.push('        -- ' + (i + 1) + '. ' + mkLuaComment(mkWhenText(e)) + '：' + mkLuaComment(mkEffText(e)));
       mkEffectLua(e).split('\n').forEach((ln) => L.push('        ' + ln));
     });
     L.push('        return nil');

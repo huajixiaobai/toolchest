@@ -449,6 +449,19 @@ node bundle.js
 
 ## 九、更新记录
 
+**第一百零四轮（`gpt-6.3-astra` 复审 `mkItemLua`：Lua 字符串转义不全、注释换行注入、Joker 多效果 cfg 漏逗号）**
+- 第二十六批源码：Mod 制作器的 Lua 生成（`mkItemLua` 头尾）、`mkAutoText`。逐条核实后修：
+- **Lua 字符串转义不完整**（真 bug）：`nameZh.replace(/'/g, "\\'")` 只转义了单引号 —— 反斜杠（`\n` 改变原意）、
+  真实换行（**直接破坏 Lua 语法**）、回车/制表全漏。修：新增 `mkLuaStr(v)`（先转 `\` 再转 `'`，再 `\r` `\n` `\t`），
+  `loc_txt` 的 name / name_en / text 三处都改用它。
+- **Lua 注释换行注入**（真 bug）：`'-- ' + MKR.modName`、mod id、以及 `-- N. <when>：<eff>` 里 `mkWhenText`/`mkEffText`
+  的自由文本含换行就能在注释外插 Lua 代码。修：新增 `mkLuaComment(v)`（`[\r\n]+` → 空格），3 处注释都用它。
+- **Joker 多效果 `cfg` 漏逗号**（真 bug）：`L.push.apply(L, cfg)` 逐行 push，行间没有逗号 →
+  两个以上效果生成 `mult = 1` 换行 `mult = 2`，**非法 Lua**。修：`if (cfg.length) L.push(cfg.join(',\n'))`。
+- 回归：`mkTypes`（所有类型 Lua 语法检查通过）/ `mkProject` / `mkMotion` 全 ✅。
+- 未采纳（记录在案，改动面大且要动读取逻辑）：重复效果配置互相覆盖、零值被 `||` 吞、数值字段无 `isFinite` 校验。
+- **推送**：上一轮 `890a588` 因 `Failed to connect to github.com:443` 待推，本轮重试。
+
 **第一百零三轮（`gpt-6.3-astra` 复审 Mod 制作器：图片二次导出丢、空效果列表恢复默认、mkLua 异常后 MK 错乱）**
 - 第二十五批源码：`mkLua`（Lua 代码生成器）、`mkProjectJSON` / `mkApplyProject` / `mkRestoreImages`（工程存取）。逐条核实后修：
 - **图片二次导出丢失**（真 bug）：从工程恢复的图片是 `Image`（`mkRestoreImages` 用 `new Image()` 载入），而 `mkProjectJSON` 的 `img` 用 `cv.toDataURL ? ... : null`
