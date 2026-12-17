@@ -449,6 +449,18 @@ node bundle.js
 
 ## 九、更新记录
 
+**第一百一十三轮（`gpt-6.3-astra` 复审 `mkCondText` / `mkEffText` / `mkAutoText`：英文描述仍是中文、0 被 `|| 1` 吞、负数双符号、repetition 描述重复、未知 eff 误报）**
+- 第三十五批源码：Mod 制作器的文本生成（`mkCondText` / `mkEffText` / `mkWhenText` / `mkAutoText`）。逐条核实后修：
+- **`mkAutoText('en')` 只换分隔符，描述仍是中文**（真 bug）→ 未手填的英文 `loc_txt.text` 导出中文。修：`mkAutoText` 加英文分支、
+  `mkCondText`/`mkEffText` 加 `lang` 参数与英文模板。
+- **数值 0 被 `|| 1` 吞**（真 bug）：`xmult=0` 显示 ×1、`count=0` 显示 5。修：`Number.isFinite` + 有符号格式化 `signed(n)`，0 保留。
+- **负数显示双符号**（真 bug）：`chips=-5` 显示 `+-5 筹码`。修：`signed(n)`（负数前不加 `+`）。
+- **repetition 描述重复**（真 bug）：「再结算一次」+ 效果的「再多结算 N 次」重复。修：触发模板去掉「再结算一次」，次数交给效果文本。
+- **未知 eff 被误报为再结算**（真 bug）：`mkEffText` 末尾无条件返回「再多结算 N 次」。修：只对 `reps` / `repetitions` 说再结算，其它返回「未知效果」。
+- **触发时机丢条件**：`discard`/`independent`/`sell` 以前忽略条件 `c`。修：中文/英文模板都接上 `(c)`。
+- 回归：`mkTypes`（各类型 Lua 语法通过）/ `mkProject` / `mkMotion` 全 ✅。
+- **推送**：上一轮 `59f69c5` 推送超时（`Connection timed out after 300022 milliseconds`），仍待推（111/112）。
+
 **第一百一十二轮（`gpt-6.3-astra` 复审 `scOpenCardEditor` + `scPillGrid`：空值不选中、删除无保护、图鉴同步失败不回滚）**
 - 第三十四批源码：`scOpenCardEditor` 完整 + `scPillGrid`。逐条核实后修：
 - **空值胶囊不选中**（真 bug）：`scPillGrid` 里 `x[0] === cur`，而新牌的 `enh`/`ed`/`seal` 可能是 `undefined` → `'' === undefined` 为 false，

@@ -1,4 +1,4 @@
-window.__APP_BUILD__ = "20a27906";
+window.__APP_BUILD__ = "ab659288";
 /* ============================================================================
  * Compile the game's own shaders — vanilla and mod — for WebGL.
  *
@@ -8392,56 +8392,82 @@ function mkEffectLua (e) {
   }
   return lines.join('\n');
 }
-function mkCondText (e) {
+function mkCondText (e, lang) {
+  /* 第 113 轮（gpt-6.3-astra 复审）：加 lang 支持英文；数值用 finite 校验（0 不当缺失）。 */
+  const en = lang === 'en';
   const v = e.condVal;
+  const num = (n, def) => { const k = Number(n); return Number.isFinite(k) ? k : def; };
   if (e.cond === 'suit') return (MK_SUITS.filter((s) => s[0] === v)[0] || [v, v])[1];
-  if (e.cond === 'rank') return (MK_RANKS.filter((r) => r[0] === v)[0] || [v, v])[1] + ' 点';
-  if (e.cond === 'face') return '人头牌（J/Q/K）';
+  if (e.cond === 'rank') return (MK_RANKS.filter((r) => r[0] === v)[0] || [v, v])[1] + (en ? '' : ' 点');
+  if (e.cond === 'face') return en ? 'Face cards (J/Q/K)' : '人头牌（J/Q/K）';
   if (e.cond === 'hand') return '「' + (handCN({ name: v }) || v) + '」';
-  if (e.cond === 'count') return '这一手至少 ' + (v || 5) + ' 张';
-  if (e.cond === 'enh') return '「' + ((MK_ENH.filter((x) => x[0] === v)[0] || [v, v])[1]) + '」强化';
-  if (e.cond === 'even') return '偶数点数';
-  if (e.cond === 'odd') return '奇数点数';
-  if (e.cond === 'edition') return '「' + ((MK_EDITION.filter((x) => x[0] === v)[0] || [v, v])[1]) + '」版本';
+  if (e.cond === 'count') return en ? ('At least ' + num(v, 5) + ' cards in this hand') : ('这一手至少 ' + num(v, 5) + ' 张');
+  if (e.cond === 'enh') return '「' + ((MK_ENH.filter((x) => x[0] === v)[0] || [v, v])[1]) + (en ? '」 Enhancement' : '」强化');
+  if (e.cond === 'even') return en ? 'Even ranks' : '偶数点数';
+  if (e.cond === 'odd') return en ? 'Odd ranks' : '奇数点数';
+  if (e.cond === 'edition') return '「' + ((MK_EDITION.filter((x) => x[0] === v)[0] || [v, v])[1]) + (en ? '」 Edition' : '」版本');
   if (e.cond === 'seal') return '「' + ((MK_SEAL.filter((x) => x[0] === v)[0] || [v, v])[1]) + '」';
-  if (e.cond === 'deckcount') return '牌堆里至少 ' + (v || 40) + ' 张';
+  if (e.cond === 'deckcount') return en ? ('At least ' + num(v, 40) + ' cards in deck') : ('牌堆里至少 ' + num(v, 40) + ' 张');
   return '';
 }
-function mkEffText (e) {
-  const val = Number(e.val) || 0;
-  if (e.eff === 'chips') return '+' + val + ' 筹码';
-  if (e.eff === 'mult') return '+' + val + ' 倍率';
-  if (e.eff === 'xmult') return '×' + (val || 1) + ' 倍率';
-  if (e.eff === 'dollars') return '+$' + val;
-  if (e.eff === 'hands') return '出牌次数 +' + (val || 1);
-  if (e.eff === 'discards') return '弃牌次数 +' + (val || 1);
-  if (e.eff === 'handsize') return '手牌上限 +' + (val || 1);
-  if (e.eff === 'tarot') return '给一张随机塔罗';
-  if (e.eff === 'planet') return '给一张随机星球';
-  if (e.eff === 'levelup') return '升级打出的牌型';
-  if (e.eff === 'joker') return '给一张随机小丑牌';
-  return '再多结算 ' + (val || 1) + ' 次';
+function mkEffText (e, lang) {
+  const en = lang === 'en';
+  /* 第 113 轮（gpt-6.3-astra 复审）：`val || 1` 把合法的 0 变成 1（xmult=0 显示 ×1）；
+     `+` + 负数（-5）显示成 `+-5 筹码`。用 finite + 有符号格式化，0 保留。 */
+  const raw = Number(e.val);
+  const val = Number.isFinite(raw) ? raw : 0;
+  const signed = (n) => (n >= 0 ? '+' : '') + n;
+  const one = (n) => (n === 0 ? 0 : (Number.isFinite(n) ? n : 1));
+  if (e.eff === 'chips') return en ? signed(val) + ' Chips' : signed(val) + ' 筹码';
+  if (e.eff === 'mult') return en ? signed(val) + ' Mult' : signed(val) + ' 倍率';
+  if (e.eff === 'xmult') return '×' + one(val) + (en ? ' Mult' : ' 倍率');
+  if (e.eff === 'dollars') return (val >= 0 ? '+' : '') + '$' + val;
+  if (e.eff === 'hands') return en ? 'Hands ' + signed(one(val)) : '出牌次数 ' + signed(one(val));
+  if (e.eff === 'discards') return en ? 'Discards ' + signed(one(val)) : '弃牌次数 ' + signed(one(val));
+  if (e.eff === 'handsize') return en ? 'Hand size ' + signed(one(val)) : '手牌上限 ' + signed(one(val));
+  if (e.eff === 'tarot') return en ? 'Create a random Tarot card' : '给一张随机塔罗';
+  if (e.eff === 'planet') return en ? 'Create a random Planet card' : '给一张随机星球';
+  if (e.eff === 'levelup') return en ? 'Upgrade the played poker hand' : '升级打出的牌型';
+  if (e.eff === 'joker') return en ? 'Create a random Joker' : '给一张随机小丑牌';
+  /* 第 113 轮：未知 eff 以前也返回「再多结算 1 次」（误报）—— 只对明确的 reps 才说再结算。 */
+  if (e.eff === 'reps' || e.eff === 'repetitions') return en ? 'Retrigger ' + one(val) + ' time(s)' : '再多结算 ' + one(val) + ' 次';
+  return en ? 'Unknown effect' : '未知效果';
 }
 function mkWhenText (e) {
   return (MK_WHEN.filter((w) => w[0] === e.when)[0] || ['', e.when])[1];
 }
 /** 描述文字：按选的效果自动拼（也可以手改） */
 function mkAutoText (lang) {
+  /* 第 113 轮（gpt-6.3-astra 复审）：`mkAutoText('en')` 以前只换分隔符 —— 所有描述还是中文，
+     没手填的英文 loc_txt.text 会导出中文。这里给英文分支补模板。 */
+  const en = lang === 'en';
   if (MK.type !== 'Joker') {
     const lines = mkTypeSummaryText();
     return lines.join(lang === 'zh' ? '；' : '; ');
   }
   const parts = MK.effects.map((e) => {
-    const c = mkCondText(e);
+    const c = mkCondText(e, lang);
     let s = '';
+    if (en) {
+      if (e.when === 'card') s = 'Each ' + (c || 'played') + ' card';
+      else if (e.when === 'hand') s = 'This played hand' + (c ? ' (' + c + ')' : '');
+      else if (e.when === 'held') s = 'Each ' + (c || 'held') + ' card in hand';
+      /* 第 113 轮：repetition 以前拼「再结算一次」，再跟效果的「再多结算 N 次」→ 重复。
+         次数交给效果文本。 */
+      else if (e.when === 'repetition') s = c || 'Played card';
+      else if (e.when === 'discard') s = 'Each discard' + (c ? ' (' + c + ')' : '');
+      else if (e.when === 'independent') s = 'When each card scores independently' + (c ? ' (' + c + ')' : '');
+      else if (e.when === 'sell') s = 'When this Joker is sold' + (c ? ' (' + c + ')' : '');
+      return s + ' ' + mkEffText(e, lang);
+    }
     if (e.when === 'card') s = '每张' + (c || '打出的') + '牌';
     else if (e.when === 'hand') s = '打出这一手' + (c ? '（' + c + '）' : '');
     else if (e.when === 'held') s = '留在手里的' + (c || '每张') + '牌';
-    else if (e.when === 'repetition') s = (c || '打出的牌') + '再结算一次';
-    else if (e.when === 'discard') s = '每次弃牌';
-    else if (e.when === 'independent') s = '每张牌独立结算时';
-    else if (e.when === 'sell') s = '这张牌被卖掉时';
-    return s + ' ' + mkEffText(e);
+    else if (e.when === 'repetition') s = c || '打出的牌';
+    else if (e.when === 'discard') s = '每次弃牌' + (c ? '（' + c + '）' : '');
+    else if (e.when === 'independent') s = '每张牌独立结算时' + (c ? '（' + c + '）' : '');
+    else if (e.when === 'sell') s = '这张牌被卖掉时' + (c ? '（' + c + '）' : '');
+    return s + ' ' + mkEffText(e, lang);
   });
   return parts.join(lang === 'zh' ? '；' : '; ');
 }
