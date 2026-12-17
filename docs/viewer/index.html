@@ -903,12 +903,15 @@ body{background:
 }
 .btn:hover,.tbtn:hover,.pick:hover,.forgenav .nv:hover,.scpk:hover{background-image:linear-gradient(var(--c-hover),var(--c-hover))}
 .btn:active,.tbtn:active,.cat:active,.pick:active,.scpk:active,.forgenav .nv:active{transform:scale(.985)}
-.btn{background:var(--c-lblack)}
-.btn.primary{background:var(--c-blue)}          /* 游戏里的主按钮是「打出」的蓝 */
-.btn.warn,.btn.danger{background:var(--c-red)}
-.btn.orange{background:var(--c-orange)}
-.btn.gold{background:var(--c-gold);color:#3a2a06;text-shadow:none}
-.tbtn.on,.cat.on{background:var(--c-red)}
+/* 第 120 轮（用户反馈“鼠标划过去没有变暗的反馈了”）：这里原来写的是 `background:` 简写 ——
+   它会重置 background-image，而这些规则又排在 .btn:hover 之后 → 把 hover 的深色叠层(hover)盖掉了。
+   改成 background-color 就不会清掉 background-image。 */
+.btn{background-color:var(--c-lblack)}
+.btn.primary{background-color:var(--c-blue)}          /* 游戏里的主按钮是「打出」的蓝 */
+.btn.warn,.btn.danger{background-color:var(--c-red)}
+.btn.orange{background-color:var(--c-orange)}
+.btn.gold{background-color:var(--c-gold);color:#3a2a06;text-shadow:none}
+.tbtn.on,.cat.on{background-color:var(--c-red)}
 /* 选中标记：红色的三角，会轻轻弹（get_chosen_triangle_from_rect，sin(REAL*9)） */
 .tbtn.on::before{
   content:'';position:absolute;left:50%;top:-8px;width:0;height:0;margin-left:-4px;

@@ -449,6 +449,17 @@ node bundle.js
 
 ## 九、更新记录
 
+**第一百二十轮（用户反馈「鼠标划过去没有变暗反馈了」→ 找到 CSS 简写覆盖 hover 叠层）**
+- 用户反馈：hover 没有变暗反馈了。
+- 定位：`.work/app.css` 中 `--c-hover:#00000055` 定义在 `:root`（没问题），hover 规则
+  `.btn:hover,.tbtn:hover,.pick:hover,.forgenav .nv:hover,.scpk:hover{background-image:linear-gradient(var(--c-hover),var(--c-hover))}`
+  在 892 行；但 **894~899 行的 `.btn{background:var(--c-lblack)}`、`.btn.primary{background:var(--c-blue)}` 等** 排在它后面、
+  又用了 `background` **简写** —— 简写会把 `background-image` 重置为 `none`，同优先级下后面胜出 → 把 hover 的深色叠层盖掉了。
+- 修：894~899 的 `background:` 改成 `background-color:`（不重置 background-image）。
+- 验证：CDP `CSS.forcePseudoState` 强制 `.btn:hover` —— 修复前 `background-image:none`，修复后
+  `linear-gradient(rgba(0,0,0,0.333), rgba(0,0,0,0.333))`（变暗叠层回来了）。
+- 回归：`forge` / `editions` / `codex` 等场景仍通过。
+
 **第一百一十九轮（用户反馈「切换左侧栏卡顿」→ 实测定位：合成台缩略图缓存被每次切换清空 + 贴纸缩略图重复 compose）**
 - 用户反馈：切左侧栏要等一会。用 headless Chrome CDP 实测各栏切换耗时：
   - 切到「卡牌合成台」**166~307ms**（反复都慢），其它 tab 5~18ms，图鉴分类 1~29ms。**慢的是合成台**。
