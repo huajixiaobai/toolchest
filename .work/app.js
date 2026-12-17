@@ -3129,13 +3129,15 @@ function viewHands (root) {
     nameTd.innerHTML = `<b>${esc(h.i18n[S.lang] || h.name)}</b>${h.visible ? '' : ' <span class="tag">隐藏牌型</span>'}`;
     tr.appendChild(nameTd);
     const exTd = document.createElement('td'); exTd.appendChild(holder); tr.appendChild(exTd);
-    const lvl = (n) => h.chips + h.l_chips * (n - 1) + (h.mult + h.l_mult * (n - 1));
+    /* 第 88 轮（gpt-6.3-astra 复审）：Balatro 的得分是 筹码 × 倍率，不是「筹码 + 倍率」。
+       以前这里写成了相加，整张表的「等级分」都错（比如葫芦 40×4 应该是 160，却显示 44）。 */
+    const lvl = (n) => (h.chips + h.l_chips * (n - 1)) * (h.mult + h.l_mult * (n - 1));
     tr.insertAdjacentHTML('beforeend', `<td class="num">${h.chips}</td><td class="num">${h.mult}</td><td class="num">+${h.l_chips}</td><td class="num">+${h.l_mult}</td><td class="num">${lvl(1)}</td><td class="num">${lvl(5)}</td>`);
     tb.appendChild(tr);
   }
   { const w = document.createElement('div'); w.className = 'tablewrap'; w.appendChild(tbl); root.appendChild(w) }
   const note = document.createElement('div'); note.className = 'hint';
-  note.innerHTML = '说明：等级分的计算方式与原版一致（筹码 + 倍率之和，仅用于排序参考）。<br>示例牌面取自 <code>game.lua</code> 中每手牌的 <code>example</code> 字段。';
+  note.innerHTML = '说明：等级分 = 基础得分（筹码 × 倍率，不含实际出牌与其他加成），与原版算分顺序一致。<br>示例牌面取自 <code>game.lua</code> 中每手牌的 <code>example</code> 字段。';
   root.appendChild(note);
 }
 
@@ -3155,8 +3157,11 @@ function viewData (root) {
   b2.onclick = () => downloadText(JSON.stringify({ meta: D.meta, items: list.map(itemJSON) }, null, 1), `balatro-data-${safeName(S.cat)}.json`, 'application/json');
   const b3 = document.createElement('button'); b3.className = 'tbtn'; b3.textContent = '⤓ Markdown';
   b3.onclick = () => {
+    /* 第 88 轮（gpt-6.3-astra 复审）：Markdown 表格里的字段如果含换行会直接拆行破坏表格；
+       反斜杠也要先转义（否则 `\|` 的转义本身会被吃掉）。 */
+    const mdCell = (v) => String(v ?? '').replace(/\\/g, '\\\\').replace(/\|/g, '\\|').replace(/\r\n?|\n/g, '<br>');
     const md = ['# Balatro 数据表 — ' + S.cat, '', '| ' + DATA_COLS.map((c) => c[1]).join(' | ') + ' |', '|' + DATA_COLS.map(() => '---').join('|') + '|']
-      .concat(list.map((it) => '| ' + [it.id, it.cat, it.set, nm(it), it.rarity ?? '', it.cost ?? '', it.weight ?? '', it.kind ?? '', it.effect ?? '', it.atlas ?? '', it.pos ? it.pos.x + ',' + it.pos.y : '', it.order].map((v) => String(v).replace(/\|/g, '\\|')).join(' | ') + ' |')).join('\r\n');
+      .concat(list.map((it) => '| ' + [it.id, it.cat, it.set, nm(it), it.rarity ?? '', it.cost ?? '', it.weight ?? '', it.kind ?? '', it.effect ?? '', it.atlas ?? '', it.pos ? it.pos.x + ',' + it.pos.y : '', it.order].map(mdCell).join(' | ') + ' |')).join('\r\n');
     downloadText(md, `balatro-data-${safeName(S.cat)}.md`, 'text/markdown;charset=utf-8');
   };
   head.appendChild(b1); head.appendChild(b2); head.appendChild(b3);
@@ -3166,7 +3171,13 @@ function viewData (root) {
   list = list.slice().sort((a, b) => {
     let va; let vb;
     if (key === 'name') { va = nm(a); vb = nm(b); }
-    else if (key === 'pos') { va = a.pos ? a.pos.x + a.pos.y * 100 : -1; vb = b.pos ? b.pos.x + b.pos.y * 100 : -1; }
+    /* 第 88 轮（gpt-6.3-astra 复审）：以前用 `x + y*100` 排序，假设 x<100 —— 现在改按「行、列」比较（先 y 后 x），
+       没有 pos 的排最后（-1 → 让缺坐标的在升序里排最前是原来的行为，这里保留 -1 语义）。 */
+    else if (key === 'pos') {
+      const ay = a.pos ? a.pos.y * 100000 + a.pos.x : -1;
+      const by = b.pos ? b.pos.y * 100000 + b.pos.x : -1;
+      va = ay; vb = by;
+    }
     else { va = a[key] ?? ''; vb = b[key] ?? ''; }
     if (typeof va === 'number' && typeof vb === 'number') return (va - vb) * dir;
     return String(va).localeCompare(String(vb), 'zh') * dir;
