@@ -5870,8 +5870,11 @@ function scPickValue (obj, field) {
   return obj && obj[field] != null ? String(obj[field]) : '';
 }
 function scPillGrid (label, list, cur, field) {
+  /* 第 112 轮（gpt-6.3-astra 复审）：cur 为 undefined/null 时（新牌没设 enh 等）以前和 '' 严格比较
+     永远不相等 → 「无」胶囊不显示选中态。统一 `cur ?? ''`。 */
+  const curV = cur == null ? '' : cur;
   return '<div class="scpkrow"><span>' + label + '</span>' +
-    list.map((x) => '<button class="scpk' + (x[0] === cur ? ' on' : '') + '" data-pick="' + field + '" data-v="' + esc(x[0]) + '" title="' + esc(x[0] || '无') + '">' + esc(x[1]) + '</button>').join('') +
+    list.map((x) => '<button class="scpk' + (x[0] === curV ? ' on' : '') + '" data-pick="' + field + '" data-v="' + esc(x[0]) + '" title="' + esc(x[1] || x[0]) + '">' + esc(x[1] || x[0]) + '</button>').join('') +
     '</div>';
 }
 
@@ -5886,7 +5889,12 @@ function scOpenCardEditor (c, keep) {
   const seals = [['', '无'], ['Red', '红蜡封'], ['Gold', '金蜡封'], ['Blue', '蓝蜡封'], ['Purple', '紫蜡封']];
   const cv = scoreCardCanvas(c, 2);
   /* 右侧图鉴直接跟着这张牌走，不用再点一次"在图鉴里看" */
-  try { S.sel = c.suit + '_' + (c.rank === '10' ? 'T' : c.rank); renderDetail() } catch (e) { /* 图鉴还没起来就算了 */ }
+  /* 第 112 轮（gpt-6.3-astra 复审）：renderDetail() 抛错时 S.sel 已经改掉了 —— 回滚。 */
+  try {
+    const prevSel = S.sel;
+    S.sel = c.suit + '_' + (c.rank === '10' ? 'T' : c.rank);
+    try { renderDetail() } catch (e) { S.sel = prevSel; throw e }
+  } catch (e) { /* 图鉴还没起来就算了 */ }
   scPanel({
     title: '改这张牌',
     hint: '点一下就是它现在的样子：' + scCardLabel(c),
@@ -5913,7 +5921,8 @@ function scOpenCardEditor (c, keep) {
   };
   scroll.oninput = null; scroll.onchange = null;
   foot.onclick = (e) => {
-    if (e.target.id === 'scCardDel') { const cc = SC_UI.focus; scClosePanel(); scRemoveCard(cc); render(); return }
+    /* 第 112 轮（gpt-6.3-astra 复审）：补 SC_UI.focus 非空保护（scRemoveCard(null) 目前无害，但更稳） */
+    if (e.target.id === 'scCardDel' && SC_UI.focus) { const cc = SC_UI.focus; scClosePanel(); scRemoveCard(cc); render(); return }
     if (e.target.id === 'scCardCodex' && SC_UI.focus) {
       const id = SC_UI.focus.suit + '_' + (SC_UI.focus.rank === '10' ? 'T' : SC_UI.focus.rank);
       scClosePanel(); selectItem(id, true);

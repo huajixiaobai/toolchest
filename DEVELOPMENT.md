@@ -449,6 +449,16 @@ node bundle.js
 
 ## 九、更新记录
 
+**第一百一十二轮（`gpt-6.3-astra` 复审 `scOpenCardEditor` + `scPillGrid`：空值不选中、删除无保护、图鉴同步失败不回滚）**
+- 第三十四批源码：`scOpenCardEditor` 完整 + `scPillGrid`。逐条核实后修：
+- **空值胶囊不选中**（真 bug）：`scPillGrid` 里 `x[0] === cur`，而新牌的 `enh`/`ed`/`seal` 可能是 `undefined` → `'' === undefined` 为 false，
+  「无」胶囊没有选中态。修：`const curV = cur == null ? '' : cur` 再比较；顺带把 `title` 也用 `esc(x[1] || x[0])`。
+- **`scCardDel` 无 `SC_UI.focus` 保护**：`scRemoveCard(null)` 目前无害（indexOf(null) 找不到就跳过），但补上更稳。修：`&& SC_UI.focus`。
+- **图鉴同步失败不回滚**：`try { S.sel = ...; renderDetail() } catch {}` —— `renderDetail()` 抛错时 `S.sel` 已经改掉。
+  修：先存 `prevSel`，异常时恢复再吞掉。
+- **未采纳**：debuff 类型写字符串（`'1'`/`''`）—— 已核实全部真值判断，不是 bug。
+- 回归：`scoreState` / `scoreCalc` / `scorePickNew` / `scoreNewPreset` 全 ✅。
+
 **第一百一十一轮（`gpt-6.3-astra` 复审 `scApplyPreset` / `scDealHand` / `scOpenCardEditor`：发牌数量未校验、小丑编辑残留、预设无效 id 崩）**
 - 第三十三批源码：`scApplyPreset` / `scDealHand` / `scStopPlay` / `scOpenCardEditor` 前段。逐条核实后修：
 - **发牌数量未校验**（真 bug）：`n || 8` 让 0 变 8、负数空手、`Infinity` 死循环。修：`Number.isFinite(n) ? Math.max(0, Math.min(100, Math.floor(n))) : 8`；花色随机 `* 4` 改 `* suits.length`。
