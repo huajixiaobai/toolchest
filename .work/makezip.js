@@ -24,10 +24,14 @@ function zipStore (entries) {
     const nb = Buffer.from(name, 'utf8'); const crc = crc32(data)
     const lh = Buffer.alloc(30)
     lh.writeUInt32LE(0x04034b50, 0); lh.writeUInt16LE(20, 4); lh.writeUInt16LE(0x0800, 6)
+    /* 第 97 轮（gpt-6.3-astra 复审）：DOS 时间/日期以前没写（Buffer.alloc 默认 0）——
+       日期 0 = 月份 0 日 0 的非法值，部分解压器会显示异常时间。写 1980-01-01 (0x21) + 00:00。 */
+    lh.writeUInt16LE(0x21, 12)
     lh.writeUInt32LE(crc, 14); lh.writeUInt32LE(data.length, 18); lh.writeUInt32LE(data.length, 22); lh.writeUInt16LE(nb.length, 26)
     locals.push(lh, nb, data)
     const ch = Buffer.alloc(46)
     ch.writeUInt32LE(0x02014b50, 0); ch.writeUInt16LE(20, 4); ch.writeUInt16LE(20, 6); ch.writeUInt16LE(0x0800, 8)
+    ch.writeUInt16LE(0x21, 14)   /* 第 97 轮：同上，中央目录也写 1980-01-01 */
     ch.writeUInt32LE(crc, 16); ch.writeUInt32LE(data.length, 20); ch.writeUInt32LE(data.length, 24); ch.writeUInt16LE(nb.length, 28)
     ch.writeUInt32LE(off, 42)
     centrals.push(ch, nb)

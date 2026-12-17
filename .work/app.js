@@ -357,7 +357,7 @@ function viewMods (root) {
         <span>图集 <b>${m.atlasKeys.length}</b></span>
         ${m.stats ? `<span>声明 <b>${m.stats.decls || 0}</b></span><span>文件 <b>${m.stats.files || 0}</b></span>` : ''}
         ${m.stats && m.stats.implicitPos ? `<span>隐含 pos <b>${m.stats.implicitPos}</b></span>` : ''}
-        ${m.warnings.length ? `<span>警告 <b>${m.warnings.length}</b></span>` : ''}
+        ${warns.length ? `<span>警告 <b>${warns.length}</b></span>` : ''}
       </div>
       ${shown.length ? `<div class="modwarns">${shown.map((w) => '· ' + esc(w)).join('<br>')}${warns.length > shown.length ? `<br>…还有 ${warns.length - shown.length} 条，见下方日志` : ''}</div>` : ''}`;
     c.querySelector('[data-act="view"]').onclick = () => { S.source = m.id; S.cat = 'all'; S.tab = 'codex'; render() };
@@ -393,10 +393,18 @@ function viewMods (root) {
   drop.addEventListener('drop', (e) => {
     e.preventDefault(); e.stopPropagation();
     drop.classList.remove('over');
-    filesFromDrop(e.dataTransfer).then((files) => importBatch(files));
+    /* 第 97 轮（gpt-6.3-astra 复审）：filesFromDrop / importBatch 的 Promise 可能 reject ——
+       以前没有 catch，用户只看到没反应。补上 toast。 */
+    filesFromDrop(e.dataTransfer).then((files) => importBatch(files)).catch((err) => toast('导入失败：' + (err && err.message ? err.message : err)));
   });
   // a drop anywhere else in the content area would otherwise be handled by the browser
-  for (const ev of ['dragover', 'drop']) root.addEventListener(ev, (e) => { if (e.target === root || e.target === v) { e.preventDefault(); e.stopPropagation() } });
+  /* 第 97 轮（gpt-6.3-astra 复审）：`#content` 是复用的元素（render 只是 innerHTML=''），
+     以前每次 viewMods 都往它上面 addEventListener 两个匿名监听 —— 切标签页反复累积、闭包留旧 DOM。
+     改成模块级只挂一次（挂过的标记记在 root 上），并去掉 e.target 限定（拖到卡片/日志上也该被拦）。 */
+  if (!root.__modDropBound) {
+    root.__modDropBound = true;
+    for (const ev of ['dragover', 'drop']) root.addEventListener(ev, (e) => { e.preventDefault(); e.stopPropagation() });
+  }
   root.appendChild(v);
 }
 

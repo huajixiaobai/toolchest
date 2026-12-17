@@ -449,6 +449,17 @@ node bundle.js
 
 ## 九、更新记录
 
+**第九十七轮（`gpt-6.3-astra` 复审 `viewMods` + `makezip.js`：root 监听累积、drop 没 catch、warnings 判空、zip 日期 0）**
+- 第十九批源码：`viewMods`（导入 Mod 界面）+ `makezip.js`（STORE zip 打包器）。逐条核实后修：
+- **`#content` 上的 root 监听器累积**（真 bug）：`#content` 是复用元素（render 只 `innerHTML=''`）——
+  每次 `viewMods()` 都 `root.addEventListener` 两个匿名监听 → 切标签页反复累积、闭包留旧 DOM。修：模块级只绑一次（`root.__modDropBound` 标记）。
+- **`m.warnings.length` 判空不彻底**（真 bug）：347 行有 `warns = m.warnings || []`，但 360 行仍直接读 `m.warnings.length`。修：用 `warns.length`。
+- **drop 的异步异常没有 catch**：`filesFromDrop(...).then(importBatch)` 若 reject 用户只看到没反应。修：`.catch(toast('导入失败：…'))`。
+- **拖到卡片/日志上会被浏览器默认处理**：去掉 `e.target === root || e.target === v` 限定（改用事件冒泡统一 preventDefault）。
+- **`makezip.js` 的 DOS 日期字段为 0**（真 bug）：本地头/中央目录都没写时间戳 → 日期 0 = 非法「月份 0 日 0」。
+  修：写 `0x21`（1980-01-01）。**实测**：`dist/site.zip` 本地头 offset 12 = `0x21` ✅。
+- 回归：`modImport / modView / modPicker` 全 ✅；`check-site.js` 28/28；站点重建成功。
+
 **第九十六轮（`gpt-6.3-astra` 复审 `site.js` 构建脚本：`--with-assets` 会写进 docs、`--out .` 覆盖仓库根、argVal 吞开关）**
 - 第十八批源码：`site.js`（站点构建：首页 + /viewer/ + PWA + SW + dist/site.zip）。逐条核实后修：
 - **`--with-assets` 默认写进 `docs/`**（高危）：素材会被写进公开站目录。修：带素材的构建默认输出到 `local/`；
