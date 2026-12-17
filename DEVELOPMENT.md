@@ -449,6 +449,14 @@ node bundle.js
 
 ## 九、更新记录
 
+**第八十七轮（`gpt-6.3-astra` 复审 `glshaders.js`：条件编译行被改坏、extern 跨分号被吃、科学计数法、并自己踩了一次坑）**
+- 第九批源码喂给它：`glshaders.js` 全文（LÖVE GLSL → WebGL GLSL 的翻译器）。逐条核实后修：
+- **条件编译行被 int→float 规则改坏**（真 bug）：`#if 1` → `#if 1.`（非法）、`#if __VERSION__ >= 300` → `>= 300.`。修：把 `#if / #elif / #else / #endif` 行临时换成占位符，跑完规则再还原。
+- **`extern` 声明跨分号被吃**（真 bug）：`(extern|uniform)([^=\n]*=.*)` 的 `[^=\n]*` 允许跨 `;` —— `extern float x; float y=1.0;` 会把 `extern float x; float y` 整段删掉。修：`[^=;\n]*` 限定同一句。
+- **科学计数法 `1e+3` 漏了**：旧正则 `([\d.]e-?\d+)` 不认 `e+3` → 变成 `1e+3.`。修：`([\d.][eE][+-]?\d+)`。
+- **⚠️ 本轮我自己踩的坑（如实记录）**：第一版把**所有** `#` 行（含 `#define`）都保护了 → CRT 编译失败（`0:131 cannot convert from 'const int' to 'highp float'`）。原因：`#define BLOOM_AMT 3` 的 `3` 变成 `3.`（float）**是 CRT 能编译的前提**（`for (float i = -BLOOM_AMT; i <= BLOOM_AMT; ...)` 要两边都是 float）；我把它留住 int 后 `float <= const int` 编译不过。发现方式：拿 `shaderCompile` 结果跟基线（git stash 对照）比，**基线的失败只有 skew/vortex 2 个，我改后多了 CRT**。修法：guard 只匹配 `#(if|elif|else|endif)`，不动 `#define`。实测恢复为 `fails: skew, vortex`（与基线一致）。
+- 回归：`shaderCompile`（CRT 恢复 ok，失败只剩基线就有的 skew/vortex）/ `shaders` / `shaderProbe` / `holoProbe` / `cryptidEditions` 全 ✅。
+
 **第八十六轮（`gpt-6.3-astra` 复审 `viewForge` / `viewAtlas`：animInfoAsync 缓存污染、展开标题不变、built 提前置 true）**
 - 第八批源码片段喂给它：`viewForge` 头部、`viewAtlas`（图集浏览）。逐条核实后修：
 - **`animInfoAsync` 缓存污染**（真 bug）：`sig` 是在调度时算的（含 `S.anim.fps/seconds/loop/speed`），但 `run()` 在空闲回调里才跑 —— 这期间用户改了 fps，`animOpts()` 读的是新参数，会把新结果写进旧 sig 的缓存。修：`run` 开头重算 sig，不等就放弃；顺手把 `animOpts(spec)` 从调两次改成调一次。

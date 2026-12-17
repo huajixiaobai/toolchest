@@ -32,21 +32,36 @@
     s = s.replace(/#ifdef\s+VERTEX\b/g, '#if defined(DSH_NO_VERTEX)')
     s = s.replace(/defined\s*\(\s*VERTEX\s*\)/g, 'defined(DSH_NO_VERTEX)')
 
+    /* 第 87 轮（gpt-6.3-astra 复审）：条件编译行（`#if 1` / `#if __VERSION__ >= 300`）不能被下面的
+       int→float 规则碰 —— 它会把 `#if 1` 变成 `#if 1.`（非法）、`__VERSION__ >= 300` 变成 `>= 300.`。
+       把这类行临时抠出来，全部规则跑完后再放回去。
+       ⚠️ 只保护「条件编译」行，**不保护 `#define`** —— `#define BLOOM_AMT 3` 的 `3` 变成 `3.`（float）
+       是 CRT 能编译的前提（`for (float i = -BLOOM_AMT; i <= BLOOM_AMT; ...)` 要两边都是 float）。
+       我在第一版里把 `#define` 也保护了 → CRT 报 `cannot convert from 'const int' to 'highp float'`。
+       ⚠️ 必须放在 `#ifdef VERTEX → #if defined(DSH_NO_VERTEX)` 的替换之后。 */
+    const guards = []
+    s = s.replace(/^[ \t]*#(?:if|elif|else|endif)\b[^\n]*/gm, (m) => { guards.push(m); return '/*__GUARD_' + (guards.length - 1) + '__*/' })
+
     const lit = /([^\w.]\d+)([^\w.])/g
     s = s.replace(lit, '$1.$2').replace(lit, '$1.$2')
     s = s.replace(/([\s({])int([\s([])/g, '$1 float$2')
 
     // cleanup: preprocessor comparisons, scientific notation, array indices, float suffixes
     s = s.replace(/(__\w+__\s*[<>]\s*\d+)\./g, '$1')
-    s = s.replace(/([\d.]e-?\d+)\./g, '$1')
+    /* 第 87 轮：科学计数法含正号的情况（1e+3）以前没覆盖 → 变成 `1e+3.` */
+    s = s.replace(/([\d.][eE][+-]?\d+)\./g, '$1')
     s = s.replace(/\[(\d+)\.\]/g, '[$1]')
     s = s.replace(/\[([^[\]]*[^\d.][^[\]]*)\]/g, '[int($1)]')
     s = s.replace(/((?:\d+\.)?\d+)f\b/g, '$1')
 
     // uniforms: no initialisers, always highp
-    s = s.replace(/(extern|uniform)([^=\n]*=.*)/g, '$2')
+    /* 第 87 轮：`(extern|uniform)([^=\n]*=.*)` 的 `[^=\n]*` 允许跨分号 ——
+       `extern float x; float y=1.0;` 会把 `extern float x; float y` 整段删掉（extern 声明被吃）。
+       限定在同一句里：`[^=;\n]*`。 */
+    s = s.replace(/(extern|uniform)([^=;\n]*=.*)/g, '$2')
     s = s.replace(/(extern|uniform)\s+(number|float|vec2|vec3|vec4|mat2|mat3|mat4)/g, '$1 highp $2')
     s = s.replace(/mediump\s+(number|float|vec2|vec3|vec4|mat2|mat3|mat4)/g, 'highp $1')
+    s = s.replace(/\/\*__GUARD_(\d+)__\*\//g, (_, i) => guards[+i])
     return s
   }
 
