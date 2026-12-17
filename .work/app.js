@@ -5345,6 +5345,9 @@ function scDefaultHand (n) {
 }
 
 function viewScore (host) {
+  /* 第 109 轮（gpt-6.3-astra 复审）：先同步 order —— 如果 order 里还留着失效引用（已经不在 played/held
+     的旧对象），`!SC_UI.order.length` 会是 false，首次发牌就不发生。 */
+  scOrderSync();
   /* 第一次进来桌上是空的：按原版起手的 8 张先发一手，省得一张一张加 */
   if (!SC.played.length && !SC.held.length && !SC_UI.order.length && !SC.jokers.length && !SC_UI.welcomed) {
     SC_UI.welcomed = true;
@@ -5352,7 +5355,9 @@ function viewScore (host) {
   }
   scSyncHand();                       /* 牌型跟着打出的牌走（手动指定过就不动） */
   const r = scoreCompute();
-  const step = (SC_UI.step >= 0 && SC_UI.step < r.rows.length) ? SC_UI.step : -1;
+  /* 第 109 轮（gpt-6.3-astra 复审）：step 没校验整数 —— 0.5 也能过范围检查，但 r.rows[0.5] 是 undefined，
+     后面 .ref 直接崩。 */
+  const step = (Number.isInteger(SC_UI.step) && SC_UI.step >= 0 && SC_UI.step < r.rows.length) ? SC_UI.step : -1;
   const shown = step >= 0 ? r.rows[step] : { chips: r.chips, mult: r.mult };
   const active = step >= 0 ? r.rows[step].ref : null;
   /* 这一步之前处理过的牌算「已结算」，之后的算「还没轮到」 */
@@ -5398,7 +5403,7 @@ function viewScore (host) {
     <div class="scgrid">
       <div class="schud">
         <div class="schandname"><b>${handCN(r.hand)}</b><i>Lv.${SC.level}</i>
-          <em>${SC.played.length ? '由打出的牌自动判定' : '还没选牌'}　·　基础 ${r.hand.chips} × ${r.hand.mult}${SC.handMode === 'manual' ? '　·　手动指定' : ''}　·　本局打过 ${handPlayCount(SC.hand)} 次</em></div>
+          <em>${SC.handMode === 'manual' ? '手动指定' : (SC.played.length ? '由打出的牌自动判定' : '还没选牌')}　·　基础 ${r.hand.chips} × ${r.hand.mult}　·　本局打过 ${handPlayCount(SC.hand)} 次</em></div>
         <div class="scmath">
           <div class="scchips" title="筹码"><b>${Math.round(shown.chips)}</b></div>
           <div class="scx">X</div>
@@ -5434,7 +5439,7 @@ function viewScore (host) {
         <div class="scrowhead"><span>整体修改</span><em>牌型等级与次数、以及原版算分读到的那些数值：剩余次数、金钱、牌堆、已用塔罗牌…（改这里，依赖它们的牌才算得对）</em>
           <button class="btn" id="scPlaysToggle">牌型次数…</button></div>
         <div class="scenv">
-          <label class="scev" title="牌型等级（每级加多少见 HUD 那行）"><span>牌型等级 Lv</span><input id="scLevel" type="number" min="1" max="99" value="${SC.level}"></label>
+          <label class="scev" title="牌型等级（每级加的筹码/倍率见原版 HUD 与牌型数据）"><span>牌型等级 Lv</span><input id="scLevel" type="number" min="1" max="99" value="${SC.level}"></label>
           <label class="scev" title="本局用这个牌型打过几次（G.GAME.hands[x].played）"><span>本牌型已打次数</span><input id="scHandPlays" type="number" min="0" max="999" value="${handPlayCount(SC.hand)}"></label>
           <label class="scev scsel2" title="正常按打出的牌自动判定；只有 mod 改了牌型规则时才需要手动指定"><span>牌型（自动）</span>
             <select id="scHandType"><option value="">自动：${handCN(r.hand)}</option>${D.hands.slice().sort((a, b) => (b.order || 0) - (a.order || 0)).map((h) => `<option value="${h.name}"${SC.handMode === 'manual' && h.name === SC.hand ? ' selected' : ''}>${handLabel(h)}</option>`).join('')}</select>

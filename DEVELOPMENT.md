@@ -449,6 +449,16 @@ node bundle.js
 
 ## 九、更新记录
 
+**第一百零九轮（`gpt-6.3-astra` 复审 `viewScore` 前半段：`step` 非整数崩溃、HUD 文案矛盾、tooltip 不符、首次发牌早于 orderSync）**
+- 第三十一批源码：`viewScore` 前段（首次发牌、行距、HUD、整体修改区）。逐条核实后修：
+- **`step` 没有整数校验**（真 bug）：`SC_UI.step = 0.5` 能过范围检查，但 `r.rows[0.5]` 是 `undefined`，后面 `r.rows[step].ref` 直接崩。
+  修：`Number.isInteger(SC_UI.step) && ...`。
+- **手动牌型时 HUD 文案自相矛盾**（真 bug）：同时显示「由打出的牌自动判定」+「手动指定」。修：按 `SC.handMode === 'manual'` 选文案，去掉重复后缀。
+- **等级 tooltip 与实际内容不符**：说「每级加多少见 HUD 那行」，但 HUD 只显示基础筹码与倍率。修：改成「每级加的筹码/倍率见原版 HUD 与牌型数据」。
+- **首次发牌判断早于 `scOrderSync()`**：如果 `order` 里还留着失效引用（已不在 played/held 的旧对象），`!SC_UI.order.length` 为 false → 首次发牌不发生。
+  修：`viewScore` 开头先 `scOrderSync()`。
+- 回归：`scoreState` / `scorePickNew` / `scoreCalc` / `scoreDebug` 全 ✅。
+
 **第一百零八轮（`gpt-6.3-astra` 复审 `scOpenJokerEditor` / `scRefreshNumbers`：账目行数变化残留、label 不更新、change 重复结算、step 越界不回写）**
 - 第三十批源码：小丑编辑器（`scOpenJokerEditor` / `scRefreshNumbers`）。逐条核实后修：
 - **账目行数变化时旧账目残留**（真 bug）：`scRefreshNumbers` 只在 `body.length === r.rows.length` 时才更新——行数不同就完全不刷新（标题步数与明细不一致）。
