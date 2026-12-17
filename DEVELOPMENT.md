@@ -449,6 +449,18 @@ node bundle.js
 
 ## 九、更新记录
 
+**第九十六轮（`gpt-6.3-astra` 复审 `site.js` 构建脚本：`--with-assets` 会写进 docs、`--out .` 覆盖仓库根、argVal 吞开关）**
+- 第十八批源码：`site.js`（站点构建：首页 + /viewer/ + PWA + SW + dist/site.zip）。逐条核实后修：
+- **`--with-assets` 默认写进 `docs/`**（高危）：素材会被写进公开站目录。修：带素材的构建默认输出到 `local/`；
+  并且 `--with-assets` 写 `docs` 时直接 `exit(1)`（「公开站不能含游戏素材」）。**实测**：`--with-assets` → 输出 `local\viewer/` ✅；`--out docs --with-assets` → 拒绝 exit=1 ✅。
+- **`--out .` / `--out ..` 无路径保护**（高危）：会覆盖仓库根、把整个仓库打进 zip。修：`OUT === ROOT` / 祖先 / 越界 → `exit(1)`。**实测**：`--out .` → 拒绝 exit=1 ✅。
+- **`argVal` 吞掉下一个开关**：`--out --also-local` 会把 `--also-local` 当成目录名。修：下一项以 `--` 开头不算值。
+- **`--also-local` 丢参数**：子构建没透传 siteName/tagline/ogLine1/ogLine2（ownerName 还依赖 ownerUrl）→ local/ 用默认值。修：统一透传最终配置。
+- **旧 `sitemap.xml` 残留**：带 siteUrl 构建过、之后没带时旧文件会进 ZIP → 补 `rmSync(force:true)`。
+- **404 页 `href="./"` 在深层路径指向当前目录**：有 siteUrl 时用绝对地址。
+- 回归：`check-site.js` 28/28；`docs` 仍是纯代码（`docs/viewer/assets` 不存在 ✅）；起 8137 后 `siteHome / siteViewer / liveBoot` 全 ✅；Lua 语义 10/10。
+- 备注：6.3-astra 另提到「GitHub Pages 不支持 `_headers`」—— 事实正确（Pages 忽略它），但文件只是给别的静态托管用的，保留。
+
 **第九十五轮（`gpt-6.3-astra` 复审 `home.js` 站点首页 + Service Worker：activate 误删别的应用缓存、404 被缓存、离线回退错）**
 - 第十七批源码：`home.js`（「百宝箱」首页生成器 + Service Worker 生成）。逐条核实后修：
 - **SW 的 `activate` 删掉所有别的缓存**（真 bug）：`ks.filter((k) => k !== CACHE)` —— GitHub Pages 同域名下的其它项目共用

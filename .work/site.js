@@ -27,7 +27,12 @@ const HERE = __dirname
 const ROOT = path.join(HERE, '..')
 const argVal = (flag, def) => {
   const i = process.argv.indexOf(flag)
-  return i >= 0 && process.argv[i + 1] ? process.argv[i + 1] : def
+  if (i < 0) return def
+  /* 第 96 轮（gpt-6.3-astra 复审）：`--out --also-local` 会把下一个开关当值（OUTREL='--also-local'）——
+     下一项以 `--` 开头就不算值。 */
+  const v = process.argv[i + 1]
+  if (v === undefined || v.startsWith('--')) return def
+  return v
 }
 const norm = (u) => (u && !u.endsWith('/') ? u + '/' : u || '')
 
@@ -40,8 +45,20 @@ const CFG = (() => {
   try { return JSON.parse(fs.readFileSync(p, 'utf8')) } catch (e) { console.log('⚠️  site.config.json 读不了：' + e.message); return {} }
 })()
 
-const OUTREL = argVal('--out', 'docs')
+/* 第 96 轮（gpt-6.3-astra 复审）：
+   ① 带素材的构建默认输出到 local/（不放 docs/ —— 公开站不能有游戏素材）；
+   ② `--out .` / `--out ..` 会覆盖仓库根或写到外面，必须拒绝。 */
+const WITH_ASSETS = process.argv.includes('--with-assets')
+const OUTREL = argVal('--out', WITH_ASSETS ? 'local' : 'docs')
 const OUT = path.resolve(ROOT, OUTREL)
+if (OUT === ROOT || OUT === path.dirname(ROOT) || !OUT.startsWith(ROOT + path.sep)) {
+  console.error('❌ --out 不能是仓库根或仓库外目录：' + OUTREL)
+  process.exit(1)
+}
+if (WITH_ASSETS && path.basename(OUT) === 'docs') {
+  console.error('❌ --with-assets 不能写进 docs/（公开站不能含游戏素材）')
+  process.exit(1)
+}
 const siteUrl = norm((argVal('--site-url', process.env.SITE_URL || CFG.siteUrl || '')).trim())
 const repoUrl = argVal('--repo-url', process.env.REPO_URL || CFG.repoUrl || '').trim()
 const siteName = argVal('--site-name', CFG.siteName || '百宝箱')
@@ -52,7 +69,6 @@ const ownerUrl = argVal('--owner-url', CFG.ownerUrl || '')
    代价是公开域名上会出现游戏贴图 —— 版权上属于分发游戏素材，自己权衡。
    --also-local 额外构建一份「自己用」的 local/：带素材包、给局域网和手机用，
    不进仓库（.gitignore 里挡着），公开站仍是纯代码。 */
-const WITH_ASSETS = process.argv.includes('--with-assets')
 const ALSO_LOCAL = process.argv.includes('--also-local')
 /* The share card is drawn with a built-in 5×7 pixel font, so its two lines must be ASCII.
    They are parameters so the card can follow a rename without touching the drawing code. */
@@ -144,6 +160,9 @@ if (siteUrl) {
   <url><loc>${siteUrl}viewer/</loc><changefreq>monthly</changefreq><priority>0.9</priority></url>
 </urlset>
 `)
+} else {
+  /* 第 96 轮（gpt-6.3-astra 复审）：之前带 siteUrl 构建过、这次没带 —— 旧的 sitemap.xml 会残留进 ZIP。 */
+  try { fs.rmSync(path.join(OUT, 'sitemap.xml'), { force: true }) } catch (e) { /* ignore */ }
 }
 fs.writeFileSync(path.join(OUT, '.nojekyll'), '')
 fs.writeFileSync(path.join(OUT, '_headers'), `/viewer/app.js
@@ -170,7 +189,7 @@ a:hover{border-color:#4bc292}
 </style></head><body><div class="wrap">
 <h1>404</h1>
 <p>这里没有东西。回首页看看有哪些工具吧。</p>
-<a href="./">回到首页</a>
+<a href="${siteUrl || './'}">回到首页</a>
 </div></body></html>
 `)
 
@@ -202,7 +221,11 @@ if (ALSO_LOCAL) {
   const args = [__filename, '--out', 'local', '--with-assets']
   if (siteUrl) args.push('--site-url', siteUrl)
   if (repoUrl) args.push('--repo-url', repoUrl)
-  if (ownerUrl) args.push('--owner-url', ownerUrl, '--owner-name', ownerName)
+  if (ownerUrl) args.push('--owner-url', ownerUrl)
+  if (ownerName) args.push('--owner-name', ownerName)
+  /* 第 96 轮（gpt-6.3-astra 复审）：以前没透传 siteName / tagline / ogLine1 / ogLine2 ——
+     local/ 那份会用默认值（不是主构建的配置）。统一透传最终配置。 */
+  args.push('--site-name', siteName, '--tagline', tagline, '--og-line1', ogLine1, '--og-line2', ogLine2)
   execFileSync(process.execPath, args, { stdio: 'inherit', cwd: ROOT })
 }
 
