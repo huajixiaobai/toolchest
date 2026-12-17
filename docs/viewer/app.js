@@ -1,4 +1,4 @@
-window.__APP_BUILD__ = "d565bc59";
+window.__APP_BUILD__ = "89f50f37";
 /* ============================================================================
  * Compile the game's own shaders — vanilla and mod — for WebGL.
  *
@@ -1117,14 +1117,24 @@ const IMG = {};
 const IMG_READY = {};
 let ALL_READY = Promise.resolve();
 let REPAINT_TIMER = null;
+let REPAINT_PENDING = false;   /* 在输入框里被跳过的那次重绘：失焦后要补上 */
 /** 某张贴图解完码之后，如果首屏早就画完了，就把当前这一屏重画一次。
  *  没有这一步，那些「先画好、图还没解码」的缩略图会一直空着 —— 用户报的正是这个：
- *  选完 exe 进合成台，「选择主体」里的缩略图不显示，切到别的工具再回来才有。 */
+ *  选完 exe 进合成台，「选择主体」里的缩略图不显示，切到别的工具再回来才有。
+ *  第 80 轮（gpt-6.3-astra 复查）：以前「正在输入框里」时直接 return，这次重绘就丢了 ——
+ *  用户输完失焦，缩略图还是空着。现在记一个 REPAINT_PENDING，失焦时补一次；
+ *  并且 150ms 回调里再检查一次焦点（这期间用户可能刚点进输入框）。 */
 function scheduleRepaint () {
   if (typeof window === 'undefined' || !window.__BALATRO_READY__ || REPAINT_TIMER) return;
   const ae = document.activeElement;
-  if (ae && /^(INPUT|SELECT|TEXTAREA)$/.test(ae.tagName)) return;   /* 正在输入框里就别抢焦点 */
-  REPAINT_TIMER = setTimeout(() => { REPAINT_TIMER = null; if (!SCP.open) { try { render() } catch (e) { /* ignore */ } } }, 150);
+  if (ae && /^(INPUT|SELECT|TEXTAREA)$/.test(ae.tagName)) { REPAINT_PENDING = true; return; }   /* 正在输入框里就别抢焦点，等失焦再补 */
+  REPAINT_TIMER = setTimeout(() => {
+    REPAINT_TIMER = null;
+    const ae2 = document.activeElement;
+    if (ae2 && /^(INPUT|SELECT|TEXTAREA)$/.test(ae2.tagName)) { REPAINT_PENDING = true; return; }
+    if (SCP.open) { REPAINT_PENDING = true; return; }
+    try { render() } catch (e) { /* ignore */ }
+  }, 150);
 }
 function img (file) {
   if (!IMG[file]) {
@@ -2533,7 +2543,17 @@ function quickHash (cv) {
 
 /* ------------------------------------------------------------- rendering */
 const IO = ('IntersectionObserver' in window)
-  ? new IntersectionObserver((es) => { for (const e of es) { if (e.isIntersecting) { const f = e.target._paint; if (f) { f(); } IO.unobserve(e.target); } } }, { rootMargin: '300px' })
+  ? new IntersectionObserver((es) => {
+      for (const e of es) {
+        if (!e.isIntersecting) continue;
+        const f = e.target._paint;
+        /* 第 80 轮（gpt-6.3-astra 复查）：只有**绘制成功**才 unobserve（f() 返回 true）。
+           以前无条件 unobserve —— 图集还没加载时 f() 画不出来，这个元素就永远不会再被观察，
+           缩略图永远空着。返回 false 就留着，等它滚进视野或下次 render 再试。 */
+        const ok = f ? f() : false;
+        if (ok !== false) IO.unobserve(e.target);
+      }
+    }, { rootMargin: '300px' })
   : null;
 /** Aspect-preserving display width so bigger boxes (boosters) really look bigger. */
 const previewWidth = (cv, base) => Math.round((base || 110) * cv.width / (CARD_W * 3));
@@ -2556,7 +2576,7 @@ function cellEl (it) {
   box.style.height = '96px'; box.style.display = 'flex'; box.style.alignItems = 'center'; box.style.justifyContent = 'center';
   el.appendChild(box);
   let painted = false;
-  const paint = () => { if (painted || !spec) return; painted = true; const cv = newCanvas(CARD_W * 2, CARD_H * 2); paintInto(cv, spec, 2); cv.style.width = '71px'; cv.style.height = '95px'; box.innerHTML = ''; box.appendChild(cv); };
+  const paint = () => { if (painted || !spec) return false; painted = true; const cv = newCanvas(CARD_W * 2, CARD_H * 2); paintInto(cv, spec, 2); cv.style.width = '71px'; cv.style.height = '95px'; box.innerHTML = ''; box.appendChild(cv); return true; };
   if (spec) {
     const ph = document.createElement('div');
     ph.style.cssText = 'width:71px;height:95px;border-radius:4px;background:#1a242e';
@@ -3112,16 +3132,27 @@ function viewForge (root) {
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${cv.width}" height="${cv.height}" viewBox="0 0 ${cv.width} ${cv.height}"><image width="${cv.width}" height="${cv.height}" image-rendering="pixelated" xlink:href="${url}" xmlns:xlink="http://www.w3.org/1999/xlink"/></svg>`;
     save(new Blob([svg], { type: 'image/svg+xml' }), `balatro-${forgeBaseItem().id}.svg`, 'image/svg+xml'); toast('已导出 SVG');
   }
+  let ANIM_EXPORTING = false;   /* 导出互斥：连点两次时第二次直接忽略，避免并发生成占内存 */
   function exportAnim (kind) {
+    if (ANIM_EXPORTING) { toast('上一次导出还没完成，请稍等一下'); return; }
+    ANIM_EXPORTING = true;
     toast(kind === 'gif' ? '正在渲染并量化 GIF…' : '正在渲染动画帧…');
     const base = forgeBaseItem().id;
-    setTimeout(() => {
+    /* 第 80 轮（gpt-6.3-astra 复查）：三个 saveAnim* 都是 async，原来的 `try { saveAnimAPNG(...) } catch`
+       抓不到 Promise rejection —— 编码失败时只有控制台报错，用户看不到「失败」提示。
+       另外 base 是点击当时的快照，forgeSpec()/S.gifBg 却是 30ms 后才读 —— 这 30ms 里换了主体，
+       就会「文件名是 A、内容是 B」。现在把它俩和 spec 都拍成快照，再统一 await + catch。 */
+    const snapPath = (kind === 'apng' ? `balatro-${base}-动图.png` : kind === 'gif' ? `balatro-${base}-动图.gif` : `balatro-${base}-帧序列.zip`);
+    const snapSpec = forgeSpec();
+    const snapBg = S.gifBg;
+    setTimeout(async () => {
       try {
-        const r = buildAnimFrames(forgeSpec(), 2, animOpts(forgeSpec()));
-        if (kind === 'apng') saveAnimAPNG(r.frames, r.delay, `balatro-${base}-动图.png`);
-        else if (kind === 'gif') saveAnimGIF(r.frames, r.delay, `balatro-${base}-动图.gif`, S.gifBg);
-        else saveFrameZip(r.frames, r.delay, `balatro-${base}-帧序列.zip`);
-      } catch (e) { toast('动图生成失败：' + e.message) }
+        const r = buildAnimFrames(snapSpec, 2, animOpts(snapSpec));
+        if (kind === 'apng') await saveAnimAPNG(r.frames, r.delay, snapPath);
+        else if (kind === 'gif') await saveAnimGIF(r.frames, r.delay, snapPath, snapBg);
+        else await saveFrameZip(r.frames, r.delay, snapPath);
+      } catch (e) { toast('动图生成失败：' + (e && e.message ? e.message : e)) }
+      finally { ANIM_EXPORTING = false; }
     }, 30);
   }
   function copyCombo () {
@@ -3149,7 +3180,8 @@ function viewForge (root) {
       c2.imageSmoothingEnabled = false;
       const r = Math.min(src.width / mini.width, src.height / mini.height);
       c2.drawImage(mini, (src.width - mini.width * r) / 2, (src.height - mini.height * r) / 2, mini.width * r, mini.height * r);
-      if (MINI_CACHE.size > 1500) MINI_CACHE.clear();
+      /* 第 80 轮：满了别全清（会集中冷启动）—— 逐条淘汰最旧（Map 迭代顺序 = 插入顺序） */
+      if (MINI_CACHE.size > 1500) { const first = MINI_CACHE.keys().next().value; MINI_CACHE.delete(first); }
       MINI_CACHE.set(it.id, src);
     }
     const out = newCanvas(26, 35);
@@ -3166,6 +3198,8 @@ function viewForge (root) {
     const buttons = [];
     const valueOf = (opts && typeof opts.value === 'function') ? opts.value : ((it) => it.id);
     const fill = (list) => {
+      /* 第 80 轮：清空前先把旧的观察目标取消观察 —— 否则 IO 会一直盯着已经脱离 DOM 的按钮 */
+      if (IO) { for (const { b } of buttons) { try { IO.unobserve(b) } catch (e) { /* ignore */ } } }
       chips.innerHTML = ''; buttons.length = 0;
       if (opts && opts.allowNone) {
         const b = document.createElement('button');
@@ -3181,8 +3215,11 @@ function viewForge (root) {
         const art = document.createElement('span');
         art.className = 'pickart';
         b.appendChild(art);
-        b.__paintThumb = () => { if (b.__painted) return; b.__painted = true;
-          const sm = miniThumb(it); if (sm) { art.innerHTML = ''; art.appendChild(sm) } };
+        b.__paintThumb = () => { if (b.__painted) return false;
+          /* 第 80 轮：先 miniThumb 成功再置 __painted —— 以前先置 true 再画，
+             图集没加载时 miniThumb 返回 null，之后这个格子就永远不画了。 */
+          const sm = miniThumb(it); if (!sm) return false;
+          art.replaceChildren(sm); b.__painted = true; return true; };
         if (IO) { b._paint = b.__paintThumb; IO.observe(b) } else b.__paintThumb();
         const s = document.createElement('span'); s.textContent = nm(it); b.appendChild(s);
         if (it.source) {
@@ -4397,12 +4434,14 @@ function scBlindArt (it, px) {
 }
 /** 列表/大块里的贴图占位：滚到才画（29 个盲注一次性 compose 没必要） */
 function scPaintBlindArt (holder, item, px) {
-  if (!holder || holder.__painted) return;
-  holder.__painted = true;
+  if (!holder || holder.__painted) return false;
+  /* 第 80 轮：成功画出来才置 __painted —— 以前先置 true，画失败就永远不重试了 */
   const cv = scBlindArt(item, px);
-  if (!cv) { holder.classList.add('noart'); return }
+  if (!cv) { holder.classList.add('noart'); return false }
   holder.innerHTML = '';
   holder.appendChild(cv);
+  holder.__painted = true;
+  return true;
 }
 /** 两句话是不是一个意思（够用的近似：汉字集合重合度 ≥ 0.7 就算） */
 function scSameMeaning (a, b) {
@@ -5051,11 +5090,12 @@ function scPickerCell (it) {
   cell.appendChild(art);
   let painted = false;
   const paint = () => {
-    if (painted) return; painted = true;
+    if (painted) return false; painted = true;
     const cv = it.cat === 'Joker' ? scoreJokerCanvas(jokerFromItem(it), 2) : scoreCardCanvas(scCardFromItem(it), 2);
-    if (!cv) return;
+    if (!cv) return false;
     cv.style.width = '71px'; cv.style.height = '95px';
     art.innerHTML = ''; art.appendChild(cv);
+    return true;
   };
   if (IO) { cell._paint = paint; IO.observe(cell) } else paint();
   const n = document.createElement('span');
@@ -6406,12 +6446,18 @@ function scRefreshNumbers (host) {
 
 /* ---------------------------------------------------------------- shell */
 let detailTimer = null;
+/* 第 80 轮（gpt-6.3-astra 复查）：同一帧里连续调用两次 render() 时，第二次读到的滚动位置
+   是第一次重建 DOM 后的 0，会把正确位置覆盖掉。现在用 PENDING_RESTORE 合并同帧的恢复任务，
+   并且只保留「第一次」拍下的滚动快照。 */
+let PENDING_RESTORE = null;
 function render () {
   SUIT_HC = !!(S.forge && S.forge.variants);   /* 高对比开关同时决定花色文字用 SO_1 还是 SO_2 */
   /* 重建 DOM 会让滚动条跳回顶部 —— 记下来再还原，点选项时就不会「跳变」了 */
   const keepScroll = (sel) => { const el = document.querySelector(sel); return el ? el.scrollTop : 0 };
-  const prevScroll = { content: keepScroll('#content'), sidebar: keepScroll('#sidebar'), page: window.scrollY || 0 };
+  const prevScroll = PENDING_RESTORE || { content: keepScroll('#content'), sidebar: keepScroll('#sidebar'), page: window.scrollY || 0 };
+  PENDING_RESTORE = prevScroll;   /* 同帧内若有第二次 render，复用第一次的快照（不会被 0 覆盖） */
   const restoreScroll = () => {
+    PENDING_RESTORE = null;
     const c = document.querySelector('#content'); if (c) c.scrollTop = prevScroll.content;
     const sb = document.querySelector('#sidebar'); if (sb) sb.scrollTop = prevScroll.sidebar;
     if (prevScroll.page && !document.querySelector('#content')) window.scrollTo(0, prevScroll.page);
@@ -6423,6 +6469,9 @@ function render () {
   if (S.tab !== 'score' && SCP.open) closeScPicker();   /* 离开计分页就把选择器收掉 */
   renderSidebar();
   const content = document.getElementById('content');
+  /* 第 80 轮（gpt-6.3-astra 复查）：全量重建前先把 IO 里所有旧目标清掉 ——
+     否则被替换掉的旧节点还挂在 IntersectionObserver 上，永远不会被 GC（越切页越涨）。 */
+  if (IO && typeof IO.disconnect === 'function') { try { IO.disconnect() } catch (e) { /* ignore */ } }
   content.innerHTML = '';
   if (S.tab === 'codex') viewCodex(content);
   else if (S.tab === 'forge') { forgeRedraw = null; viewForge(content); }
@@ -6563,6 +6612,8 @@ function init () {
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeDrawers(); });
   /* 选择器开着的时候 Esc 先关它（搜索框里也认） */
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && SCP.open) closeScPicker(); });
+  /* 第 80 轮：在输入框里被推迟的那次重绘（缩略图解码晚了），失焦后补上 */
+  document.addEventListener('focusout', () => { if (REPAINT_PENDING) { REPAINT_PENDING = false; scheduleRepaint(); } }, true);
   document.addEventListener('keydown', (e) => {    const tag = (e.target.tagName || '').toLowerCase();
     if (e.key === '/' && tag !== 'input' && tag !== 'select') { e.preventDefault(); document.getElementById('search').focus(); return; }
     if (tag === 'input' || tag === 'select') return;
@@ -8527,18 +8578,19 @@ function mkItemAtCell (atlas, x, y) {
 }
   /* 网格：滚到才画；点格子给 art 或 soul —— 有对应牌时直接「照这张牌做」 */
     const paintCell = (cell, x, y) => {
-      if (cell.__painted) return;
-      cell.__painted = true;
+      if (cell.__painted) return false;
       const a = D.atlases[MK.art.atlas];
-      if (!a) return;
+      if (!a) return false;
       const sc = a.scale || 1;
       const cv = newCanvas(34, 46);
       const c2 = cv.getContext('2d');
       c2.imageSmoothingEnabled = false;
       const sw = a.px * sc, sh = a.py * sc;
       const r = Math.min(cv.width / sw, cv.height / sh);
-      try { c2.drawImage(IMG[a.file], x * sw, y * sh, sw, sh, (cv.width - sw * r) / 2, (cv.height - sh * r) / 2, sw * r, sh * r) } catch (e) { /* 图没解码完 */ }
+      try { c2.drawImage(IMG[a.file], x * sw, y * sh, sw, sh, (cv.width - sw * r) / 2, (cv.height - sh * r) / 2, sw * r, sh * r) } catch (e) { return false /* 图没解码完，留着等下次 */ }
       cell.appendChild(cv);
+      cell.__painted = true;
+      return true;
     };
     const a = D.atlases[MK.art.atlas];
     if (a) {

@@ -449,6 +449,18 @@ node bundle.js
 
 ## 九、更新记录
 
+**第八十轮（继续让 `gpt-6.3-astra` 看真实代码：又修 6 个 bug + 一个测试防空跑）**
+- 这次把**真实源码片段**（render / exportAnim / encodeAPNG / miniThumb / group / IO 回调）喂给它复审，它按「确定存在的 bug」和「需要补看上下文的风险」分开列。逐条核实后落地：
+- **`exportAnim` 异步异常逃逸**（真 bug）：三个 `saveAnim*` 都是 async，原来的 `try { saveAnimAPNG(...) } catch` 抓不到 Promise rejection —— 编码失败时只有控制台报错，用户看不到失败提示。修：`setTimeout(async …)` + `await` + `catch`。顺手加了**导出互斥锁**（连点两次时第二次 toast「上一次导出还没完成」），并给 `base` / `forgeSpec()` / `S.gifBg` 都拍了快照（以前这 30ms 里换主体会「文件名是 A、内容是 B」）。
+- **`scheduleRepaint` 丢重绘**（真 bug）：`document.activeElement` 是 INPUT/SELECT/TEXTAREA 时直接 `return`，这次重绘就丢了 —— 用户输完失焦，缩略图还是空着。修：加 `REPAINT_PENDING`，`focusout` 时补绘；150ms 回调里也再检查一次焦点。
+- **`render` 滚动恢复竞态**（真 bug）：同一帧连续调两次 `render()`，第二次读到的滚动位置是第一次重建后的 0，把正确位置覆盖掉。修：`PENDING_RESTORE` 合并同帧恢复任务，只保留第一次的快照。
+- **IO 无条件 `unobserve`**（真 bug）：IntersectionObserver 回调里画完（或没画出来）就 `IO.unobserve` —— 图集没加载时 `f()` 画不出来，这个元素就永远不会再被观察，缩略图永远空。修：`f()` 返回 `false` 就不 unobserve，等下次；`paint` / `__paintThumb` / `scPaintBlindArt` / `paintCell` 都改成**成功才置 `__painted`** 并返回 true/false。
+- **`render` 全量重建时 IO 残留**：重建前 `IO.disconnect()`（旧节点不再被观察器引用，能正常 GC）。
+- **`MINI_CACHE` 满了 `clear()`**：改成逐条淘汰最旧（Map 插入顺序），避免集中冷启动。
+- **测试防空跑**（`cdp.js`）：场景 `rep` 是空对象/undefined 时标记 `emptyRep: true`，状态行打 ❌「空断言(rep 为空, 可能选择器失效)」—— 不再让选择器失效的测试混在 ✅ 里。实测：代码里面跑过的场景均无空断言。
+- 回归：`codex / jokers / forge / modMaker / mkGif / animExport / atlas` + 语义检查 10/10 + 站点检查 28/28 ✅。
+- **推送失败（如实记录）**：`github.com:443` 连不上（`curl 28 Failed to connect`），第 79 轮的 `6193e38` 和本轮提交都留在本地，等网络恢复后 `git push origin main`。
+
 **第七十九轮（用 `gpt-6.3-astra` 的中转站 API 做优化：打包器防呆 + 配置读取统一 + Lua 导出语义回归）**
 - 来源：用户给了中转站 `https://uuapi.io/v1` 的 key，指定用 `gpt-6.3-astra`（不是 6-astra）做"优化一下"。调它做了一轮代码审查，它按投入产出比给了 5 条建议，本轮落地前 3 条。
 - **① 打包器防呆检查（`bundle.js` 的 `lintApp`）**：这个项目两次吃过"能解析但语义坏了"的亏（`mkTag` 同名覆盖、`mkPlaceholderText` 自递归），语法门禁拦不住。现在 `node .work/bundle.js` 会先扫 `app.js`：

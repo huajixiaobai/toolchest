@@ -4848,7 +4848,11 @@ async function main () {
       .filter(Boolean)
     if (thrown.length) console.log('             ❗页面异常:\n' + thrown.map((m) => '               · ' + String(m).slice(0, 300)).join('\n'))
     c.events.length = 0
-    results[name] = { rep, errors: errs, consoleMsgs, clipShots }
+    /* 第 80 轮（gpt-6.3-astra 建议）：测试防空跑 —— 场景没返回任何可断言字段（rep 空对象/undefined），
+       说明选择器失效或早早 return 了，不能算 ✅。记一个 emptyRep，状态行打 ❌。 */
+    const repKeys = rep && typeof rep === 'object' ? Object.keys(rep).length : 0
+    const emptyRep = repKeys === 0
+    results[name] = { rep, errors: errs, consoleMsgs, clipShots, emptyRep, repKeys }
     if (['codex', 'jokers', 'forge', 'atlas', 'hands', 'tarot', 'shaders', 'blind', 'cards', 'data', 'showcase', 'mobile', 'soulCompare', 'boxCompare', 'modImport', 'modView', 'modCryptid', 'forgeUx', 'modForge', 'srcBack', 'forgePhone', 'siteHome', 'siteViewer', 'bootPhone', 'scoreCalc', 'siteFontLive', 'scorePickOpen', 'scorePickNew', 'scoreState'].includes(name)) {
       try { await c.shot(name) } catch (e) { /* ignore */ }
     }
@@ -4891,7 +4895,7 @@ async function main () {
         }
       } catch (e) { console.log('             clip 失败:', String(e.message).slice(0, 120)) }
     }
-    console.log(name.padEnd(12), errs.length ? '❌ errors ' + JSON.stringify(errs) : '✅', JSON.stringify(rep).slice(0, 380))
+    console.log(name.padEnd(12), errs.length ? '❌ errors ' + JSON.stringify(errs) : (emptyRep ? '❌ 空断言(rep 为空, 可能选择器失效)' : '✅'), JSON.stringify(rep).slice(0, 380))
     if (consoleMsgs.length) console.log('             console:\n' + consoleMsgs.map((m) => '               · ' + m.replace(/\n/g, ' | ')).join('\n'))
     if (clipShots.length) console.log('             clips:', clipShots.join(', '))
   }
