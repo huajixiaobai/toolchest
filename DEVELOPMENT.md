@@ -449,6 +449,15 @@ node bundle.js
 
 ## 九、更新记录
 
+**第一百零八轮（`gpt-6.3-astra` 复审 `scOpenJokerEditor` / `scRefreshNumbers`：账目行数变化残留、label 不更新、change 重复结算、step 越界不回写）**
+- 第三十批源码：小丑编辑器（`scOpenJokerEditor` / `scRefreshNumbers`）。逐条核实后修：
+- **账目行数变化时旧账目残留**（真 bug）：`scRefreshNumbers` 只在 `body.length === r.rows.length` 时才更新——行数不同就完全不刷新（标题步数与明细不一致）。
+  修：新增 `scLedgerRowHtml(x, k, step)`（渲染器与刷新共用），行数不同时局部重建 `scline`；行数相同也同步 `<span>` label。
+- **`onchange` 重复结算**（真 bug）：`oninput` 已设值+`render()`，`onchange` 又设一次并再 `render()`。修：值未变时直接 return。
+- **`SC_UI.step` 越界不回写**：局部 `step` 置 -1 但 `SC_UI.step` 保留旧值。修：`if (SC_UI.step !== step) SC_UI.step = step`。
+- **未采纳（已核实）**：6.3-astra 说「debuff 类型不统一」—— 全部使用处都是 truthy 判断（`if (j.debuff)`），`'1'`/`''` 与 boolean 等价处理，不是 bug。
+- 回归：`scoreState` / `scoreCalc` / `scoreDebug` / `scorePickNew` 全 ✅。
+
 **第一百零七轮（`gpt-6.3-astra` 复审牌型检测 `scDetectHandDetail`：四指顺子误判、石头牌阻断、万能牌没处理、High Card 漏进包含集）**
 - 第二十九批源码：牌型检测（`scDetectHandDetail` / `scDetectHand` / `scHandContains` / `scSyncHand`）。逐条核实后修：
 - **Four Fingers 顺子误判**（真 bug）：`runs(arr)` 遇到 gap 就 `return false`（要求整个点数集连续）——

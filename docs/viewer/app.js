@@ -1,4 +1,4 @@
-window.__APP_BUILD__ = "4f8681e5";
+window.__APP_BUILD__ = "8ef629d9";
 /* ============================================================================
  * Compile the game's own shaders — vanilla and mod — for WebGL.
  *
@@ -6283,7 +6283,7 @@ function viewScore (host) {
   log.className = 'sclog';
   log.open = step >= 0;
   log.innerHTML = '<summary>结算账目（' + r.rows.length + ' 步）</summary>' +
-    r.rows.map((x, k) => `<div class="scline ${x.op}${k === step ? ' on' : ''}" data-step="${k}"><span>${x.label}</span><i>${Math.round(x.chips)} × ${+x.mult.toFixed(2)}</i></div>`).join('');
+    r.rows.map((x, k) => scLedgerRowHtml(x, k, step)).join('');
   host.appendChild(log);
 
   if (r.warns.length) {
@@ -6699,9 +6699,17 @@ function scOpenJokerEditor (j, keep) {
   };
   scroll.onchange = (e) => {
     const pr2 = e.target.closest('[data-jparam]');
-    if (pr2 && SC_UI.joker) { SC_UI.joker.params = SC_UI.joker.params || {}; SC_UI.joker.params[pr2.dataset.jparam] = pr2.value; scStopPlay(); SC_UI.step = -1; render(); return }
+    /* 第 108 轮（gpt-6.3-astra 复审）：oninput 已经设了值 + render()，onchange 再来一次就重复结算。
+       值没变就跳过（下拉框通常会先 input 后 change）。 */
+    if (pr2 && SC_UI.joker) {
+      if (SC_UI.joker.params && SC_UI.joker.params[pr2.dataset.jparam] === pr2.value) return;
+      SC_UI.joker.params = SC_UI.joker.params || {}; SC_UI.joker.params[pr2.dataset.jparam] = pr2.value; scStopPlay(); SC_UI.step = -1; render(); return
+    }
     const st = e.target.closest('[data-jstate]');
-    if (st && SC_FIELD_HAND.has(st.dataset.jstate) && SC_UI.joker) { SC_UI.joker.state[st.dataset.jstate] = st.value; scAfterEdit() }
+    if (st && SC_FIELD_HAND.has(st.dataset.jstate) && SC_UI.joker) {
+      if (SC_UI.joker.state && SC_UI.joker.state[st.dataset.jstate] === st.value) return;
+      SC_UI.joker.state[st.dataset.jstate] = st.value; scAfterEdit()
+    }
   };
   foot.onclick = (e) => {
     if (e.target.id === 'scJokerDel') {
@@ -6716,9 +6724,18 @@ function scOpenJokerEditor (j, keep) {
 }
 
 /** 只把数字重算一遍（局面输入框在打字时不要整页重建，否则光标会跳） */
+/** 第 108 轮（gpt-6.3-astra 复审）：账目行的 HTML —— 渲染器和局部刷新共用。
+ *  以前 scRefreshNumbers 只在行数恰好相同的时候才更新数字（还只更新 <i>，不更新 label），
+ *  行数变了就整个旧账目留着。抽成一个函数，行数不同时重建。 */
+function scLedgerRowHtml (x, k, step) {
+  return '<div class="scline ' + x.op + (k === step ? ' on' : '') + '" data-step="' + k + '"><span>' + x.label + '</span><i>' + Math.round(x.chips) + ' × ' + (+x.mult.toFixed(2)) + '</i></div>';
+}
 function scRefreshNumbers (host) {
   const r = scoreCompute();
+  /* 第 108 轮（gpt-6.3-astra 复审）：step 越界时只把局部变量置 -1，SC_UI.step 还留着旧值 ——
+     同步回写，免得后续一直用越界值。 */
   const step = (SC_UI.step >= 0 && SC_UI.step < r.rows.length) ? SC_UI.step : -1;
+  if (SC_UI.step !== step) SC_UI.step = step;
   const shown = step >= 0 ? r.rows[step] : { chips: r.chips, mult: r.mult };
   const q = (s) => host.querySelector(s);
   const set = (sel, v) => { const el = q(sel); if (el) el.textContent = v };
@@ -6745,10 +6762,18 @@ function scRefreshNumbers (host) {
     log.querySelector('summary').textContent = '结算账目（' + r.rows.length + ' 步）';
     const body = log.querySelectorAll('.scline');
     if (body.length === r.rows.length) {
+      /* 第 108 轮（gpt-6.3-astra 复审）：行数相同也更新 label（条件变化时描述也可能变）。 */
       r.rows.forEach((x, k) => {
         const row = body[k];
+        row.querySelector('span').textContent = x.label;
         row.querySelector('i').textContent = Math.round(x.chips) + ' × ' + (+x.mult.toFixed(2));
       });
+    } else {
+      /* 第 108 轮：行数变了（比如多了/少了几个效果）以前整个旧账目留着 —— 局部重建（不重建整页）。 */
+      const sum = log.querySelector('summary');
+      log.innerHTML = '';
+      if (sum) log.appendChild(sum);
+      log.insertAdjacentHTML('beforeend', r.rows.map((x, k) => scLedgerRowHtml(x, k, -1)).join(''));
     }
   }
 }
