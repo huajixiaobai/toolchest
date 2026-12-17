@@ -8185,7 +8185,9 @@ function viewMaker (root) {
       head.textContent = g.name + '（' + g.rows.length + '）';
       list.appendChild(head);
       g.rows.forEach((row) => {
-        const el = document.createElement('div');
+        /* 第 116 轮（gpt-6.3-astra 复审）：原来是 div 只绑 onclick —— Tab 聚焦不了、Enter 也选不了。 */
+        const el = document.createElement('button');
+        el.type = 'button';
         el.className = 'mki' + (row.i === MKR.cur ? ' on' : '');
         el.title = '点它就开始编辑这一条';
         el.innerHTML = '<span class="mkin">' + (row.i + 1) + '</span><span class="mkiname">' + esc(row.it.nameZh || row.it.key) + '</span><code>' + esc(row.it.key) + '</code>';
@@ -8561,14 +8563,20 @@ function mkItemAtCell (atlas, x, y) {
     refresh();
   }));
   /* 基本输入 */
+  /* 第 116 轮（gpt-6.3-astra 复审）：导出区里 data-mk 的 modId/prefix/author/version 与右侧 data-mkp
+     编辑的是同一组工程字段，但前者读 MK[k]、后者读 MKR[k] —— 两个数据源不同步，改左边不生效。
+     统一走 MKR（导出/mkManifest 读的就是它）。 */
+  const MK_PROJECT_KEYS = new Set(['modId', 'prefix', 'author', 'version']);
+  const mkFieldVal = (k) => (MK_PROJECT_KEYS.has(k) ? MKR[k] : MK[k]);
   qa('[data-mk]').forEach((el) => {
     const k = el.dataset.mk;
-    const val = MK[k];
+    const val = mkFieldVal(k);
     if (el.tagName === 'SELECT') el.value = val == null ? '' : val;
     else el.value = val == null ? '' : val;
     const ev = el.tagName === 'SELECT' ? 'change' : 'input';
     el.addEventListener(ev, () => {
-      MK[k] = el.type === 'number' ? Number(el.value) : el.value;
+      const v = el.type === 'number' ? Number(el.value) : el.value;
+      if (MK_PROJECT_KEYS.has(k)) MKR[k] = v; else MK[k] = v;
       if (el.tagName === 'SELECT' || el.type === 'number') { redraw(); return }
       refresh();
     });

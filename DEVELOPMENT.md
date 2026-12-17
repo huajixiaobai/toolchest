@@ -449,6 +449,14 @@ node bundle.js
 
 ## 九、更新记录
 
+**第一百一十六轮（`gpt-6.3-astra` 复审 `viewMaker` 头部：条目列表键盘不可用、工程字段双重数据源）**
+- 第三十七批源码：Mod 制作器主界面 `viewMaker` 头部（表单渲染、预览、列表、字段绑定）。逐条核实后修：
+- **条目列表键盘不可用**（真 bug）：`el = document.createElement('div')` 只绑 `onclick` —— Tab 聚焦不了、Enter 选不了。
+  修：改成 `<button type="button">`（保留 class/内容/onclick）。
+- **工程字段双重数据源**（真 bug）：导出区的 `data-mk` 的 `modId/prefix/author/version` 读写 `MK[k]`，右侧 `data-mkp` 读写 `MKR[k]`
+  —— 同一组字段两处不同步，改左边不生效（导出/mkManifest 读的是 MKR）。修：这 4 个键的 data-mk 统一走 `MKR`（`MK_PROJECT_KEYS` 判断）。
+- 回归：`mkTypes`（各类型 Lua 语法通过）/ `mkProject` / `mkMotion` 全 ✅。
+
 **第一百一十五轮（自查发现：`\$` 写成了字面美元而不是行尾锚点 + 悬停提示 `\$` 显示反斜杠）**
 - 本轮不是 6.3-astra 给的（它上一批已给完），是我在复用 Codex 记忆里的「`\$` 误用」经验时自己扫 `app.js` 发现的：
 - **`scJokerStateText` 里两个正则用了 `\$`**（真 bug）：在 JS 正则字面量里 `\$` 是**字面 `$`**，不是行尾锚点 ——
