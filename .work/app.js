@@ -5604,6 +5604,7 @@ function viewScore (host) {
   { const cx = q('.scblindclear'); if (cx) cx.onclick = () => { scStopPlay(); SC.blind = ''; SC_UI.step = -1; render() } }
   q('#scHandType').onchange = (e) => {
     scStopPlay();
+    SC_UI.step = -1;   /* 第 110 轮：改牌型后旧 step 可能超出新账目 */
     const v = e.target.value;
     if (v) { SC.handMode = 'manual'; SC.hand = v } else { SC.handMode = 'auto'; scSyncHand() }
     render();
@@ -5670,23 +5671,24 @@ function viewScore (host) {
         const k = i + (+dir);
         if (k >= 0 && k < arr.length) { const t2 = arr[i]; arr[i] = arr[k]; arr[k] = t2 }
       }
-      scStopPlay(); render(); return;
+      scStopPlay(); SC_UI.step = -1; render(); return;
     }
     const pk = e.target.closest('[data-pick]');
-    if (pk && SC_UI.focus) { SC_UI.focus[pk.dataset.pick] = pk.dataset.v; render(); return }
+    if (pk && SC_UI.focus) { SC_UI.focus[pk.dataset.pick] = pk.dataset.v; scStopPlay(); SC_UI.step = -1; render(); return }
     if (e.target.id === 'scClose') { SC_UI.focus = null; render(); return }
-    if (e.target.id === 'scDel' && SC_UI.focus) { scRemoveCard(SC_UI.focus); render(); return }
+    if (e.target.id === 'scDel' && SC_UI.focus) { scRemoveCard(SC_UI.focus); scStopPlay(); SC_UI.step = -1; render(); return }
   });
   const dlg = host.querySelector('.scfocus');
   if (dlg) {
     dlg.addEventListener('contextmenu', (e) => e.preventDefault());
     dlg.addEventListener('click', (e) => {
+      /* 第 110 轮（gpt-6.3-astra 复审）：改牌/改小丑的点击以前没停播放、没重置 step。 */
       const pk = e.target.closest('[data-pick]');
-      if (pk && SC_UI.focus) { SC_UI.focus[pk.dataset.pick] = pk.dataset.v; render(); return }
+      if (pk && SC_UI.focus) { SC_UI.focus[pk.dataset.pick] = pk.dataset.v; scStopPlay(); SC_UI.step = -1; render(); return }
       if (e.target.id === 'scClose') { SC_UI.focus = null; render(); return }
-      if (e.target.id === 'scDel' && SC_UI.focus) { scRemoveCard(SC_UI.focus); render(); return }
+      if (e.target.id === 'scDel' && SC_UI.focus) { scRemoveCard(SC_UI.focus); scStopPlay(); SC_UI.step = -1; render(); return }
       if (e.target.id === 'scJokerClose') { SC_UI.joker = null; render(); return }
-      if (e.target.id === 'scJokerDel') { const j = SC_UI.joker; SC_UI.joker = null; const i = SC.jokers.indexOf(j); if (i >= 0) SC.jokers.splice(i, 1); render(); return }
+      if (e.target.id === 'scJokerDel') { const j = SC_UI.joker; SC_UI.joker = null; const i = SC.jokers.indexOf(j); if (i >= 0) SC.jokers.splice(i, 1); scStopPlay(); SC_UI.step = -1; render(); return }
       if (e.target.id === 'scJokerCodex' && SC_UI.joker) { selectItem(SC_UI.joker.id, true); return }
     });
     /* 小丑牌的记录值：改一个字就重算（数值型） */
@@ -5697,12 +5699,14 @@ function viewScore (host) {
       if (st) {
         const f = st.dataset.jstate;
         j.state[f] = SC_FIELD_HAND.has(f) ? st.value : (Number(st.value) || 0);
-        scStopPlay(); SC_UI.step = -1; render(); return;
+        /* 第 110 轮（gpt-6.3-astra 复审）：以前 input 里调 render()（全量重建）—— 输入框失焦，
+           连续打「123」只能输入「1」。改成局部刷新（数字 + 卡位，不重建输入框）。 */
+        scStopPlay(); SC_UI.step = -1; scRefreshNumbers(host); scRefreshTiles(host); return;
       }
       const man = e.target.closest('[data-jman]');
       if (man) {
         j.manual[man.dataset.jman] = Number(man.value) || 0;
-        scStopPlay(); SC_UI.step = -1; render();
+        scStopPlay(); SC_UI.step = -1; scRefreshNumbers(host); scRefreshTiles(host);
       }
     });
     dlg.addEventListener('change', (e) => {
@@ -5721,7 +5725,7 @@ function viewScore (host) {
       scStopPlay(); SC_UI.step = -1; scRefreshNumbers(host); return;
     }
     const flag = e.target.closest('[data-envflag]');
-    if (flag) { SC.env[flag.dataset.envflag] = !!flag.checked; scStopPlay(); scRefreshNumbers(host) }
+    if (flag) { SC.env[flag.dataset.envflag] = !!flag.checked; scStopPlay(); SC_UI.step = -1; scRefreshNumbers(host) }
   });
   const playsBtn = q('#scPlaysToggle');
   if (playsBtn) playsBtn.onclick = () => { const el = stage.querySelector('#scPlays'); el.hidden = !el.hidden; playsBtn.textContent = el.hidden ? '牌型次数…' : '收起牌型次数' };

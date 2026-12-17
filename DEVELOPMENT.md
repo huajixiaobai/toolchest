@@ -449,6 +449,17 @@ node bundle.js
 
 ## 九、更新记录
 
+**第一百一十轮（`gpt-6.3-astra` 复审 `viewScore` 后半段：小丑输入失焦、牌型切换不重置 step、复选框漏 step、编辑不停止播放）**
+- 第三十二批源码：`viewScore` 后半段（手牌事件、播放条、账目点击、stage 代理、小丑编辑器 input/change）。逐条核实后修：
+- **小丑数值输入每打一个字就 `render()`**（真 bug）：全量重建 DOM → 输入框失焦，连续输入「123」只能输入「1」。
+  修：`dlg` 的 input 里 `data-jstate` / `data-jman` 两处改局部刷新（`scRefreshNumbers(host)` + `scRefreshTiles(host)`）。
+- **改牌型未重置播放进度**：`#scHandType` 的 onchange 只 `scStopPlay()`，旧 `SC_UI.step` 可能超出新账目。修：加 `SC_UI.step = -1`。
+- **局面复选框漏 step 重置**：`[data-envflag]` 只 `scStopPlay()` + 刷新。修：加 `SC_UI.step = -1`。
+- **编辑牌/小丑不停止播放**：stage 代理的 `data-pick` / `scDel`、`dlg` 的 `data-pick` / `scJokerDel` 都没 `scStopPlay()`（`data-mv` 停了但没重置 step）。
+  修：这些改计分数据的路径统一 `scStopPlay(); SC_UI.step = -1;`。
+- 回归：`scoreState` / `scorePickNew` / `scoreCalc` 全 ✅。
+- **推送**：上一轮 `8087d7d` 因 `schannel: server closed abruptly` 未能推送，本轮重试。
+
 **第一百零九轮（`gpt-6.3-astra` 复审 `viewScore` 前半段：`step` 非整数崩溃、HUD 文案矛盾、tooltip 不符、首次发牌早于 orderSync）**
 - 第三十一批源码：`viewScore` 前段（首次发牌、行距、HUD、整体修改区）。逐条核实后修：
 - **`step` 没有整数校验**（真 bug）：`SC_UI.step = 0.5` 能过范围检查，但 `r.rows[0.5]` 是 `undefined`，后面 `r.rows[step].ref` 直接崩。
