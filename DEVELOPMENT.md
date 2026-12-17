@@ -449,6 +449,20 @@ node bundle.js
 
 ## 九、更新记录
 
+**第九十九轮（`gpt-6.3-astra` 复审 `sc*` 参数/表达式/状态：花色下拉嵌套、Blackboard 范围错、自动参数变快照）**
+- 第二十一批源码：得分计算器里小丑的参数 / 表达式 / 状态函数（`scParamForExpr` / `scParamCtl` / `scExprValue` / `scJokerDescHtml` / `scInitJokerState` / `scApplyAutoParams` / `scUpdateJokers` / `jokerFromItem`）。逐条核实后修：
+- **`scJokerDescHtml` 花色下拉嵌套**（真 bug）：`#2#` 已替换成 `<select>`（含 `<option>黑桃`）后，兜底的 `html.replace(花色词)` 又命中 `<option>` 里那个词 → select 里塞 select，HTML 坏掉。
+  修：这一行已经有 `<select>` 就跳过花色兜底。
+- **`scUpdateJokers` 的 Blackboard 判定范围错**（真 bug）：代码用 `SC.played.concat(SC.held)`，但原版 `card.lua:3954` 只遍历 `G.hand.cards`（**留手的牌**）。
+  打出的红桃会让它误判失效。修：`SC.held.every(...)`、`nCards = SC.held.length`。
+- **`scApplyAutoParams` 把自动参数变成永久快照**（真 bug）：写入 `j.params` 后，`scStateNum` 优先读它 → 改整体局面（`SC.env`）后旧值挡住新值。
+  修：自动值改写入 `j.autoParams`（每次重算刷新），`scStateNum` 在 `j.params`（手填）之后读 `autoParams`，`scParamCtl` 也显示 autoParams 的值。
+- **`scInitJokerState` 漏读 `cfg.x_mult`**：`jokerFromItem` 归一化后的 `x_mult` 没被读（只读大写 Xmult / extra.xmult / 默认 1）→ 只写小写 x_mult 的 mod 被初始化成 1。修：优先 `cfg.x_mult`。
+- **`scParamForExpr` 复合表达式误映射**：`self.ability.mult * 2` 被当纯字段生成输入框（丢了 ×2）。修：只有整个表达式就是 `self.ability.X` 才生成控件。
+- **`scExprValue` 逗号截断表达式**：`math.max(a,b)` → `math.max(a`。修：新增 `scTopComma`（括号外逗号切分），两处都用它。
+- **`jokerFromItem` 漏 alias**：只匹配 `r.n`，`jokerRule` 会用 `r.alias`。修：对齐 alias。
+- 回归：`scoreCalc` / `scoreState` / `scorePickNew` / `scoreCoverage` / `scorePickOpen` / `scoreNewPreset` / `scoreDebug` / `scoreProbe` 全 ✅（`scoreNewPreset` hud 680 不变）。
+
 **第九十八轮（`gpt-6.3-astra` 复审 `sc*` 盲注辅助函数：HTML 注入、bl_hook 改错环境变量、needCards 漏判）**
 - 第二十批源码：得分计算器里的一群 `sc*` 辅助函数（`scBlindItem` / `scBlindRule` / `scSpecDebuffs` / `scCardDebuffed` / `scBlindImpact` / `scBlindArt` / `scSameMeaning` / `scBlindEffectText` / `scBlindBoxHtml` / `scBlindPicker`）。逐条核实后修：
 - **`scBlindEffectText(it)` 未转义直接拼进 innerHTML**（真 bug）：mod 的盲注描述可以注入 HTML。修：`scBlindBoxHtml` 与 picker 两处都加 `esc()`，`data-blind` / `data-art` 的 `it.id` 也加 `esc`。

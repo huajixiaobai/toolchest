@@ -3595,6 +3595,10 @@ function scStateNum (path, j) {
   const e = SC.env;
   /* 玩家在这张牌的弹窗里选的值优先（花色是字符串，用来判 is_suit） */
   if (j && j.params && j.params[path] !== undefined && j.params[path] !== '') return j.params[path];
+  /* 第 99 轮（gpt-6.3-astra 复审）：自动填的值以前写进了 j.params（手填那张表）——
+     一旦写入，之后整体局面（SC.env）改了也不会更新。现在自动值放 j.autoParams（每次重算都刷新），
+     手填值仍优先。 */
+  if (j && j.autoParams && j.autoParams[path] !== undefined && j.autoParams[path] !== '') return j.autoParams[path];
   const p = path.replace(/^#\s*/, '').trim();
   if (SC_TABLE_PATHS.test(p)) return true;
   if (/^G\.deck\.cards$/.test(p)) return e.deckCards;
@@ -4278,14 +4282,35 @@ function scFieldsFromRule (rule) {
   return out;
 }
 /** 描述里某个 #N# 对应的表达式 → 这张牌可改的参数（认不出就返回 null） */
+/** 第 99 轮（gpt-6.3-astra 复审）：取表达式里「括号外」的第一段（逗号分隔）——
+ *  `math.max(a,b)` 不能被切成 `math.max(a`。没有顶层逗号就原样返回。 */
+function scTopComma (expr) {
+  const s = String(expr == null ? '' : expr);
+  let depth = 0, quote = '';
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i];
+    if (quote) { if (c === '\\') { i++; continue } if (c === quote) quote = ''; continue }
+    if (c === '"' || c === "'") { quote = c; continue }
+    if (c === '(' || c === '[' || c === '{') depth++;
+    else if (c === ')' || c === ']' || c === '}') depth = Math.max(0, depth - 1);
+    else if (c === ',' && depth === 0) return s.slice(0, i);
+  }
+  return s;
+}
 function scParamForExpr (j, expr) {
-  const path = String(expr == null ? '' : expr).split(',')[0].trim();
+  /* 第 99 轮（gpt-6.3-astra 复审）：`self.ability.mult * 2` 这种复合表达式 —— 以前整个 expr 里
+     只要出现 self.ability.X 就生成那个 X 的输入框，把 ×2 的语义丢了。只有「表达式整个就是
+     self.ability.X」时才生成控件，复合表达式走求值。
+     另外 `split(',')[0]` 会把 math.max(a,b) 截断 —— 用「括号外逗号」切分。
+     注释：先保留第一段做路径判断（表达式里多段通常是 loc_vars 的多个返回值）。 */
+  const first = scTopComma(expr);
+  const path = String(first == null ? '' : first).trim();
   if (!path) return null;
   for (const p of scJokerParams(j)) if (p.path === path) return p;
-  const re = /self\.ability\.([A-Za-z_][\w.]*)/g;
-  let m;
-  while ((m = re.exec(path))) {
-    const f = m[1];
+  /* 只认「整个表达式就是 self.ability.X」的情况 */
+  const whole = /^self\.ability\.([A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*)$/.exec(path);
+  if (whole) {
+    const f = whole[1];
     if ((j.fields || []).indexOf(f) >= 0) return { path: 'self.ability.' + f, type: 'num', label: scFieldLabel(f) };
   }
   return null;
@@ -4293,7 +4318,8 @@ function scParamForExpr (j, expr) {
 
 /** 参数 → 内联控件（花色/点数下拉、数字输入） */
 function scParamCtl (j, prm, cls) {
-  const cur = (j.params && j.params[prm.path]) || '';
+  /* 第 99 轮：手填值优先，没填就显示自动值（autoParams，每次重算刷新） */
+  const cur = (j.params && j.params[prm.path]) || (j.autoParams && j.autoParams[prm.path]) || '';
   const k = 'phin ' + (cls || '');
   if (prm.type === 'suit') {
     return '<select class="' + k + '" data-jparam="' + esc(prm.path) + '"><option value="">未指定</option>' +
@@ -4308,7 +4334,8 @@ function scParamCtl (j, prm, cls) {
 
 /** #N# 用不到控件时，直接把原版算出来的数值显示出来（例如 X1.5 倍率） */
 function scExprValue (j, expr) {
-  const v = evalExpr(String(expr).split(',')[0].trim(), j);
+  /* 第 99 轮：用 scTopComma 取括号外第一段 —— `math.max(a,b)` 不能截成 `math.max(a` */
+  const v = evalExpr(String(scTopComma(expr)).trim(), j);
   if (typeof v !== 'number' || !isFinite(v)) return null;
   return Number.isInteger(v) ? String(v) : String(+v.toFixed(2));
 }
@@ -4329,13 +4356,17 @@ function scJokerDescHtml (j) {
       const v = scExprValue(j, expr);
       return '<b class="ph">' + (v == null ? all : v) + '</b>';
     });
-    /* 有些描述在生成数据时就把 #2# 换成了具体花色（打出的黑桃牌），这里把那几个花色词
-     * 本身换成下拉，效果和占位符一样：文本里的动态值就地可改。 */
-    for (const prm of scJokerParams(j)) {
-      if (prm.type !== 'suit') continue;
-      for (const s of ['S', 'H', 'D', 'C']) {
-        const nmS = SUIT_LABEL[s];
-        if (html.indexOf(nmS) >= 0) { html = html.replace(nmS, scParamCtl(j, prm, 'inline')); break }
+    /* 第 99 轮（gpt-6.3-astra 复审）：生成数据时已经把 #2# 换成具体花色（打出的黑桃牌）的行，
+       这里把花色词本身换成下拉。⚠️ 但如果这一行已经生成了 <select>（#n# 命中 scParamCtl），
+       再 replace(花色词) 会命中 <option> 里的「黑桃」→ 在 select 里塞 select，把 HTML 弄坏。
+       所以：只要这一行已经是控件（含 <select），就不再走花色兜底。 */
+    if (html.indexOf('<select') < 0) {
+      for (const prm of scJokerParams(j)) {
+        if (prm.type !== 'suit') continue;
+        for (const s of ['S', 'H', 'D', 'C']) {
+          const nmS = SUIT_LABEL[s];
+          if (html.indexOf(nmS) >= 0) { html = html.replace(nmS, scParamCtl(j, prm, 'inline')); break }
+        }
       }
     }
     return '<div class="ln">' + html + '</div>';
@@ -4348,7 +4379,10 @@ function scInitJokerState (cfg, fields) {
   const st = {};
   for (const f of fields) {
     if (f === 'x_mult') {
-      st[f] = typeof cfg.Xmult === 'number' ? cfg.Xmult
+      /* 第 99 轮（gpt-6.3-astra 复审）：没读已归一化的 cfg.x_mult —— jokerFromItem 会把
+         Xmult 归一到 x_mult，只写小写 x_mult 的（mod）会被错误初始化成 1。优先读 x_mult。 */
+      st[f] = typeof cfg.x_mult === 'number' ? cfg.x_mult
+        : typeof cfg.Xmult === 'number' ? cfg.Xmult
         : (cfg.extra && typeof cfg.extra === 'object' && typeof cfg.extra.xmult === 'number') ? cfg.extra.xmult
           : 1;
     } else if (f === 'mult') st[f] = typeof cfg.mult === 'number' ? cfg.mult : 0;
@@ -4389,10 +4423,13 @@ const SC_EXTRA_RULES = {
 function scApplyAutoParams () {
   for (const j of SC.jokers) {
     j.params = j.params || {};
+    j.autoParams = j.autoParams || {};
     for (const prm of scJokerParams(j)) {
       if (j.params[prm.path] !== undefined && j.params[prm.path] !== '') continue;
       const v = SC_ENV_ALIAS[prm.path];
-      if (v && SC.env[v] !== undefined) j.params[prm.path] = SC.env[v];
+      /* 第 99 轮（gpt-6.3-astra 复审）：自动值写进 j.autoParams（不写手填表 j.params）——
+         这样每次重算都刷新，改了整体局面后旧值不会留下来把新值挡住。 */
+      if (v && SC.env[v] !== undefined) j.autoParams[prm.path] = SC.env[v];
     }
   }
 }
@@ -4408,8 +4445,10 @@ const SC_ENV_ALIAS = {
  *  结算前按同样的规则更新一遍 —— 这样文件里"算好再读"的牌也算得对。 */
 function scUpdateJokers () {
   const stencils = SC.jokers.filter((j) => j.name === 'Joker Stencil').length;
-  const allBlack = SC.played.concat(SC.held).every((c) => c.suit === 'S' || c.suit === 'C');
-  const nCards = SC.played.length + SC.held.length;
+  /* 第 99 轮（gpt-6.3-astra 复审）：原版 Blackboard 只看**留在手里的牌**（card.lua:3954 遍历
+     G.hand.cards），不是 played。以前用 played.concat(held) → 打出的红桃会让它误判失效。 */
+  const allBlack = SC.held.every((c) => c.suit === 'S' || c.suit === 'C');
+  const nCards = SC.held.length;
   for (const j of SC.jokers) {
     if (j.name === 'Joker Stencil') j.state.x_mult = (SC.env.jokerSlots - SC.jokers.length) + stencils;
     if (j.name === 'Blackboard') j.state.__black = (allBlack && nCards > 0) ? Number(j.cfg.extra) || 3 : 0;
@@ -4426,7 +4465,10 @@ function jokerFromItem (it) {
   /* 记录值字段：优先用 gen-state.js 扫出来的；没有（mod 的牌）就从规则表达式里现认 */
   let fields = (JOKER_STATE.jokers[it.name || ''] || {}).mutable || [];
   if (!fields.length) {
-    const rr = (typeof JOKER_RULES !== 'undefined' && JOKER_RULES.rules ? JOKER_RULES.rules : []).find(function (r) { return r.n === (it.name || '') }) || SC_EXTRA_RULES[it.name || ''];
+    /* 第 99 轮（gpt-6.3-astra 复审）：以前只匹配 r.n —— 和 jokerRule 的 alias 逻辑不一致，
+       别名的牌会漏初始化状态字段。 */
+    const nmJ = it.name || '';
+    const rr = (typeof JOKER_RULES !== 'undefined' && JOKER_RULES.rules ? JOKER_RULES.rules : []).find(function (r) { return r.n === nmJ || (r.alias || []).includes(nmJ) }) || SC_EXTRA_RULES[nmJ];
     if (rr) fields = scFieldsFromRule(rr);
   }
   const state = scInitJokerState(c, fields);
