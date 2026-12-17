@@ -8758,17 +8758,29 @@ function mkApplyCloneFrom (id) {
     push2('card', 'chips', cfg.extra.chips); push2('card', 'mult', cfg.extra.mult); push2('card', 'xmult', cfg.extra.x_mult);
   }
   const rule2 = (typeof JOKER_RULES !== 'undefined' && JOKER_RULES.rules ? JOKER_RULES.rules : []).filter((r) => r.n === it.name)[0];
-  if (rule2 && rule2.e) {
+  /* 第 118 轮（gpt-6.3-astra 复审）：规则匹配是按名字找的 —— 同名塔罗/盲注也可能套上小丑规则。
+     只有 Joker 类型才抄 JOKER_RULES。 */
+  if (rule2 && rule2.e && typeOut === 'Joker') {
     const seen2 = {};
     rule2.e.forEach((ex) => {
       const f2 = ex.split('=')[0];
       const kind2 = /^x_mult|^Xmult_mod/.test(f2) ? 'xmult' : /^mult|^t_mult|^mult_mod/.test(f2) ? 'mult' : /^chips|^chip_mod|^t_chips/.test(f2) ? 'chips' : /dollars/.test(f2) ? 'dollars' : null;
       if (!kind2 || seen2[kind2]) return;
-      seen2[kind2] = true;
-      const cand2 = [(cfg.extra || {})[f2], (cfg.extra || {}).chips, (cfg.extra || {}).mult, (cfg.extra || {}).x_mult, cfg[f2], cfg.t_chips, cfg.t_mult, cfg.x_mult, cfg.chips, cfg.mult];
+      /* 第 118 轮：cand2 混了 chips/mult/x_mult 三种值 → 按 kind2 只取对应属性。
+         （以前 extra={chips:30,mult:4} 时 mult 规则会拿到 30。） */
+      const ex2 = cfg.extra || {};
+      const cand2 = kind2 === 'xmult' ? [ex2[f2], ex2.x_mult, cfg[f2], cfg.x_mult, cfg.xmult]
+        : kind2 === 'mult' ? [ex2[f2], ex2.mult, cfg[f2], cfg.t_mult, cfg.mult]
+          : kind2 === 'chips' ? [ex2[f2], ex2.chips, cfg[f2], cfg.t_chips, cfg.chips]
+            : [ex2[f2], cfg[f2]];
       const num2 = cand2.filter((v) => typeof v === 'number' && isFinite(v))[0];
+      /* 第 118 轮：seen2 以前在取值之前就置 true —— 第一次没取到值会挡住后面的同类规则。移到成功后。 */
       if (typeof num2 !== 'number') return;
-      effects.push({ when: rule2.r === 'individual' ? 'card' : (rule2.r === 'repetition' ? 'repetition' : 'hand'), cond: cond2, condVal: condVal2, eff: kind2, val: num2 });
+      seen2[kind2] = true;
+      const when2 = rule2.r === 'individual' ? 'card' : (rule2.r === 'repetition' ? 'repetition' : 'hand');
+      /* 第 118 轮：前面 push2 已经推过同 (when, eff) 的效果 —— 规则补录前检查，别重复加。 */
+      if (effects.some((e) => e.when === when2 && e.eff === kind2)) return;
+      effects.push({ when: when2, cond: cond2, condVal: condVal2, eff: kind2, val: num2 });
     });
   }
   /* ② 把这张牌的专属内容搬进 MK.t（该类型的字段组直接读它）—— 能读到才搬，读不到留默认，不编 */
@@ -8818,7 +8830,8 @@ function mkApplyCloneFrom (id) {
     key: mkUniqueKey('my' + String(it.key || it.id).replace(/^[a-z]+_/, '')),
     art: { atlas: (mkItemArt(it) || { atlas: MK.art.atlas, pos: { x: 0, y: 0 } }).atlas, pos: Object.assign({ x: 0, y: 0 }, (mkItemArt(it) || {}).pos || {}), upload: null, uploadName: '', frames: null, animated: false, weights: null, gen: null, delays: null, speed: 1 },
     nameZh: nm(it, 'zh_CN'), nameEn: nm(it, 'en-us'), textZh: zh2.join(' '), textEn: ((it.text && it.text['en-US']) || (it.text && it.text['en-us']) || []).join(' '),
-    rarity: it.rarity || MK.rarity, cost: it.cost || MK.cost, order: it.order || MK.order, weight: it.weight || MK.weight,
+    /* 第 118 轮（gpt-6.3-astra 复审）：`||` 把合法 0 值（免费牌 cost=0）覆盖成制造器默认值 → 用 ?? */
+    rarity: it.rarity ?? MK.rarity, cost: it.cost ?? MK.cost, order: it.order ?? MK.order, weight: it.weight ?? MK.weight,
     /* 拆不出数值就清空效果行，**不再沿用上一张牌的** ——
        否则切换预设时会看着像"效果没换"（实测：四张花色小丑都显示了上一张 j_joker 的 mult=4）。
        原文已经在描述里，效果请用户自己挑一条，生成的 Lua 也如实只带一条注释。 */
@@ -8856,8 +8869,9 @@ function mkApplyCloneFrom (id) {
       const res = await importZipBuffer(zipStore(files), MKR.modId);
       const mod = res && res.mod;
       const ok = res && res.ok !== false;
+      /* 第 118 轮（gpt-6.3-astra 复审）：ok=false 时也会拼「它已出现在图鉴里」—— 失败提示要按 ok 分流。 */
       status((ok ? '自检通过：' : '自检有问题：') + (mod ? (mod.items + ' 个条目 / ' + mod.atlases + ' 个图集 / ' + mod.warnings.length + ' 条警告') : JSON.stringify(res)) +
-        (mod && mod.warnings.length ? ' —— ' + mod.warnings.slice(0, 2).join('；') : ' —— 它已经出现在「图鉴」里了（左侧来源可选到它）。'), ok ? 'ok' : '');
+        (ok ? (mod && mod.warnings.length ? ' —— ' + mod.warnings.slice(0, 2).join('；') : ' —— 它已经出现在「图鉴」里了（左侧来源可选到它）。') : ''), ok ? 'ok' : '');
     } catch (e) { status('自检失败：' + e.message) }
   };
   const cp = q('#mkCopy');

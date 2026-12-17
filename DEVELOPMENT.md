@@ -449,6 +449,17 @@ node bundle.js
 
 ## 九、更新记录
 
+**第一百一十八轮（`gpt-6.3-astra` 复审 `mkApplyCloneFrom`「按名字克隆现成的牌」：规则取值串属性、效果重复、0 值被覆盖、自检失败提示成功）**
+- 第三十九批源码：`mkApplyCloneFrom`（从图鉴选一张现成牌，抄它的属性/效果/专属设置）+ 收尾的自检逻辑。逐条核实后修：
+- **规则取值串属性**（真 bug）：`cand2` 混了 chips / mult / x_mult 三种值 —— `mult` 规则会拿到 `extra.chips` 的数值。
+  修：按 `kind2` 分组取对应属性（xmult 只取 x_mult 系、mult 只取 mult 系…）。
+- **效果重复添加**（真 bug）：`seen2` 只对规则内部去重 —— 前面 `push2` 已推过的效果又会被规则循环加一次。修：规则补录前 `effects.some(e => e.when === when2 && e.eff === kind2)` 检查。
+- **`seen2` 置太早**（真 bug）：在取值成功之前就置 true —— 第一次没取到值会挡住后面的同类规则。修：移到 `typeof num2 === 'number'` 之后。
+- **合法 0 值被 `||` 覆盖**（真 bug）：`cost: it.cost || MK.cost` 等 —— 免费牌 cost=0 会被抄成收费。修：改 `??`。
+- **非小丑误套小丑规则**：只按 `it.name` 匹配。修：加 `typeOut === 'Joker'` 限制。
+- **自检失败却提示已出现在图鉴**：`ok=false` 时也拼「它已经出现在图鉴里了」。修：`ok ? (…) : ''`。
+- 回归：`mkTypes` / `mkProject` / `mkMotion` 全 ✅。
+
 **第一百一十七轮（`gpt-6.3-astra` 复审 `viewMaker` 后半段：innerHTML 属性未转义、gen 默认对象漏字段、导入失败不回滚）**
 - 第三十八批源码：`viewMaker` 后半段（条目按钮、上传/图集选择、动效、导出流程）。逐条核实后修：
 - **多处 `innerHTML` 拼接未转义**（真 bug）：图集名 `x` 进 `<option value>`、`mkAtlasLabel(x)`、`gen.amp`、`wNow[i]`、`i.id`（克隆下拉），
