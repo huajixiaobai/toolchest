@@ -1,9 +1,7 @@
+/* 第 123 轮（gpt-6.3-astra 主导的「重复设计」审查）：这里原来还有一整套旧主题变量
+   （--bg/--fg/--accent/--radius …），和 §原版样式层 的 :root 重复 —— 17 个变量被后者原样覆盖。
+   只保留这里独有的字体变量；主题色统一由原版样式层的 :root 定义。 */
 :root{
-  --bg:#10161c; --bg2:#151d25; --bg3:#1b242e; --line:#26313d; --line2:#33414f;
-  --fg:#dfe7ee; --fg2:#9fb0c0; --fg3:#6d7d8d;
-  --accent:#4bc292; --accent2:#009dff; --red:#fe5f55; --money:#f3b958; --purple:#a782d1;
-  --blue:#009dff; --green:#4bc292; --orange:#ff9a00;
-  --radius:8px;
   --mono:"Cascadia Mono",Consolas,"SF Mono",Menlo,monospace;
   --sans:"Segoe UI","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
 }
@@ -870,12 +868,12 @@ body.dropping::after{
   --g-emboss:0 2px 0 rgba(0,0,0,.28);     /* emboss = 0.05 */
   --g-txt:0 2px 0 rgba(0,0,0,.3);         /* DynaText shadow */
   --pixui:var(--pix,"Cascadia Mono"),Consolas,"Microsoft YaHei","PingFang SC",system-ui,sans-serif;
-  /* 语义变量：整站跟着原版走 */
-  --bg:#2f3a3d; --bg2:#374244; --bg3:#424e54;
-  --line:#4f6367; --line2:#5f7377;
+  /* 语义变量：整站跟着原版走 —— 第 123 轮：改成引用原版色变量（--c-*），不再硬编码同一批色值 */
+  --bg:#2f3a3d; --bg2:var(--c-black); --bg3:var(--c-set);
+  --line:var(--c-lblack); --line2:var(--c-grey);
   --fg:#ffffff; --fg2:#dfe7ee; --fg3:#a9b6bb;
-  --accent:#fda200; --accent2:#009dff; --red:#fe5f55; --money:#f3b958;
-  --purple:#8867a5; --blue:#009dff; --green:#4bc292; --orange:#fda200;
+  --accent:var(--c-orange); --accent2:var(--c-blue); --red:var(--c-red); --money:var(--c-money);
+  --purple:var(--c-purple); --blue:var(--c-blue); --green:var(--c-green); --orange:var(--c-orange);
   --radius:6px;
 }
 body{background:
@@ -1096,3 +1094,9 @@ select option{background:#374244;color:#f2f6f8}
    content-visibility:auto 让浏览器跳过视口外的 layout/paint（滚到附近才做），
    contain-intrinsic-size 给个占位尺寸避免滚动条乱跳。 */
 .grid .cell{content-visibility:auto;contain-intrinsic-size:auto 170px}
+/* 第 123 轮：详情页「多语言对照」默认折叠 —— summary 用和 .sect h4 一样的小标题风格 */
+.mlsect>summary{list-style:none;cursor:pointer;font-size:11px;letter-spacing:1.1px;text-transform:uppercase;color:var(--fg3);user-select:none}
+.mlsect>summary::-webkit-details-marker{display:none}
+.mlsect>summary::before{content:'▸ ';color:var(--fg3)}
+.mlsect[open]>summary::before{content:'▾ '}
+.mlsect>summary:hover{color:var(--fg)}

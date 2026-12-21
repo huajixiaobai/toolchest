@@ -1,4 +1,4 @@
-window.__APP_BUILD__ = "39501e3f";
+window.__APP_BUILD__ = "1df9ce20";
 /* ============================================================================
  * Compile the game's own shaders — vanilla and mod — for WebGL.
  *
@@ -4080,23 +4080,28 @@ function renderDetail () {
     s.appendChild(h);
   }
 
-  const langs = Object.keys(it.i18n || {}).filter((c) => c !== S.lang);
-  if (langs.length) {
-    const ns = sect('其它语言名称');
-    const box = document.createElement('div'); box.className = 'names';
-    /* 第 90 轮（gpt-6.3-astra 复审）：`box.innerHTML +=` 在循环里每次重建整块 DOM（n 次解析）——
-       改成一次性拼好。langLabel 也过一次 esc（它的 fallback 是 it.i18n 的 key，可能来自 mod）。 */
-    box.innerHTML = langs.map((c) => `<div class="n"><i>${esc(langLabel(c))}</i><span>${esc(it.i18n[c])}</span></div>`).join('');
-    ns.appendChild(box);
-  }
-  const txlangs = Object.keys(it.text || {}).filter((c) => c !== S.lang && (it.text[c] || []).length);
-  if (txlangs.length) {
-    const s2 = sect('其它语言描述');
+  /* 第 123 轮（gpt-6.3-astra 主导的「重复设计」审查）：界面已配置主语言 `S.lang`，`nm()` 也按它取名，
+     但这里仍把「其它语言名称 / 其它语言描述」整块铺开 —— 与主语言的呈现重复。改成默认折叠的
+     「多语言对照」<details>（用户想看再去点开），按实际命中语言去重（回退英文时不再重复列它）。 */
+  const hitLang = (it.i18n && it.i18n[S.lang]) ? S.lang : (it.i18n && it.i18n['en-us'] ? 'en-us' : null);
+  const langs = Object.keys(it.i18n || {}).filter((c) => c !== S.lang && c !== hitLang);
+  const txlangs = Object.keys(it.text || {}).filter((c) => c !== S.lang && c !== hitLang && (it.text[c] || []).length);
+  if (langs.length || txlangs.length) {
+    const det = document.createElement('details'); det.className = 'sect mlsect';
+    const sum = document.createElement('summary'); sum.className = 'mlsum';
+    sum.textContent = '多语言对照（' + (langs.length + txlangs.length) + ' 种语言）';
+    det.appendChild(sum);
+    if (langs.length) {
+      const box = document.createElement('div'); box.className = 'names';
+      box.innerHTML = langs.map((c) => `<div class="n"><i>${esc(langLabel(c))}</i><span>${esc(it.i18n[c])}</span></div>`).join('');
+      det.appendChild(box);
+    }
     for (const c of txlangs) {
       const b = document.createElement('div'); b.style.marginBottom = '8px';
       b.innerHTML = `<div style="font-size:11px;color:var(--fg3);margin-bottom:2px">${esc(langLabel(c))}</div><div class="desc">${(it.text[c] || []).map((l) => `<span class="ln">${markup(l)}</span>`).join('')}</div>`;
-      s2.appendChild(b);
+      det.appendChild(b);
     }
+    d.appendChild(det);
   }
 
   const sp = sect('贴图信息');
