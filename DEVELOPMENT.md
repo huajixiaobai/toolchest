@@ -449,6 +449,15 @@ node bundle.js
 
 ## 九、更新记录
 
+**第一百三十八轮（GPT 的「空状态 UI 复用」—— 抽 `emptyNote` 助手 + `viewData` 空列表补空状态）**
+- 扫到：空状态样式 `.empty-note` 只有 codex 用（2137 那处手写 `Object.assign(createElement…)`），
+  其它视图（mods 用 `.hint`、盲注搜索用 `.hint` + 内联 padding）各写各的。
+- 改：新增 `emptyNote(text, cls)` 助手返回 `.empty-note` 元素；
+  - codex 空状态改用 `emptyNote(...)`
+  - **`viewData` 空列表以前是一张空表（表头 + 无行）** —— 加 `emptyNote('没有匹配的条目，试试调整搜索条件。')`
+- **验证**（CDP）：`S.tab='data'` + `q='zzzznotfound'` → 渲染出 `.empty-note` 文本「没有匹配的条目，试试调整搜索条件。」✅
+- 回归：`data` / `codex` / `search` / `forge` 全 ✅；`check-site` 28/28。
+
 **第一百三十七轮（GPT 的「搜索入口统一」—— 三处简单筛选各自手写、行为不一致，抽 `simpleFilter` 助手）**
 - 扫到 3 处「简单即时筛选」各自 `toLowerCase().includes(...)`：
   - `forgeBaseList`（合成台「选择主体」搜索）

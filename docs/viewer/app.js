@@ -1,4 +1,4 @@
-window.__APP_BUILD__ = "77c74326";
+window.__APP_BUILD__ = "1e8ec632";
 /* ============================================================================
  * Compile the game's own shaders — vanilla and mod — for WebGL.
  *
@@ -2045,6 +2045,14 @@ function toast (msg) {
   clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('on'), 2200);
 }
 function safeName (s) { return String(s).replace(/[\\/:*?"<>|]/g, '_').replace(/\s+/g, '_'); }
+/* 第 138 轮（gpt-6.3-astra：「空状态 UI 复用」）：空状态的样式 .empty-note 只有 codex 一处用，
+   其它视图各写各的（.hint 加内联 padding 等）或干脆没提示。抽一个统一助手返回 .empty-note 元素。 */
+function emptyNote (text, cls) {
+  const el = document.createElement('div');
+  el.className = 'empty-note' + (cls ? ' ' + cls : '');
+  el.textContent = text;
+  return el;
+}
 
 async function exportItemPNG (it, scale, plain) {
   const spec = specForItem(it);
@@ -2847,7 +2855,7 @@ function viewCodex (root) {
   head.appendChild(exp);
   root.appendChild(head);
 
-  if (!list.length) { root.appendChild(Object.assign(document.createElement('div'), { className: 'empty-note', textContent: '没有匹配的条目，试试搜索别的关键词。' })); return; }
+  if (!list.length) { root.appendChild(emptyNote('没有匹配的条目，试试搜索别的关键词。')); return; }   /* 第 138 轮：统一走 emptyNote 助手 */
   const grid = document.createElement('div');
   grid.className = 'grid' + (S.view === 'small' ? ' small' : S.view === 'large' ? ' large' : '');
   for (const it of list) grid.appendChild(cellEl(it));
@@ -4002,6 +4010,9 @@ function viewData (root) {
     trh.appendChild(th);
   }
   thead.appendChild(trh); tbl.appendChild(thead);
+  /* 第 138 轮（gpt-6.3-astra：「空状态 UI 复用」）：list 为空时以前只显示一张空表（表头 + 表体无行）——
+     加一个统一的空状态提示（走 emptyNote 助手）。 */
+  if (!list.length) { root.appendChild(emptyNote('没有匹配的条目，试试调整搜索条件。')); return; }
   const tb = document.createElement('tbody');
   for (const it of list.slice(0, 800)) {
     const tr = document.createElement('tr');
