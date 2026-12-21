@@ -1,4 +1,4 @@
-window.__APP_BUILD__ = "1df9ce20";
+window.__APP_BUILD__ = "e26331d3";
 /* ============================================================================
  * Compile the game's own shaders — vanilla and mod — for WebGL.
  *
@@ -748,6 +748,9 @@ const S = {
   tab: 'codex',
   cat: 'all',
   q: '',
+  /* 第 124 轮（gpt-6.3-astra 主导的「重复设计」审查）：搜索默认只索引当前语言（贴主语言配置）；
+     想要跨语言搜索（搜到译名/译文）再打开开关，避免「搜到了却看不到词」。 */
+  i18nSearch: false,
   sort: 'order',
   lang: 'zh_CN',
   scale: 2,
@@ -1796,14 +1799,30 @@ const langLabel = (c) => (D.meta.locales.find((l) => l.code === c) || {}).label 
 
 /* ---------------------------------------------------------------- search */
 function buildBlob (it) {
-  if (it._blob) return it._blob;
+  /* 第 124 轮（gpt-6.3-astra 主导的「重复设计」审查）：
+     以前无条件把全部语言都塞进搜索索引 —— 用户配的是主语言，却可能搜到看不见的译文。
+     默认只索引当前语言（+ 当前语言缺失时回退的英文）；开「跨语言搜索」才收全语言。
+     缓存按 语言 + 模式 区分。 */
+  const lang = S.lang || 'en-us';
+  const mode = S.i18nSearch ? 'all' : 'cur';
+  const cacheKey = lang + '|' + mode;
+  if (it._blob && it._blobKey === cacheKey) return it._blob;
   const parts = [it.id, it.cat, it.set, it.name, it.effect, it.label, it.kind, it.atlas];
-  if (it.i18n) for (const k in it.i18n) parts.push(it.i18n[k]);
-  if (it.text) for (const k in it.text) parts.push([].concat(it.text[k]).join(' '));
+  const pick = (obj, joinArr) => {
+    if (!obj) return;
+    if (S.i18nSearch) { for (const k in obj) parts.push(joinArr ? [].concat(obj[k]).join(' ') : obj[k]) }
+    else {
+      const v = obj[lang] !== undefined ? obj[lang] : obj['en-us'];
+      if (v !== undefined) parts.push(joinArr ? [].concat(v).join(' ') : v);
+    }
+  };
+  pick(it.i18n, false);
+  pick(it.text, true);
   if (it.collabName) parts.push(it.collabName);
   parts.push(JSON.stringify(it.config || {}));
   if (it.pos) parts.push(`pos ${it.pos.x},${it.pos.y}`);
   it._blob = parts.filter(Boolean).join('\u0001').toLowerCase();
+  it._blobKey = cacheKey;
   return it._blob;
 }
 function parseQuery (q) {
@@ -1822,10 +1841,25 @@ function matchFilter (it, f) {
   switch (f.field) {
     case 'cat': case 'set': case 'id': case 'atlas': case 'effect': case 'kind': case 'source':
       return String(it[f.field] ?? '').toLowerCase().includes(f.val);
-    case 'name':
-      return (it.i18n ? Object.values(it.i18n).join('|') : it.name || '').toLowerCase().includes(f.val);
-    case 'text':
-      return (it.text ? Object.values(it.text).map((v) => [].concat(v).join(' ')).join('|') : '').toLowerCase().includes(f.val);
+    case 'name': {
+      /* 第 124 轮：按搜索模式 —— 默认当前语言（含回退英文），跨语言模式含全部语言。
+         扑克牌的动态名（nm 拼出来的）也加入匹配。 */
+      const cur = nm(it).toLowerCase();
+      if (cur.includes(f.val)) return true;
+      if (S.i18nSearch && it.i18n) return Object.values(it.i18n).join('|').toLowerCase().includes(f.val);
+      if (!S.i18nSearch && it.i18n) {
+        const lang = S.lang || 'en-us';
+        const v = it.i18n[lang] !== undefined ? it.i18n[lang] : it.i18n['en-us'];
+        return v ? String(v).toLowerCase().includes(f.val) : false;
+      }
+      return (it.name || '').toLowerCase().includes(f.val);
+    }
+    case 'text': {
+      const lang = S.lang || 'en-us';
+      if (S.i18nSearch) return (it.text ? Object.values(it.text).map((v) => [].concat(v).join(' ')).join('|') : '').toLowerCase().includes(f.val);
+      const v = it.text ? (it.text[lang] !== undefined ? it.text[lang] : it.text['en-us']) : null;
+      return (v ? [].concat(v).join(' ') : '').toLowerCase().includes(f.val);
+    }
     case 'rarity': case 'cost': case 'order': case 'stake': case 'dollars': case 'mult': case 'weight': case 'ante': {
       /* 第 85 轮（gpt-6.3-astra 复审）：min_ante 缺失时以前当 -1 → `ante<3` 会命中所有缺 min_ante 的条目。
          现在缺失就直接不匹配（v === null → false），和其它数值字段一致。 */
@@ -6879,7 +6913,7 @@ function buildTopbar () {
   tb.innerHTML = `
     <button class="tbtn" id="navToggle" title="分类" aria-label="打开分类">☰</button>
     <div id="logo"><b>BALATRO</b><span>素材图鉴 · v${D.meta.version || '1.0.1o'}</span></div>
-    <div id="searchWrap"><span class="ico">🔍</span><input id="search" placeholder="搜索：名称 / ID / 描述 / cat:Joker  cost>=5  rarity:3  pos:0,0" autocomplete="off"><button id="clearSearch" title="清空">✕</button></div>
+    <div id="searchWrap"><span class="ico">🔍</span><input id="search" placeholder="搜索：名称 / ID / 描述 / cat:Joker  cost>=5  rarity:3  pos:0,0" autocomplete="off"><button id="i18nBtn" title="跨语言搜索：打开后也搜索其它语言的译名/译文">🌐</button><button id="clearSearch" title="清空">✕</button></div>
     <div class="tbtools">
       <select id="langSel" class="tbtn" title="语言">${D.meta.locales.map((l) => `<option value="${l.code}"${l.code === S.lang ? ' selected' : ''}>${l.label}</option>`).join('')}</select>
       <select id="scaleSel" class="tbtn" title="显示尺寸">${[1, 2, 3, 4].map((s) => `<option value="${s}"${s === S.scale ? ' selected' : ''}>显示 ${s}x</option>`).join('')}</select>
@@ -6894,6 +6928,7 @@ function buildTopbar () {
   si.oninput = () => { clearTimeout(deb); deb = setTimeout(() => { S.q = si.value; render(); }, 130); };
   si.onkeydown = (e) => { if (e.key === 'Escape') { si.value = ''; S.q = ''; render(); } };
   document.getElementById('clearSearch').onclick = () => { si.value = ''; S.q = ''; render(); };
+  { const ib = document.getElementById('i18nBtn'); if (ib) { ib.classList.toggle('on', !!S.i18nSearch); ib.onclick = () => { S.i18nSearch = !S.i18nSearch; ib.classList.toggle('on', !!S.i18nSearch); render(); toast(S.i18nSearch ? '跨语言搜索：已打开（会搜其它语言的译名/译文）' : '跨语言搜索：已关闭（只搜当前语言）'); }; } }
   document.getElementById('langSel').onchange = (e) => { S.lang = e.target.value; render(); };
   document.getElementById('scaleSel').onchange = (e) => { S.scale = +e.target.value; render(); };
   document.getElementById('phase').oninput = (e) => { S.phase = +e.target.value; if (S.tab === 'forge' && forgeRedraw) forgeRedraw(); };

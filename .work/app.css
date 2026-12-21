@@ -48,9 +48,13 @@ button,input,select{-webkit-tap-highlight-color:transparent}
 #logo span{color:var(--fg3);font-size:11px;font-weight:400}
 #searchWrap{flex:1 1 320px;min-width:220px;position:relative;display:flex;align-items:center}
 #search{
-  width:100%;padding:8px 30px 8px 30px;border-radius:20px;border:1px solid var(--line2);
+  width:100%;padding:8px 62px 8px 30px;border-radius:20px;border:1px solid var(--line2);
   background:#0d1319;outline:none;transition:.15s;
 }
+/* 第 124 轮：搜索框里的「跨语言搜索」开关（默认关，只搜当前语言） */
+#i18nBtn{position:absolute;right:28px;background:none;border:0;color:var(--fg3);font-size:13px;padding:2px 6px;border-radius:50%}
+#i18nBtn:hover{color:var(--fg);background:#ffffff12}
+#i18nBtn.on{color:var(--accent);background:#ffffff1a}
 #search:focus{border-color:var(--accent);box-shadow:0 0 0 3px #4bc29222}
 #searchWrap .ico{position:absolute;left:9px;opacity:.5;font-size:13px}
 #clearSearch{position:absolute;right:6px;background:none;border:0;color:var(--fg3);font-size:15px;padding:2px 6px;border-radius:50%}
