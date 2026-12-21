@@ -1122,3 +1122,5 @@ select option{background:#374244;color:#f2f6f8}
 .cat:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 /* 第 145 轮：合成台折叠区标题 .opt h4 的键盘焦点指示（原来没有 :focus 样式） */
 .opt h4:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+/* 第 146 轮：图集/着色器折叠头 .atahead 的键盘焦点指示 */
+.atahead:focus-visible{outline:2px solid var(--accent);outline-offset:2px}

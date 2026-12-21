@@ -3066,6 +3066,9 @@ function viewAtlas (root) {
         catch (e) { body.innerHTML = ''; console.error('[图集] 构建失败:', e); }
       }
     };
+    /* 第 146 轮（gpt-6.3-astra 的「键盘可达性」）：图集折叠头 `.atahead` 是 div 只绑 onclick —— Tab 聚焦不了。 */
+    h.tabIndex = 0; h.setAttribute('role', 'button');
+    h.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); h.onclick(); } };
     row.appendChild(body);
     list.appendChild(row);
   }
@@ -3193,6 +3196,9 @@ function viewShaders (root) {
       body.style.display = open ? 'block' : 'none';
       if (open && !built) { built = true; buildShaderBody(body, s); }
     };
+    /* 第 146 轮：着色器折叠头 `.atahead` 同样补键盘可达。 */
+    h.tabIndex = 0; h.setAttribute('role', 'button');
+    h.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); h.onclick(); } };
     row.appendChild(body);
     root.appendChild(row);
   }

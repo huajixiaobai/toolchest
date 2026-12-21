@@ -449,6 +449,12 @@ node bundle.js
 
 ## 九、更新记录
 
+**第一百四十六轮（GPT 的「键盘可达性」再续：图集浏览 / 着色器页的折叠头 `.atahead` 是 div 只绑 onclick，补 tabindex/role + Enter/Space）**
+- 与 142/144/145 轮同类：`viewAtlas` 与 `viewShaders` 的折叠头 `.atahead` 是 `<div>` 只绑 `onclick` —— Tab 聚焦不了。
+- 修：两处 `h` 都加 `tabIndex=0`、`role=button`、`onkeydown`（Enter/Space → `h.onclick()`）；CSS 加 `.atahead:focus-visible{outline:2px solid var(--accent);outline-offset:2px}`。
+- **验证**（CDP）：atlas 页 `.atahead` → `tabIndex:0`、`role:"button"`、focus 成功、Enter 后 `.atabody` 从 `none` 变 `block` ✅
+- 回归：`codex` / `jokers` / `forge` / `atlas` 全 ✅；`check-site` 28/28。
+
 **第一百四十五轮（GPT 的「键盘可达性」再续：合成台折叠区标题 `.opt h4` 是 `<h4>` 只绑 onclick，补 tabindex/role + Enter/Space + aria-expanded）**
 - 与 142/144 轮同类：合成台 `section()` 的折叠标题是 `<h4>` 只绑 `onclick` —— Tab 聚焦不了、Enter 展不开/收不起这一组。
 - 修：`head` 加 `tabIndex=0`、`role=button`、`onkeydown`（Enter/Space → `toggleOpen(key)`）；
