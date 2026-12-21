@@ -1020,6 +1020,10 @@ function descHTML (item) {
  * are written, so a plain visit keeps a clean URL. Same code path on file://.
  * ------------------------------------------------------------------------- */
 const HASH_KEYS = [['tab', 't'], ['cat', 'c'], ['source', 's'], ['sel', 'i'], ['q', 'q'], ['lang', 'l']];
+/* 第 134 轮（gpt-6.3-astra 主导的「重复设计」审查）：render() 支持 9 个 tab，但 hash 解析的白名单
+   只有 7 个（缺 score / maker）—— 同一个 tab 列表维护了两处还不一致 → 分享/刷新带 tab:maker 会被忽略。
+   统一成这一份 TABS 常量，并补上 score / maker。 */
+const TABS = ['codex', 'forge', 'atlas', 'hands', 'score', 'maker', 'shaders', 'data', 'mods'];
 function hashString () {
   const def = { tab: 'codex', cat: 'all', source: 'all', sel: null, q: '', lang: 'zh_CN' };
   const parts = [];
@@ -1051,7 +1055,7 @@ function applyHash () {
     if (key === 'sel') { if (BY_ID[map[short]]) { S.sel = map[short]; touched = true } continue }
     if (key === 'lang') { if (D.meta.locales.some((l) => l.code === map[short])) { S.lang = map[short]; touched = true } continue }
     if (key === 'tab') {
-      if (['codex', 'forge', 'atlas', 'hands', 'shaders', 'data', 'mods'].includes(map[short])) { S.tab = map[short]; touched = true }
+      if (TABS.includes(map[short])) { S.tab = map[short]; touched = true }
       continue;
     }
     if (key === 'source') { S.source = map[short]; touched = true; continue }

@@ -449,6 +449,13 @@ node bundle.js
 
 ## 九、更新记录
 
+**第一百三十四轮（GPT 的「重复设计」：tab 列表维护两处还不一致 — hash 白名单缺 `score` / `maker`）**
+- 扫到：`render()` 支持 9 个 tab（codex/forge/atlas/hands/score/maker/shaders/data/mods），
+  但 `applyHash()` 的 tab 白名单只列了 7 个 —— **缺 `score` 和 `maker`** → 分享/刷新带 `#t=maker`/`#t=score` 会被忽略。
+- 修：新增 `TABS` 常量（9 个 tab）统一用；`applyHash` 的 `tab` 校验改用它。
+- **验证**：CDP 打开 `#t=maker` → `state.tab="maker"`；`#t=score` → `state.tab="score"` ✅（之前会被忽略）
+- 回归：`codex` / `jokers` / `forge` 全 ✅；`check-site` 28/28。
+
 **第一百三十三轮（GPT 的「删被原版层覆盖的死声明」—— `.tbtn` / `.btn` 里的旧 background/border）**
 - 上轮遗留的 `.tbtn`、`.btn` 的 `#1b2530` 背景是死声明（被原版层 `.btn,.tbtn,...{background:var(--c-lblack);border:0;border-radius:var(--g-r);color:#fff}` 覆盖）。
 - 删掉：
