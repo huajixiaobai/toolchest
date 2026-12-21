@@ -142,12 +142,13 @@ select.tbtn{padding:5px 6px}
 .cell .nm{margin-top:7px;font-size:12px;color:var(--fg);font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cell .meta{font-size:10.5px;color:var(--fg3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cell .badge{
-  position:absolute;top:5px;left:5px;font-size:9.5px;padding:1px 6px;border-radius:9px;
-  background:#0d1319cc;border:1px solid var(--line2);color:var(--fg3)
+  /* 第 130 轮（gpt-6.3-astra 的 UI 对齐建议）：胶囊 9px 圆角 + 细描边 → 原版圆角 var(--g-r)、去描边 */
+  position:absolute;top:5px;left:5px;font-size:9.5px;padding:1px 6px;border-radius:var(--g-r);
+  background:#0d1319cc;border:0;color:var(--fg3)
 }
 .cell .eyebrow{
-  position:absolute;top:5px;right:5px;font-size:9.5px;padding:1px 6px;border-radius:9px;
-  background:#0d1319cc;border:1px solid var(--line2)
+  position:absolute;top:5px;right:5px;font-size:9.5px;padding:1px 6px;border-radius:var(--g-r);
+  background:#0d1319cc;border:0
 }
 
 /* ---------- detail panel ---------- */
@@ -157,7 +158,8 @@ select.tbtn{padding:5px 6px}
 .dhead h3{margin:0 0 4px;font-size:16px;line-height:1.25}
 .dhead .id{font-family:var(--mono);font-size:11px;color:var(--fg3);word-break:break-all}
 .dhead .tags{display:flex;gap:5px;flex-wrap:wrap;margin-top:7px}
-.tag{font-size:10.5px;padding:1px 8px;border-radius:10px;border:1px solid var(--line2);background:#0f161d;color:var(--fg2)}
+/* 第 130 轮：胶囊 10px 圆角 + 细描边 → 原版圆角 var(--g-r)、去描边 */
+.tag{font-size:10.5px;padding:1px 8px;border-radius:var(--g-r);border:0;background:#0f161d;color:var(--fg2)}
 .sect{padding:12px 16px;border-bottom:1px solid #1c2731}
 .sect h4{margin:0 0 8px;font-size:11px;letter-spacing:1.1px;text-transform:uppercase;color:var(--fg3)}
 .desc{font-size:13.5px;line-height:1.62}
@@ -175,7 +177,10 @@ table.kv td:last-child{font-family:var(--mono);font-size:11.5px;word-break:break
 .cfgbox{background:#0c1218;border:1px solid var(--line);border-radius:6px;padding:8px;font-family:var(--mono);font-size:11px;white-space:pre-wrap;word-break:break-word;max-height:230px;overflow:auto;color:#9fd3bb}
 .btns{display:flex;flex-wrap:wrap;gap:6px}
 .btn{
-  background:#1b2530;border:1px solid var(--line2);border-radius:6px;padding:5px 10px;font-size:11.5px;color:var(--fg2);transition:.14s
+  /* 第 130 轮（gpt-6.3-astra 的 UI 对齐建议）：加统一最小高度，按钮不因内容差异而高低不一。
+     （min-width 没加 —— 小图标按钮 .mkx 会变宽，风险大。） */
+  background:#1b2530;border:1px solid var(--line2);border-radius:6px;padding:5px 10px;font-size:11.5px;color:var(--fg2);transition:.14s;
+  min-height:28px
 }
 /* 第 121 轮（用户反馈「所有带其他颜色的都没有反馈」）：这里用 background 简写（以及 .btn.primary:hover），
    它的优先级比统一的 `.btn:hover{background-image:...}` 高（0,3,0 > 0,2,0）→ 把 hover 的深色叠层

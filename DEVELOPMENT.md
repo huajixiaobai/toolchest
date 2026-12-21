@@ -449,6 +449,13 @@ node bundle.js
 
 ## 九、更新记录
 
+**第一百三十轮（GPT 的 UI 对齐建议收尾：胶囊徽章/标签统一原版圆角去描边 + 按钮统一最小高度）**
+- 按 `gpt-6.3-astra` 在 125 轮的 UI 对齐建议里头剩下的几条：
+  - `.cell .badge` / `.cell .eyebrow` / `.tag`：胶囊圆角 9px / 10px + 1px 细描边 → 统一原版圆角 `var(--g-r)`（6px）、去掉描边（`border:0`）。
+  - `.btn`：加统一 `min-height:28px`（按钮不因内容差异而高低不一）—— `min-width` 没加（小图标按钮 `.mkx` 会变宽，风险大）。
+- **验证**（CDP computed style）：`.cell .badge` 的 `border-radius` 9px → **6px**、`border-top-width` 1px → **0px**。
+- 回归：`codex` / `jokers` / `forge` / `editions` 全 ✅；`check-site` 28/28。
+
 **第一百二十九轮（GPT 判定：展示语言跟随配置、数据语义允许固定 —— `descHTML` 收敛 + Mod 制作器状态文案不再写死 zh_CN）**
 - 把扫出来的写死 `zh_CN`/`en-us` 片段给 `gpt-6.3-astra` 判定：
   - `toCSV` 的 `name_en`/`name_zh` 列 —— **有意固定 schema，保留**（双语列名本身有意义，改 S.lang 会破坏导出契约）。
