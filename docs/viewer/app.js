@@ -1,4 +1,4 @@
-window.__APP_BUILD__ = "a1dd5bb4";
+window.__APP_BUILD__ = "55b8d4f5";
 /* ============================================================================
  * Compile the game's own shaders — vanilla and mod — for WebGL.
  *
@@ -2759,6 +2759,14 @@ function cellEl (it) {
     e.style.color = it.boss_colour.hex || ''; if (it.source) e.style.top = '22px'; el.appendChild(e);
   }
   el.onclick = () => selectItem(it.id);
+  /* 第 142 轮（gpt-6.3-astra 的「键盘可达性」）：图鉴卡片是 div + onclick —— Tab 聚焦不了、Enter/Space 也打不开。
+     和 116 轮改的 maker 列表一样补上键盘可达（加 tabindex/role + Enter/Space 触发）。 */
+  el.tabIndex = 0;
+  el.setAttribute('role', 'button');
+  el.setAttribute('aria-label', nm(it));
+  el.onkeydown = (e) => {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); selectItem(it.id); }
+  };
   return el;
 }
 

@@ -449,6 +449,14 @@ node bundle.js
 
 ## 九、更新记录
 
+**第一百四十二轮（GPT 的「键盘可达性」—— 图鉴卡片 `.cell` 是 div 不可 Tab 聚焦，补 tabindex/role + Enter/Space）**
+- GPT 提的「可点击卡片能否 Tab 聚焦、Enter 打开？」—— 图鉴卡片 `cellEl` 是 `<div class=cell>` 只绑 `onclick`：
+  **Tab 聚焦不了、Enter/Space 也打不开**（116 轮已经修过 maker 列表的同类问题，cell 一直没修）。
+- 修：`cellEl` 给对方加 `tabIndex=0`、`role=button`、`aria-label=nm(it)`，`onkeydown` 里 Enter/Space → `selectItem(it.id)`；
+  CSS 加 `.cell:focus-visible{outline:2px solid var(--accent);outline-offset:2px}`（原来没有 :focus 样式，键盘上看不到焦点）。
+- **验证**（CDP）：`.cell` → `tabIndex:0`、`role:"button"`、`.focus()` 成功、派发 Enter 键后 `state.sel` = 该 cell 的 id ✅
+- 回归：`codex` / `jokers` / `search` / `forge` 全 ✅；`check-site` 28/28。
+
 **第一百四十一轮（GPT 的「UI 收口 / 统一 hover 反馈」—— 一批旧蓝黑 hover 背景改原版 `--c-hover` 叠层）**
 - 按 GPT 的 P1「UI 收口」扫到一批 hover 还写着旧深蓝色（`#1a242e`/`#18232d`/`#1d2c3a`/`#1c2833`）的规则，统一成原版悬停叠层
   `linear-gradient(var(--c-hover), var(--c-hover))`：
