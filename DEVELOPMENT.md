@@ -449,6 +449,16 @@ node bundle.js
 
 ## 九、更新记录
 
+**第一百三十二轮（GPT 的 UI 对齐线：剩余仍生效的旧深蓝色 `#1b2530` 等 → 原版色）**
+- 扫出仍生效（没被原版层覆盖）的旧深蓝硬编码：
+  - `.slider` 背景 `#1b2530` → `var(--c-lblack)`、去描边、圆角 `--g-r`
+  - `.mkcell` 背景 `#1b2530` → `var(--c-lblack)`、去描边、圆角 `--g-r`
+  - `kbd` 背景 `#1b2530` → `var(--c-lblack)`、去描边（保留下边缘 2px 立体感用 `--c-grey`）
+  - `.chip` 背景 `#1b2530` + 14px 圆角 + 描边 → `var(--c-lblack)` + `--g-r` + 去描边
+  - `table.data td` 下边框 `#1b2530` → `var(--c-lblack)`；`tr:hover` 背景 `#18222d` → `var(--c-lblack)`
+- 说明：`.tbtn` / `.btn` 里的 `#1b2530` 仍保留（被原版层的 `background:var(--c-lblack)` 覆盖，是死声明，后续再清）。
+- 回归：`data` / `codex` / `forge` / `modMaker` 全 ✅；`check-site` 28/28。
+
 **第一百三十一轮（GPT 的 UI 对齐表：Mod 制作器/Mod 卡片/拖放区 的旧蓝黑渐变改原版色）**
 - 让 `gpt-6.3-astra` 看剩余的旧主题渐变块，它给出替换表并提示「灰绿底比旧蓝黑亮，检查小字号文字」。
 - 按它的表改：
