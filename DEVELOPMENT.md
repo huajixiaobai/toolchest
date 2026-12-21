@@ -449,6 +449,14 @@ node bundle.js
 
 ## 九、更新记录
 
+**第一百四十三轮（GPT 的「键盘可达性：Esc 关闭后焦点是否归位」—— 得分弹窗关闭后焦点没回到触发按钮）**
+- 得分计算器的选牌弹窗（`scPick`）：打开时 `#scPickQ.focus()` 把焦点移进弹窗；但 `closeScPicker()` 只移除 DOM ——
+  **焦点没有归还**（落到 body）。
+- 修：`openScPicker` 记录 `document.activeElement`（`SCP._prevFocus`）；`closeScPicker` 在（之前是打开的）关闭时
+  把焦点 `.focus()` 还给那个元素（若仍在 DOM 中，`try` 包裹）。
+- **验证**（CDP）：点击 `#scAddCard` → 焦点 `#scPickQ`；派发 Escape → 弹窗关闭、`document.activeElement.id === 'scAddCard'` ✅
+- 回归：`scorePickOpen / scorePickScrollMobile / scoreState / scoreCalc / codex` 全 ✅；`check-site` 28/28。
+
 **第一百四十二轮（GPT 的「键盘可达性」—— 图鉴卡片 `.cell` 是 div 不可 Tab 聚焦，补 tabindex/role + Enter/Space）**
 - GPT 提的「可点击卡片能否 Tab 聚焦、Enter 打开？」—— 图鉴卡片 `cellEl` 是 `<div class=cell>` 只绑 `onclick`：
   **Tab 聚焦不了、Enter/Space 也打不开**（116 轮已经修过 maker 列表的同类问题，cell 一直没修）。

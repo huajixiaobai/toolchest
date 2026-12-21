@@ -4893,6 +4893,9 @@ function scPickerRender () {
 
 function openScPicker (tab) {
   closeScPicker();
+  /* 第 143 轮（gpt-6.3-astra 的「键盘可达性：Esc 关闭后焦点是否归位」）：
+     打开时记住当时聚焦的元素，关闭时把焦点还回去（焦点不该落到 body）。 */
+  SCP._prevFocus = document.activeElement;
   SCP.open = true; SCP.addedList = [];
   /* 第 100 轮（gpt-6.3-astra 复审）：重建了空搜索框却没重置 SCP.q / SCP.suit ——
      搜过之后关掉再打开，输入框是空的但结果还被旧过滤条件卡着。 */
@@ -4958,7 +4961,13 @@ function openScPicker (tab) {
 function closeScPicker () {
   const root = document.getElementById('scPick');
   if (root) root.remove();
+  const wasOpen = SCP.open;
   SCP.open = false;
+  /* 第 143 轮：关闭时把焦点还给打开前聚焦的元素（若还在 DOM 里、能聚焦） */
+  if (wasOpen && SCP._prevFocus && document.contains(SCP._prevFocus) && SCP._prevFocus.focus) {
+    try { SCP._prevFocus.focus() } catch (e) { /* ignore */ }
+  }
+  SCP._prevFocus = null;
 }
 
 function scPickerToggle (tab) {
