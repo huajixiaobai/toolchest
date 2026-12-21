@@ -1,4 +1,4 @@
-window.__APP_BUILD__ = "27f15935";
+window.__APP_BUILD__ = "807157fa";
 /* ============================================================================
  * Compile the game's own shaders — vanilla and mod — for WebGL.
  *
@@ -744,15 +744,17 @@ const ITEMS = D.items;
 const BY_ID = Object.fromEntries(ITEMS.map((i) => [i.id, i]));
 
 /* ------------------------------------------------------------------ state */
+/* 第 135 轮（gpt-6.3-astra：「默认值维护两处」的重复设计）：
+   URL 序列化（hashString）的「默认值」以前在 def 里又写了一份（tab/cat/source/sel/q/lang），
+   和 S 的初始值重复 —— 若改 S 默认值会忘记同步（它指出：lang 不同步会导致分享链接省略 lang → 接收者得到错语言）。
+   统一成这一份 S_DEFAULTS：S 用 ...S_DEFAULTS 初始化，hashString 引用它。 */
+const S_DEFAULTS = { tab: 'codex', cat: 'all', source: 'all', sel: null, q: '', lang: 'zh_CN' };
 const S = {
-  tab: 'codex',
-  cat: 'all',
-  q: '',
+  ...S_DEFAULTS,
   /* 第 124 轮（gpt-6.3-astra 主导的「重复设计」审查）：搜索默认只索引当前语言（贴主语言配置）；
      想要跨语言搜索（搜到译名/译文）再打开开关，避免「搜到了却看不到词」。 */
   i18nSearch: false,
   sort: 'order',
-  lang: 'zh_CN',
   scale: 2,
   // phase doubles as the game's G.TIMERS.REAL. t = 0 is the neutral pose: every sine
   // term of the floating-art animation vanishes there, so the character art is upright.
@@ -762,7 +764,6 @@ const S = {
   gifBg: null,
   rawSize: false,
   view: 'grid',
-  sel: null,
   forge: {
     baseType: 'PlayingCard',
     base: 'S_A',
@@ -779,7 +780,6 @@ const S = {
     open: null,        // which groups are expanded; null = decide from the viewport on first use
   },
   atlasOpen: {},
-  source: 'all',   // 'all' | 'vanilla' | <mod id>
 };
 /* ------------------------------------------------------- imported mods */
 const MODS = [];
@@ -1738,7 +1738,7 @@ const HASH_KEYS = [['tab', 't'], ['cat', 'c'], ['source', 's'], ['sel', 'i'], ['
    统一成这一份 TABS 常量，并补上 score / maker。 */
 const TABS = ['codex', 'forge', 'atlas', 'hands', 'score', 'maker', 'shaders', 'data', 'mods'];
 function hashString () {
-  const def = { tab: 'codex', cat: 'all', source: 'all', sel: null, q: '', lang: 'zh_CN' };
+  const def = S_DEFAULTS;   /* 第 135 轮：默认值统一到 S_DEFAULTS（不再另写一份） */
   const parts = [];
   for (const [key, short] of HASH_KEYS) {
     const v = S[key];

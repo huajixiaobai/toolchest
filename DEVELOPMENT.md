@@ -449,6 +449,15 @@ node bundle.js
 
 ## 九、更新记录
 
+**第一百三十五轮（GPT 判定：默认值维护两处 —— `S_DEFAULTS` 提取，消除 hashString 的 `def` 重复）**
+- `hashString()` 里的 `const def = { tab:'codex', cat:'all', source:'all', sel:null, q:'', lang:'zh_CN' }`
+  重复了 `S` 的初始值。GPT 指出风险：若改 S 的默认语言（比如 en-US），`def.lang` 不同步会**让分享中文页时省略 lang → 接收者得到错语言**。
+- 改：新增 `const S_DEFAULTS = { tab, cat, source, sel, q, lang }`；`S` 用 `...S_DEFAULTS` 初始化（并删掉 S 里自己重复的 `sel`/`source` 定义）；
+  `hashString` 的 `def` 改引用 `S_DEFAULTS`。**一处维护**。
+- **验证**：S 初始值 `tab=codex/cat=all/source=all/sel=null/q=''/lang=zh_CN`，`hashString()` → `#`（默认不写参数）✅ 与改动前一致。
+- 回归：`codex` / `jokers` / `forge` / `langs` 全 ✅；`check-site` 28/28。
+- GPT 下一批建议（记下）：Deep link 序列化/解析/校验统一（高价值）、搜索条件解析入口统一、空状态/错误状态 UI 复用。
+
 **第一百三十四轮（GPT 的「重复设计」：tab 列表维护两处还不一致 — hash 白名单缺 `score` / `maker`）**
 - 扫到：`render()` 支持 9 个 tab（codex/forge/atlas/hands/score/maker/shaders/data/mods），
   但 `applyHash()` 的 tab 白名单只列了 7 个 —— **缺 `score` 和 `maker`** → 分享/刷新带 `#t=maker`/`#t=score` 会被忽略。
