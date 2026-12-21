@@ -449,6 +449,12 @@ node bundle.js
 
 ## 九、更新记录
 
+**第一百五十一轮（「语言回退统一」收尾：`handCN` 改走统一的 `localized()`）**
+- 扫 `[S.lang]` 的直接访问点：`handCN` 还手写着两段 `if (h.i18n[...])` 回退（125 轮统一过语义、但没换用助手）。
+- 改：`handCN` → `localized(h.i18n) || h.name || ''`（与 `nm()` 用同一个助手）。
+- 剩余直接 `[S.lang]` 访问只有 `renderDetail` 的 `hitLang`（需要返回语言代码本身才能去重）—— 保留。
+- 回归：`hands` / `codex` / `jokers` / `langs` 全 ✅；`check-site` 28/28、Lua 语义 10/10。
+
 **第一百五十轮（GPT 的「语言回退统一」再补一处：`scSuitName` 只回退英文原词、没回退 en-us 本地化）**
 - 按「已配置的主语言」一致性扫 `D.loc` 的读取点，发现 `scSuitName(en)`：
   `const m = D.loc[S.lang].misc; return (m.suits_plural[en]) || en;` —— 缺当前语言时**直接退到英文原词**（`Clubs`），

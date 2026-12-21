@@ -5213,9 +5213,8 @@ function scSyncHand () {
    和 `nm()` 的回退（当前语言 → en-us → 原名）不一致。统一成同一套回退。 */
 function handCN (h) {
   if (!h) return '';
-  if (h.i18n && h.i18n[S.lang]) return h.i18n[S.lang];
-  if (h.i18n && h.i18n['en-us']) return h.i18n['en-us'];
-  return h.name || '';
+  /* 第 151 轮：改用统一的 localized() 助手（与 nm() 一致），不再手写两段 if */
+  return localized(h.i18n) || h.name || '';
 }
 function handLabel (h) {
   const cn = handCN(h);
