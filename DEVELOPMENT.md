@@ -449,6 +449,15 @@ node bundle.js
 
 ## 九、更新记录
 
+**第一百三十三轮（GPT 的「删被原版层覆盖的死声明」—— `.tbtn` / `.btn` 里的旧 background/border）**
+- 上轮遗留的 `.tbtn`、`.btn` 的 `#1b2530` 背景是死声明（被原版层 `.btn,.tbtn,...{background:var(--c-lblack);border:0;border-radius:var(--g-r);color:#fff}` 覆盖）。
+- 删掉：
+  - `.tbtn` 的 `background:#1b2530` / `border:1px solid var(--line2)` / `border-radius:6px` / `color:var(--fg2)`
+  - `.btn` 的同批 `background` / `border` / `border-radius` / `color`
+  （保留 padding、font-size、transition、white-space、min-height 等布局属性）
+- **验证**：CDP computed style 改动前后一致 —— `.tbtn` bg `rgb(79,99,103)`、border `0px`、radius `6px`、color 白 ✅
+- 回归：`codex` / `jokers` / `forge` 全 ✅；`check-site` 28/28。
+
 **第一百三十二轮（GPT 的 UI 对齐线：剩余仍生效的旧深蓝色 `#1b2530` 等 → 原版色）**
 - 扫出仍生效（没被原版层覆盖）的旧深蓝硬编码：
   - `.slider` 背景 `#1b2530` → `var(--c-lblack)`、去描边、圆角 `--g-r`

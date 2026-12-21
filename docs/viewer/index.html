@@ -72,8 +72,9 @@ button,input,select{-webkit-tap-highlight-color:transparent}
 #clearSearch:hover{color:var(--fg);background:#ffffff12}
 .tbtools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .tbtn{
-  background:#1b2530;border:1px solid var(--line2);border-radius:6px;padding:5px 10px;
-  color:var(--fg2);transition:.15s;white-space:nowrap
+  /* 第 133 轮（gpt-6.3-astra：「删被原版层覆盖的死声明」）：旧 background #1b2530 / border / border-radius / color 删了 ——
+     视觉由原版层 `.btn,.tbtn,...{background:var(--c-lblack);border:0;border-radius:var(--g-r);color:#fff}` 统一。 */
+  padding:5px 10px;transition:.15s;white-space:nowrap
 }
 .tbtn:hover{border-color:var(--accent);color:var(--fg)}
 .tbtn.on{background:#12352b;border-color:var(--accent);color:var(--accent)}
@@ -180,8 +181,10 @@ table.kv td:last-child{font-family:var(--mono);font-size:11.5px;word-break:break
 .btns{display:flex;flex-wrap:wrap;gap:6px}
 .btn{
   /* 第 130 轮（gpt-6.3-astra 的 UI 对齐建议）：加统一最小高度，按钮不因内容差异而高低不一。
-     （min-width 没加 —— 小图标按钮 .mkx 会变宽，风险大。） */
-  background:#1b2530;border:1px solid var(--line2);border-radius:6px;padding:5px 10px;font-size:11.5px;color:var(--fg2);transition:.14s;
+     （min-width 没加 —— 小图标按钮 .mkx 会变宽，风险大。）
+     第 133 轮：旧 `background:#1b2530;border:1px solid var(--line2);border-radius:6px;color:var(--fg2)` 删了 ——
+     被原版层 `.btn,.tbtn,...{background:var(--c-lblack);border:0;border-radius:var(--g-r);color:#fff}` 覆盖，是死声明。 */
+  padding:5px 10px;font-size:11.5px;transition:.14s;
   min-height:28px
 }
 /* 第 121 轮（用户反馈「所有带其他颜色的都没有反馈」）：这里用 background 简写（以及 .btn.primary:hover），
