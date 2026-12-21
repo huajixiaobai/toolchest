@@ -449,6 +449,13 @@ node bundle.js
 
 ## 九、更新记录
 
+**第一百四十五轮（GPT 的「键盘可达性」再续：合成台折叠区标题 `.opt h4` 是 `<h4>` 只绑 onclick，补 tabindex/role + Enter/Space + aria-expanded）**
+- 与 142/144 轮同类：合成台 `section()` 的折叠标题是 `<h4>` 只绑 `onclick` —— Tab 聚焦不了、Enter 展不开/收不起这一组。
+- 修：`head` 加 `tabIndex=0`、`role=button`、`onkeydown`（Enter/Space → `toggleOpen(key)`）；
+  `applyOpen` 里同步标题的 `aria-expanded`（按真实展开状态）；CSS 加 `.opt h4:focus-visible{outline:2px solid var(--accent);outline-offset:2px}`。
+- **验证**（CDP）：`.opt h4` → `tabIndex:0`、`role:"button"`、初始 `aria-expanded:"true"`，Enter 后 `collapsed:true`、`aria-expanded:"false"` ✅
+- 回归：`forge` / `codex` / `jokers` / `modMaker` 全 ✅；`check-site` 28/28。
+
 **第一百四十四轮（GPT 的「键盘可达性」续：侧栏分类行 `.cat` 也是 div 不可 Tab 聚焦，补 tabindex/role + Enter/Space）**
 - 与 142 轮 `.cell` 同类：`renderSidebar()` 的 `row()` 创建 `<div class="cat">` 只绑 `onclick` → **Tab 聚焦不了、Enter 切换不了分类**
   （CDP 测 `.cat.tabIndex === -1`）。

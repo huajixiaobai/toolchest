@@ -2369,7 +2369,13 @@ function viewForge (root) {
     return S.forge.open;
   };
   const isOpen = (key) => !!openState()[key];
-  const applyOpen = (box, key) => { box.classList.toggle('collapsed', !isOpen(key)) };
+  const applyOpen = (box, key) => {
+    const open = isOpen(key);
+    box.classList.toggle('collapsed', !open);
+    /* 第 145 轮：标题的 aria-expanded 跟着展开/收起的真实状态走 */
+    const hd = box.querySelector('h4[role="button"]');
+    if (hd) hd.setAttribute('aria-expanded', String(open));
+  };
   const syncNav = () => {
     for (const b of nav.querySelectorAll('.nv[data-gkey]')) b.classList.toggle('on', isOpen(b.dataset.gkey));
     for (const g of groups) if (g.label && g.cur) g.cur.textContent = g.label();
@@ -2390,6 +2396,14 @@ function viewForge (root) {
     const chev = document.createElement('span'); chev.className = 'chev'; chev.textContent = '▾';
     head.appendChild(ttl); head.appendChild(cur); head.appendChild(chev);
     head.onclick = () => toggleOpen(key);
+    /* 第 145 轮（gpt-6.3-astra 的「键盘可达性」）：折叠区标题是 <h4> 只绑 onclick ——
+       Tab 聚焦不了、Enter 也展不开/收不起这一组。补 tabindex/role + Enter/Space（与 .cell/.cat 一致）。 */
+    head.tabIndex = 0;
+    head.setAttribute('role', 'button');
+    /* aria-expanded 由 applyOpen 按真实展开状态设置（第 145 轮） */
+    head.onkeydown = (e) => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleOpen(key); }
+    };
     box.appendChild(head);
     const body = document.createElement('div'); body.className = 'obody';
     box.appendChild(body);
