@@ -1199,12 +1199,21 @@ function search (list, q) {
 }
 
 const RARITY = ['', '普通', '罕见', '稀有', '传奇'];
+/* 第 128 轮（gpt-6.3-astra 主导的「重复设计」审查）：排序比较器写死了 `localeCompare(..., 'zh')` ——
+   用户配的是 e.g. en-us / ja / ko，按名排序却按中文规则。这里按 S.lang 推导排序 locale。 */
+function sortLocale () {
+  const l = String(S.lang || 'en-us').toLowerCase();
+  if (l.startsWith('zh')) return 'zh';
+  if (l.startsWith('ja')) return 'ja';
+  if (l.startsWith('ko')) return 'ko';
+  return 'en';
+}
 function sortItems (list, mode) {
   const arr = list.slice();
   const cmp = {
     order: (a, b) => (a.order - b.order) || a.id.localeCompare(b.id),
     orderDesc: (a, b) => (b.order - a.order) || a.id.localeCompare(b.id),
-    name: (a, b) => nm(a).localeCompare(nm(b), 'zh'),
+    name: (a, b) => nm(a).localeCompare(nm(b), sortLocale()),
     cost: (a, b) => ((b.cost ?? -1) - (a.cost ?? -1)) || (a.order - b.order),
     rarity: (a, b) => ((a.rarity ?? 9) - (b.rarity ?? 9)) || (a.order - b.order),
     id: (a, b) => a.id.localeCompare(b.id),
@@ -3254,7 +3263,7 @@ function viewData (root) {
     }
     else { va = a[key] ?? ''; vb = b[key] ?? ''; }
     if (typeof va === 'number' && typeof vb === 'number') return (va - vb) * dir;
-    return String(va).localeCompare(String(vb), 'zh') * dir;
+    return String(va).localeCompare(String(vb), sortLocale()) * dir;
   });
   const tbl = document.createElement('table'); tbl.className = 'data';
   const thead = document.createElement('thead'); const trh = document.createElement('tr');

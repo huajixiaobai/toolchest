@@ -449,6 +449,15 @@ node bundle.js
 
 ## 九、更新记录
 
+**第一百二十八轮（GPT 的「重复设计」线索 — 排序写死 `localeCompare(..., 'zh')` 不跟随 `S.lang`）**
+- 按 `gpt-6.3-astra` 的「找更多类似问题」建议，扫到两处写死中文排序：
+  - `sortItems` 的 `name` 比较器：`nm(a).localeCompare(nm(b), 'zh')`
+  - `viewData` 表格排序：`String(va).localeCompare(String(vb), 'zh')`
+- 修：新增 `sortLocale()` —— 按 `S.lang` 推导（`zh*`→'zh'、`ja`→'ja'、`ko`→'ko'、其余 'en'），两处改用它。
+- **验证**：`S.lang='en-us'` 按名排序 → `8 Ball, Abstract Joker, Acrobat, Ancient Joker, …`（英文顺序）；
+  `S.lang='zh_CN'` → `9霄云外, 八号球, 半张小丑, …`（中文顺序）✅
+- 回归：`codex` / `jokers` / `data` / `hands` 全 ✅；`check-site` 28/28、Lua 语义 10/10。
+
 **第一百二十七轮（GPT 主导：统一语言回退 `localized()` + 导出 JSON 的 name 跟随当前语言）**
 - 让 `gpt-6.3-astra` 看「导出 / 数据读取」的配置一致性，它确认：
   - `itemJSON(it)` 的 `name: nm(it, 'en-us')` **写死英文** 是真问题 → 改成 `nm(it, S.lang)`；新增 `nameEn`、`lang` 字段保持下游可用（`names` 仍保留全语言）。
