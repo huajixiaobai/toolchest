@@ -449,6 +449,18 @@ node bundle.js
 
 ## 九、更新记录
 
+**第一百三十七轮（GPT 的「搜索入口统一」—— 三处简单筛选各自手写、行为不一致，抽 `simpleFilter` 助手）**
+- 扫到 3 处「简单即时筛选」各自 `toLowerCase().includes(...)`：
+  - `forgeBaseList`（合成台「选择主体」搜索）
+  - 得分/盲注搜索（`paint(query)`）
+  - 选牌弹窗搜索（`scPickerList`）
+- **不一致**：4056 和 forgeBaseList **没 trim**（输入 `" joker "` 带空格不匹配），scPickerList 有 trim。
+- GPT 判定：**保留「高级查询 search()」与「简单筛选」两种语义**，不强统一到 `search()`（会改变查询语义），
+  但抽一个公共 `simpleFilter(list, q, textOf)` 助手统一简单筛选（含 trim + 空串）。
+- 改：新增 `simpleFilter`；三处都用它（保留各自的自定义搜索字段 textOf）。
+- **验证**：forge 搜索框输入 `" joker "`（带空格）→ 结果 102 条，与 `"joker"` 一致 ✅（之前带空格不匹配）。
+- 回归：`forge` / `scorePickOpen` / `scorePickScrollMobile` / `codex` 全 ✅；`check-site` 28/28。
+
 **第一百三十六轮（GPT 的「Deep link 校验」—— 非法 % 编码的 hash 导致 init 崩溃、整个页面白屏）**
 - 按 GPT 建议审查 deep link（hash）解析，发现真 bug：`applyHash()` 里 `decodeURIComponent(kv.slice(i+1))`
   **遇到非法编码**（如 `#q=%E0%A4%A`）会抛 `URIError` → 而 `init()` 第一件事就是 `applyHash()`

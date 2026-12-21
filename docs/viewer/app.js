@@ -1,4 +1,4 @@
-window.__APP_BUILD__ = "3065d2ce";
+window.__APP_BUILD__ = "77c74326";
 /* ============================================================================
  * Compile the game's own shaders — vanilla and mod — for WebGL.
  *
@@ -1920,6 +1920,15 @@ function search (list, q) {
     return true;
   });
 }
+/* 第 137 轮（gpt-6.3-astra：「搜索条件解析与过滤入口统一」）：项目里有 3 处「简单即时筛选」各自手写
+   `toLowerCase().includes(...)`，行为还不一致（有的 trim 有的没 trim，比如 4056 的得分盲注搜索会
+   把带空格的查询当不匹配）。GPT 判定：保留「高级查询 search()」与「简单筛选」两种语义，但抽一个
+   公共助手统一简单筛选的实现（保留各处自定义的搜索字段 textOf）。 */
+function simpleFilter (list, q, textOf) {
+  const s = String(q == null ? '' : q).trim().toLowerCase();
+  if (!s) return list;
+  return list.filter((it) => textOf(it).toLowerCase().includes(s));
+}
 
 const RARITY = ['', '普通', '罕见', '稀有', '传奇'];
 /* 第 128 轮（gpt-6.3-astra 主导的「重复设计」审查）：排序比较器写死了 `localeCompare(..., 'zh')` ——
@@ -2933,12 +2942,9 @@ function refreshForgeLists () {
 }
 const forgeType = (id) => FORGE_TYPES.find((t) => t.id === id) || FORGE_TYPES[0];
 const forgeBaseList = (typeId, q) => {
-  let list = ITEMS.filter((i) => i.cat === typeId);
-  if (q) {
-    const s = q.toLowerCase();
-    list = list.filter((i) => buildBlob(i).includes(s));
-  }
-  return list;
+  const list = ITEMS.filter((i) => i.cat === typeId);
+  /* 第 137 轮：走统一的 simpleFilter（含 trim；原来这里只 toLowerCase 不 trim） */
+  return simpleFilter(list, q, buildBlob);
 };
 function forgeBaseItem () {
   const b = BY_ID[S.forge.base];
@@ -4765,8 +4771,8 @@ function scBlindPicker () {
       '<span class="fx">' + esc(scBlindEffectText(it)) + '</span></span>' + tag + '</button>';
   };
   const paint = (query) => {
-    const s = (query || '').toLowerCase();
-    const hit = list.filter((i) => !s || (nm(i) + ' ' + scBlindEffectText(i) + ' ' + i.id).toLowerCase().includes(s));
+    /* 第 137 轮：走统一 simpleFilter（含 trim + 空串处理） */
+    const hit = simpleFilter(list, query, (i) => nm(i) + ' ' + scBlindEffectText(i) + ' ' + i.id);
     q('#scBlindList').innerHTML = rowHtml(null) + (hit.length ? hit.map(rowHtml).join('')
       : '<div class="hint" style="padding:14px">没有匹配的盲注</div>');
     /* 贴图滚到才画（IntersectionObserver 有 300px 提前量） */
@@ -5374,9 +5380,8 @@ function scPickerList () {
         (RANK_ID[A.rank] || 0) - (RANK_ID[B.rank] || 0);
     });
   }
-  if (q) {
-    list = list.filter((x) => (x.id + ' ' + (x.name || '') + ' ' + (x.source || '') + ' ' + (x.sourceName || '')).toLowerCase().includes(q));
-  }
+  /* 第 137 轮：走统一 simpleFilter（保留这处原本的搜索字段：id/name/source/sourceName） */
+  list = simpleFilter(list, q, (x) => x.id + ' ' + (x.name || '') + ' ' + (x.source || '') + ' ' + (x.sourceName || ''));
   return list;
 }
 
