@@ -449,6 +449,15 @@ node bundle.js
 
 ## 九、更新记录
 
+**第一百三十六轮（GPT 的「Deep link 校验」—— 非法 % 编码的 hash 导致 init 崩溃、整个页面白屏）**
+- 按 GPT 建议审查 deep link（hash）解析，发现真 bug：`applyHash()` 里 `decodeURIComponent(kv.slice(i+1))`
+  **遇到非法编码**（如 `#q=%E0%A4%A`）会抛 `URIError` → 而 `init()` 第一件事就是 `applyHash()`
+  → **init 中断、页面整个不渲染**。
+  - 实测（CDP 打开 `file:///…html#q=%E0%A4%A`）：修复前 `no __BALATRO__` 白屏；修复后正常渲染（`cells: 527`）✅
+- 修：`decodeURIComponent` 包 try/catch —— 坏编码的参数跳过，不影响其它参数。
+- 顺带确认：非法 `cat`/`source`（如手改 hash）只导致空列表，不崩 —— 可接受，未改。
+- 回归：`codex` / `jokers` / `langs` / `forge` 全 ✅；`check-site` 28/28。
+
 **第一百三十五轮（GPT 判定：默认值维护两处 —— `S_DEFAULTS` 提取，消除 hashString 的 `def` 重复）**
 - `hashString()` 里的 `const def = { tab:'codex', cat:'all', source:'all', sel:null, q:'', lang:'zh_CN' }`
   重复了 `S` 的初始值。GPT 指出风险：若改 S 的默认语言（比如 en-US），`def.lang` 不同步会**让分享中文页时省略 lang → 接收者得到错语言**。

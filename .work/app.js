@@ -1047,7 +1047,12 @@ function applyHash () {
   for (const kv of raw.split('&')) {
     const i = kv.indexOf('=');
     if (i < 0) continue;
-    map[kv.slice(0, i)] = decodeURIComponent(kv.slice(i + 1));
+    /* 第 136 轮（gpt-6.3-astra 的「Deep link 校验」）：以前 `decodeURIComponent` 遇到非法编码（如 %E0%A4%A）
+       会抛 URIError → init() 在 applyHash 处中断 → **整个页面不渲染**（实测白屏 no __BALATRO__）。
+       这里包 try/catch：坏编码的参数跳过，不影响其它参数。 */
+    let v;
+    try { v = decodeURIComponent(kv.slice(i + 1)) } catch (e) { continue }
+    map[kv.slice(0, i)] = v;
   }
   let touched = false;
   for (const [key, short] of HASH_KEYS) {
