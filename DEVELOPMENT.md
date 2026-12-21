@@ -449,6 +449,13 @@ node bundle.js
 
 ## 九、更新记录
 
+**第一百四十九轮（GPT 的「UI 收口」：残留的 999px 胶囊圆角统一成原版 `--g-r`）**
+- GPT 说过「`.mkhchip`、`.mktag` 的 999px 改为 `--g-r`」；mktag 在 131 轮改过了，剩下 3 处仍写着 `999px`：
+  - `.scblindtag`（盲注标签）→ `--g-r`
+  - `.mkpreset`（Mod 制作器预设胶囊）→ `--g-r`
+  - `.scpicklogchip`（选牌日志 chip）→ `--g-r`
+- 回归：`scorePickOpen` / `mkTypes` / `mkProject` / `codex` 全 ✅；`check-site` 28/28。
+
 **第一百四十八轮（GPT 的「键盘可达性」再续：合成台预览区 `.pvtop` 点一下放大是 div 只绑 onclick，补 tabindex/role + Enter/Space）**
 - `forge` 预览区 `.pvtop`（手机布局里叫「点一下放大」⤢）是 `<div>` 只绑 `onclick` —— Tab 聚焦不了。
 - 修：`pvtop` 加 `tabIndex=0`、`role=button`、`aria-label='放大/还原预览'`、`onkeydown`（Enter/Space → `pvtop.onclick()`）；

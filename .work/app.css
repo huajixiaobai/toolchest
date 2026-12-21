@@ -352,7 +352,7 @@ table.data td.id{font-family:var(--mono);font-size:11.5px;color:var(--fg2)}
 .scblindart canvas{display:block;image-rendering:pixelated}
 .scblindart.none{color:#5b6b73;font-size:18px;background:none;box-shadow:none}
 .scblindrow .scblindart{width:34px;height:34px;border-radius:var(--g-r)}   /* 第 140 轮：8px → --g-r */
-.scblindtag{flex:0 0 auto;font-style:normal;font-size:10.5px;letter-spacing:.5px;border-radius:999px;padding:2px 8px;white-space:nowrap}
+.scblindtag{flex:0 0 auto;font-style:normal;font-size:10.5px;letter-spacing:.5px;border-radius:var(--g-r);padding:2px 8px;white-space:nowrap}   /* 第 149 轮：999px 胶囊→--g-r */
 .scblindtag.score{background:#5a2a26;color:#ffb4ad}
 .scblindtag.play{background:#3a3320;color:#f3d9a0}
 .scblindtag.none{background:#2a3339;color:#9fb0c0}
@@ -438,8 +438,8 @@ table.data td.id{font-family:var(--mono);font-size:11.5px;color:var(--fg2)}
 .mklabel{font-size:11px;color:var(--fg3);letter-spacing:.3px;margin:2px 0 6px}
 /* ---- 预设库 ---- */
 .mkpresets{margin-bottom:12px}
-.mkpreset{display:inline-block;margin:0 6px 6px 0;font-size:12px;padding:6px 10px;border-radius:999px;
-  border:1px dashed #3d5261;background:#16202a;color:#bfe0ff;cursor:pointer;transition:.12s}
+.mkpreset{display:inline-block;margin:0 6px 6px 0;font-size:12px;padding:6px 10px;border-radius:var(--g-r);
+  border:1px dashed #3d5261;background:#16202a;color:#bfe0ff;cursor:pointer;transition:.12s}   /* 第 149 轮：999px 胶囊→--g-r */
 .mkpreset:hover{background-image:linear-gradient(var(--c-hover),var(--c-hover));color:#fff;transform:translateY(-1px)}   /* 第 141 轮：旧 #1d2c3a → 原版悬停叠层 */
 /* ---- 效果行：读得懂的句子 ---- */
 .mkfxlist{display:flex;flex-direction:column;gap:7px;margin-bottom:8px}
@@ -1000,7 +1000,7 @@ body{background:
 }
 .scpicklogempty{font-size:11.5px;color:#c3ccd1}
 .scpicklogchip{
-  border:0;border-radius:999px;background:var(--c-green);color:#12211a;font:inherit;font-size:11.5px;font-weight:700;
+  border:0;border-radius:var(--g-r);background:var(--c-green);color:#12211a;font:inherit;font-size:11.5px;font-weight:700;   /* 第 149 轮：999px 胶囊→--g-r */
   padding:3px 9px;cursor:pointer;box-shadow:var(--g-emboss);text-shadow:none
 }
 .scpicklogchip:hover{background-image:linear-gradient(var(--c-hover),var(--c-hover))}
