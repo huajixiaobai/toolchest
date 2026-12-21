@@ -449,6 +449,18 @@ node bundle.js
 
 ## 九、更新记录
 
+**第一百四十一轮（GPT 的「UI 收口 / 统一 hover 反馈」—— 一批旧蓝黑 hover 背景改原版 `--c-hover` 叠层）**
+- 按 GPT 的 P1「UI 收口」扫到一批 hover 还写着旧深蓝色（`#1a242e`/`#18232d`/`#1d2c3a`/`#1c2833`）的规则，统一成原版悬停叠层
+  `linear-gradient(var(--c-hover), var(--c-hover))`：
+  - `.cat:hover`（旧 #1a242e）
+  - `.atahead:hover`（旧 #18232d）
+  - `.mkpreset:hover`（旧 #1d2c3a）
+  - `.mkfx:hover` / `.mki:hover`（旧 #1c2833）
+- 另把得分页的盲注行 `.scblindrow` 整套旧色对齐原版：
+  - 背景 `#18232d` → `var(--c-black)`、`border:1px solid` → `border:0`、`border-radius:8px` → `var(--g-r)`
+  - `:hover` 背景 `#1d2a35` → `--c-hover` 叠层；`.on` 背景 `#12352b` → `var(--c-lblack)`
+- 回归：`codex` / `jokers` / `forge` / `modMaker` / `data` 全 ✅；`check-site` 28/28。
+
 **第一百四十轮（GPT 的「行为一致性检查」—— 状态往返无问题；顺手把零散圆角对齐原版 `--g-r`/`--g-r2`）**
 - 按 GPT 建议做「状态往返」核查：
   - hash/分享链接：`syncHash` 用 `history.replaceState`，不产生历史条目；`applyHash` 已有校验（tab 用 TABS、lang 用 D.meta.locales、sel 用 BY_ID）。浏览器后退正常。

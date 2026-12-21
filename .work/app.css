@@ -92,7 +92,7 @@ select.tbtn{padding:5px 6px}
   display:flex;align-items:center;gap:8px;padding:6px 12px 6px 14px;cursor:pointer;
   border-left:3px solid transparent;color:var(--fg2);transition:.12s;user-select:none
 }
-.cat:hover{background:#1a242e;color:var(--fg)}
+.cat:hover{background-image:linear-gradient(var(--c-hover),var(--c-hover));color:var(--fg)}   /* 第 141 轮：旧 #1a242e → 原版悬停叠层 */
 .cat.on{background:#16232c;border-left-color:var(--accent);color:var(--accent);font-weight:600}
 .cat .cnt{margin-left:auto;color:var(--fg3);font-size:11px;font-variant-numeric:tabular-nums}
 .cat.on .cnt{color:var(--accent)}
@@ -256,7 +256,7 @@ table.kv td:last-child{font-family:var(--mono);font-size:11.5px;word-break:break
 /* ---------- atlas ---------- */
 .atarow{background:#131c24;border:1px solid var(--line);border-radius:8px;margin-bottom:10px;overflow:hidden}
 .atahead{display:flex;align-items:center;gap:10px;padding:8px 12px;cursor:pointer;user-select:none}
-.atahead:hover{background:#18232d}
+.atahead:hover{background-image:linear-gradient(var(--c-hover),var(--c-hover))}   /* 第 141 轮：旧 #18232d → 原版悬停叠层 */
 .atahead .fn{font-family:var(--mono);font-size:12px}
 .atahead .dim{color:var(--fg3);font-size:11px}
 .atahead .spacer{flex:1}
@@ -363,10 +363,10 @@ table.data td.id{font-family:var(--mono);font-size:11.5px;color:var(--fg2)}
 .scblindpick,.scblindclear{flex:0 0 auto;min-height:38px}
 .scblindlist{display:flex;flex-direction:column;gap:6px;padding:10px}
 .scblindrow{display:flex;flex-direction:row;align-items:center;gap:10px;text-align:left;width:100%;min-height:56px;
-  background:#18232d;border:1px solid var(--line2);border-radius:8px;padding:8px 12px;cursor:pointer;transition:.12s}
+  background:var(--c-black);border:0;border-radius:var(--g-r);padding:8px 12px;cursor:pointer;transition:.12s}   /* 第 141 轮：旧 #18232d 蓝黑 → 原版色；border:0 + --g-r 圆角 */
 .scblindtext{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:2px}
-.scblindrow:hover{border-color:var(--accent);background:#1d2a35}
-.scblindrow.on{border-color:var(--accent);background:#12352b}
+.scblindrow:hover{background-image:linear-gradient(var(--c-hover),var(--c-hover))}   /* 第 141 轮：旧 #1d2a35 → 原版悬停叠层 */
+.scblindrow.on{background:var(--c-lblack)}   /* 第 141 轮：旧 #12352b → 原版色 */
 .scblindrow b{font-size:14px;color:#fff;font-weight:700;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .scblindrow .fx{font-size:12px;line-height:1.5;color:#b9c6cf}
 .scblindrow b .cur{font-style:normal;font-size:10px;background:#4bc292;color:#0d2118;border-radius:4px;padding:1px 5px;vertical-align:2px}
@@ -440,12 +440,12 @@ table.data td.id{font-family:var(--mono);font-size:11.5px;color:var(--fg2)}
 .mkpresets{margin-bottom:12px}
 .mkpreset{display:inline-block;margin:0 6px 6px 0;font-size:12px;padding:6px 10px;border-radius:999px;
   border:1px dashed #3d5261;background:#16202a;color:#bfe0ff;cursor:pointer;transition:.12s}
-.mkpreset:hover{background:#1d2c3a;border-color:var(--accent2,#009dff);color:#fff;transform:translateY(-1px)}
+.mkpreset:hover{background-image:linear-gradient(var(--c-hover),var(--c-hover));color:#fff;transform:translateY(-1px)}   /* 第 141 轮：旧 #1d2c3a → 原版悬停叠层 */
 /* ---- 效果行：读得懂的句子 ---- */
 .mkfxlist{display:flex;flex-direction:column;gap:7px;margin-bottom:8px}
 .mkfx{display:flex;flex-wrap:wrap;gap:6px;align-items:center;background:#18232d;border:1px solid var(--line2);
   border-left:3px solid #4a5b66;border-radius:9px;padding:8px 10px 8px 8px;transition:.12s}
-.mkfx:hover{background:#1c2833}
+.mkfx:hover{background-image:linear-gradient(var(--c-hover),var(--c-hover))}   /* 第 141 轮：旧 #1c2833 → 原版悬停叠层 */
 .mkfx-chips{border-left-color:#009dff}
 .mkfx-mult{border-left-color:#fe5f55}
 .mkfx-xmult{border-left-color:#f3b958}
@@ -486,7 +486,7 @@ table.data td.id{font-family:var(--mono);font-size:11.5px;color:var(--fg2)}
 .mkitems{display:flex;flex-direction:column;gap:2px;margin:8px 0;max-height:280px;overflow:auto;border:1px solid var(--line2);border-radius:8px;background:#141d26;padding:6px}
 .mkigrp{font-size:11px;letter-spacing:.04em;opacity:.72;padding:6px 6px 2px;position:sticky;top:0;background:#141d26}
 .mki{display:flex;align-items:center;gap:8px;padding:7px 8px;border-radius:6px;cursor:pointer;font-size:13px;min-height:38px}
-.mki:hover{background:#1c2833}
+.mki:hover{background-image:linear-gradient(var(--c-hover),var(--c-hover))}   /* 第 141 轮：旧 #1c2833 → 原版悬停叠层 */
 .mki.on{background:#123123;box-shadow:inset 0 0 0 1px #4bc29266}
 .mki .mkin{min-width:18px;text-align:right;opacity:.55;font-size:11px}
 .mki .mkiname{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
