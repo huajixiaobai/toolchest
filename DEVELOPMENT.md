@@ -449,6 +449,15 @@ node bundle.js
 
 ## 九、更新记录
 
+**第一百二十九轮（GPT 判定：展示语言跟随配置、数据语义允许固定 —— `descHTML` 收敛 + Mod 制作器状态文案不再写死 zh_CN）**
+- 把扫出来的写死 `zh_CN`/`en-us` 片段给 `gpt-6.3-astra` 判定：
+  - `toCSV` 的 `name_en`/`name_zh` 列 —— **有意固定 schema，保留**（双语列名本身有意义，改 S.lang 会破坏导出契约）。
+  - `descHTML` 手写回退 —— **收敛到 `localized(item.text) || []`**（行为等价：缺当前语言→en-us；空数组→空）。
+  - Mod 制作器的 `nm(mate, 'zh_CN')` 状态提示 —— **跟随 S.lang**：`nm(mate)` / `nm(src)`（`nm` 默认取 S.lang）；
+    6882 的 `nm(it, "zh_CN")` → `nm(it)`；`nameZh`（Mod 制作器 nameZh/textZh 字段）是数据语义 —— 保留。
+  - 8898 的 `it.text.zh_CN`（`textZh` 字段）是数据语义 —— 保留。
+- 回归：`codex` / `jokers` / `mkTypes` / `mkProject` 全 ✅；`check-site` 28/28。
+
 **第一百二十八轮（GPT 的「重复设计」线索 — 排序写死 `localeCompare(..., 'zh')` 不跟随 `S.lang`）**
 - 按 `gpt-6.3-astra` 的「找更多类似问题」建议，扫到两处写死中文排序：
   - `sortItems` 的 `name` 比较器：`nm(a).localeCompare(nm(b), 'zh')`

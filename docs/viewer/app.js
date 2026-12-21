@@ -1,4 +1,4 @@
-window.__APP_BUILD__ = "016e1d42";
+window.__APP_BUILD__ = "e902bcb3";
 /* ============================================================================
  * Compile the game's own shaders — vanilla and mod — for WebGL.
  *
@@ -1722,7 +1722,8 @@ function markup (line) {
   return out;
 }
 function descHTML (item) {
-  const arr = item.text && item.text[S.lang] ? item.text[S.lang] : (item.text && item.text['en-us']) || [];
+  /* 第 129 轮（gpt-6.3-astra）：手写回退收敛到统一的 localized() 助手（行为等价：缺失→en-us，空数组→空） */
+  const arr = localized(item.text) || [];
   if (!arr.length) return '<span style="color:var(--fg3)">—</span>';
   return arr.map((l) => `<span class="ln">${markup(l)}</span>`).join('');
 }
@@ -7592,7 +7593,7 @@ function mkClosestVanilla () {
     if (!hit) continue;
     const cfg = it.config || {};
     const nums = [pk(cfg), typeof cfg.extra === "number" ? cfg.extra : null];
-    if (nums.some((v) => typeof v === "number" && Math.abs(v - val) < 1e-6)) return { name: nm(it, "zh_CN"), id: it.id };
+    if (nums.some((v) => typeof v === "number" && Math.abs(v - val) < 1e-6)) return { name: nm(it), id: it.id };
   }
   return null;
 }
@@ -9164,17 +9165,17 @@ function mkItemAtCell (atlas, x, y) {
         const cur = artTarget === 'soul' ? MK.soul : MK.art;
         cell.className = 'mkcell' + (!cur.upload && cur.pos.x === x && cur.pos.y === y ? ' on' : '');
         const mate = artTarget === 'soul' ? null : mkItemAtCell(MK.art.atlas, x, y);
-        cell.title = 'x=' + x + ' y=' + y + (artTarget === 'soul' ? '（给立绘）' : '') + (mate ? ('\n这张图是「' + nm(mate, 'zh_CN') + '」—— 点它 = 照这张牌做（图 + 名字 + 效果 + 数值）\n按住 Shift 点 = 只换图') : '');
+        cell.title = 'x=' + x + ' y=' + y + (artTarget === 'soul' ? '（给立绘）' : '') + (mate ? ('\n这张图是「' + nm(mate) + '」—— 点它 = 照这张牌做（图 + 名字 + 效果 + 数值）\n按住 Shift 点 = 只换图') : '');
         if (mate) cell.className += ' hasitem';
         cell.onclick = (e) => {
           if (artTarget === 'soul') { mkSet({ soul: Object.assign({}, MK.soul, { atlas: MK.art.atlas, pos: { x, y }, upload: null, uploadName: '', frames: null }) }); return }
           if (mate && !e.shiftKey) {
             const rr2 = mkApplyCloneFrom(mate.id);
-            status('已照「' + nm(mate, 'zh_CN') + '」做了一份：图、名字、原文、数值都进来了（' + rr2.effects + ' 条效果 / ' + rr2.tKeys + ' 项专属设置）' + (rr2.effectName ? '；原版的效果名是「' + rr2.effectName + '」，但它的具体逻辑在游戏源码里是代码，这里只能给你名字和数值，剩下的在「它做什么」里自己配' : '') + (rr2.effects ? '' : '（另外这张牌没有可拆的数值，请在「它做什么」里挑一条效果）') + ' —— 想只换图就按住 Shift 点同一格。', 'ok');
+            status('已照「' + nm(mate) + '」做了一份：图、名字、原文、数值都进来了（' + rr2.effects + ' 条效果 / ' + rr2.tKeys + ' 项专属设置）' + (rr2.effectName ? '；原版的效果名是「' + rr2.effectName + '」，但它的具体逻辑在游戏源码里是代码，这里只能给你名字和数值，剩下的在「它做什么」里自己配' : '') + (rr2.effects ? '' : '（另外这张牌没有可拆的数值，请在「它做什么」里挑一条效果）') + ' —— 想只换图就按住 Shift 点同一格。', 'ok');
             return;
           }
           mkSet({ art: { atlas: MK.art.atlas, pos: { x, y }, upload: null, uploadName: '', frames: null, animated: false, weights: null, gen: null, delays: null, speed: 1 } });
-          if (mate) status('只换了贴图（这张图对应的「' + nm(mate, 'zh_CN') + '」的设置没动）—— 想连设置一起要，直接点这格（别按 Shift）。');
+          if (mate) status('只换了贴图（这张图对应的「' + nm(mate) + '」的设置没动）—— 想连设置一起要，直接点这格（别按 Shift）。');
         };
         grid.appendChild(cell);
         if (IO) { cell._paint = () => paintCell(cell, x, y); IO.observe(cell) } else paintCell(cell, x, y);
@@ -9325,7 +9326,7 @@ function mkItemAtCell (atlas, x, y) {
     if (ch) {
       const src = MK.cloneFrom ? BY_ID[MK.cloneFrom] : null;
       ch.innerHTML = src
-        ? ('已照「' + esc(nm(src, 'zh_CN')) + '」复制了一份 —— <b>下面所有内容都能继续改</b>（贴图 / 名字 / 原文 / 效果 / 价格 / 稀有度 / 权重 / 这个类型的专属设置），这个标记只是备注，不是锁。想换个起点就再选一张或点别的图格子。')
+        ? ('已照「' + esc(nm(src)) + '」复制了一份 —— <b>下面所有内容都能继续改</b>（贴图 / 名字 / 原文 / 效果 / 价格 / 稀有度 / 权重 / 这个类型的专属设置），这个标记只是备注，不是锁。想换个起点就再选一张或点别的图格子。')
         : '';
     }
     if (!MK.luaDirty) { const ta2 = q('#mkLua'); if (ta2) ta2.value = mkLua() }
