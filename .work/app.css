@@ -399,16 +399,16 @@ table.data td.id{font-family:var(--mono);font-size:11.5px;color:var(--fg2)}
 .maker{display:grid;grid-template-columns:312px minmax(0,1fr);gap:16px;align-items:start}
 @media(max-width:900px){.maker{grid-template-columns:minmax(0,1fr)}}
 /* ---- 顶部标题条：类型胶囊 + 实时摘要 ---- */
-.mkhead{background:linear-gradient(180deg,#1b2733,#16202a);border:1px solid var(--line);border-radius:12px;
-  padding:12px 14px;margin-bottom:14px;box-shadow:0 6px 18px #00000055}
+.mkhead{background:var(--c-set);border:0;border-radius:var(--g-r);
+  padding:12px 14px;margin-bottom:14px;box-shadow:var(--g-shadow)}   /* 第 131 轮（gpt-6.3-astra）：旧蓝黑渐变 → 原版色 var(--c-set)；细描边去、圆角/阴影用原版 */
 .mkhtitle{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:9px}
 .mkhtitle b{font-size:17px;color:#fff;text-shadow:var(--g-txt);letter-spacing:.4px}
 .mkhtitle span{font-size:12px;color:var(--fg3)}
 .mkhchips{display:flex;flex-wrap:wrap;gap:6px}
-.mkhchip{font-size:12px;padding:5px 10px;border-radius:999px;border:1px solid var(--line2);background:#18232d;
-  color:var(--fg2);cursor:pointer;transition:.12s}
-.mkhchip:hover{color:#fff;border-color:var(--accent2,#009dff)}
-.mkhchip.on{background:linear-gradient(180deg,#3aa07a,#2a7f60);border-color:#4bc292;color:#06170f;font-weight:700}
+.mkhchip{font-size:12px;padding:5px 10px;border-radius:var(--g-r);border:0;background:var(--c-lblack);
+  color:var(--fg2);cursor:pointer;transition:.12s}   /* 第 131 轮：旧蓝黑底+999px胶囊 → 原版色 var(--c-lblack) + --g-r 圆角、去描边 */
+.mkhchip:hover{color:#fff;background-image:linear-gradient(var(--c-hover),var(--c-hover))}   /* 第 131 轮：hover 用原版悬停叠层（去描边后仍要有反馈） */
+.mkhchip.on{background:var(--c-green);color:#06170f;font-weight:700}   /* 第 131 轮：渐变 → 原版色 --c-green */
 .mkhsum{margin-top:10px;font-size:12px;color:#cfd8de;line-height:1.6}
 .mkhsum b{color:#fff}
 .mkhsum code{background:#0f1720;border:1px solid var(--line2);border-radius:5px;padding:1px 6px;font-size:11px;color:#9fd8ff}
@@ -416,9 +416,9 @@ table.data td.id{font-family:var(--mono);font-size:11.5px;color:var(--fg2)}
 .mkleft{display:flex;flex-direction:column;gap:12px;position:sticky;top:0}
 @media(max-width:900px){.mkleft{position:static;order:-1}}
 .mkright{display:flex;flex-direction:column;gap:12px}
-.mkpv{position:relative;border-radius:12px;padding:14px 12px 12px;text-align:center;overflow:hidden;
-  background:radial-gradient(120% 90% at 50% 0%,#22303d 0%,#141d26 62%,#101820 100%);
-  border:1px solid var(--line);box-shadow:0 10px 24px #00000066}
+.mkpv{position:relative;border-radius:var(--g-r);padding:14px 12px 12px;text-align:center;overflow:hidden;
+  background:var(--c-black);   /* 第 131 轮（gpt-6.3-astra）：旧径向渐变 → 原版色 var(--c-black)；去细描边、圆角/阴影用原版 */
+  border:0;box-shadow:var(--g-shadow)}
 .mkpv::after{content:"";position:absolute;inset:0;pointer-events:none;
   background:repeating-linear-gradient(45deg,#ffffff05 0 10px,transparent 10px 20px)}
 .mkpvbox{display:flex;align-items:center;justify-content:center;min-height:168px;position:relative;z-index:1}
@@ -426,8 +426,8 @@ table.data td.id{font-family:var(--mono);font-size:11.5px;color:var(--fg2)}
 .mkpvline{position:relative;z-index:1;text-align:left;margin-top:10px}
 .mkpvname{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .mkpvname b{color:#fff;font-size:15px;text-shadow:var(--g-txt)}
-.mktag{font-style:normal;font-size:10.5px;border-radius:999px;padding:1px 7px;background:#2a3742;color:#cfe0ec}
-.mkpvfx{margin-top:5px;font-size:12px;line-height:1.6;color:#c6d3dc}
+.mktag{font-style:normal;font-size:10.5px;border-radius:var(--g-r);padding:1px 7px;background:var(--c-lblack);color:var(--fg2)}   /* 第 131 轮：999px 胶囊→--g-r、偏蓝文字→--fg2 */
+.mkpvfx{margin-top:5px;font-size:12px;line-height:1.6;color:var(--fg2)}   /* 第 131 轮：偏蓝文字 → --fg2 */
 /* ---- 段落标题 ---- */
 .mkright .opt{border-radius:12px}
 .mkright .opt h4{font-size:13.5px}
@@ -811,15 +811,15 @@ kbd{background:#1b2530;border:1px solid var(--line2);border-bottom-width:2px;bor
 .modsview .glabel{font-size:11px;text-transform:uppercase;letter-spacing:.09em;color:var(--fg3);margin-top:4px}
 .drop{
   border:1.5px dashed var(--line2);border-radius:12px;padding:20px 18px 18px;text-align:center;
-  background:linear-gradient(180deg,#18222c,#141c25);transition:.15s
+  background:var(--c-black);transition:.15s   /* 第 131 轮（gpt-6.3-astra）：旧蓝黑渐变 → 原版色；虚线保留（拖放区语义） */
 }
-.drop.over{border-color:var(--accent);background:#152a29;box-shadow:inset 0 0 0 1px #4bc29255}
+.drop.over{border-color:var(--accent);background:var(--c-lblack);box-shadow:inset 0 0 0 1px #4bc29255}   /* 第 131 轮：悬停底色 → --c-lblack */
 .drop .big{font-size:26px;line-height:1;color:var(--accent);opacity:.85}
 .drop .t{font-size:13px;margin-top:9px}
 .drop .s{font-size:11.5px;color:var(--fg3);margin-top:5px}
 .dropbtns{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:13px}
 .modlist{display:flex;flex-direction:column;gap:10px}
-.modcard{border:1px solid var(--line);border-radius:var(--radius);background:linear-gradient(180deg,#18222c,#141c25);padding:11px 13px}
+.modcard{border:0;border-radius:var(--g-r);background:var(--c-set);padding:11px 13px}   /* 第 131 轮：旧蓝黑渐变 → 原版色 var(--c-set)；去细描边 */
 .modcard .mh{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .modcard .mh b{font-size:13.5px}
 .modcard .mh .mid{font-family:var(--mono);font-size:11px;color:var(--fg3)}

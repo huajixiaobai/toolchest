@@ -449,6 +449,19 @@ node bundle.js
 
 ## 九、更新记录
 
+**第一百三十一轮（GPT 的 UI 对齐表：Mod 制作器/Mod 卡片/拖放区 的旧蓝黑渐变改原版色）**
+- 让 `gpt-6.3-astra` 看剩余的旧主题渐变块，它给出替换表并提示「灰绿底比旧蓝黑亮，检查小字号文字」。
+- 按它的表改：
+  - `.mkhead` → `var(--c-set)`、`border:0`、`border-radius:var(--g-r)`、`box-shadow:var(--g-shadow)`
+  - `.mkpv` → `var(--c-black)`、`border:0`、圆角/阴影 `--g-r`/`--g-shadow`
+  - `.modcard` → `var(--c-set)`、去描边
+  - `.drop` → `var(--c-black)`（虚线保留）；`.drop.over` → `var(--c-lblack)`
+  - `.mkhchip` → `var(--c-lblack)`、圆角 `--g-r`、去描边；`.mkhchip:hover` → 原版悬停叠层；`.mkhchip.on` → `var(--c-green)`
+  - `.mktag` → `--g-r` 圆角、`var(--c-lblack)` 底、`var(--fg2)` 字；`.mkpvfx` 偏蓝文字 → `var(--fg2)`
+- **验证**（CDP computed）：`.mkhead` bg `rgb(66,78,84)`=`#424e54`（c-set）、radius 6px、border 0；
+  `.mkpv`/`.drop` bg `rgb(55,66,68)`=`#374244`（c-black）✅
+- 回归：`modImport` / `modView` / `modForge` / `modDrop` / `modMaker` / `codex` 全 ✅；`check-site` 28/28。
+
 **第一百三十轮（GPT 的 UI 对齐建议收尾：胶囊徽章/标签统一原版圆角去描边 + 按钮统一最小高度）**
 - 按 `gpt-6.3-astra` 在 125 轮的 UI 对齐建议里头剩下的几条：
   - `.cell .badge` / `.cell .eyebrow` / `.tag`：胶囊圆角 9px / 10px + 1px 细描边 → 统一原版圆角 `var(--g-r)`（6px）、去掉描边（`border:0`）。
