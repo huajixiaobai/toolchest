@@ -20,10 +20,8 @@
 *{box-sizing:border-box}
 html,body{margin:0;height:100%}
 body{
-  background:
-    radial-gradient(1200px 600px at 15% -10%, #1d3040 0%, transparent 60%),
-    radial-gradient(900px 500px at 100% 0%, #241c33 0%, transparent 55%),
-    var(--bg);
+  /* 第 125 轮：旧主题的蓝紫径向渐变已删 —— 背景由「原版样式层」的 body{background:…}（深灰绿）统一覆盖；
+     这里不再重复写一套（否则只是被后面覆盖掉的死声明）。 */
   color:var(--fg); font-family:var(--sans); font-size:13.5px; line-height:1.5;
   overflow:hidden;
 }
@@ -135,8 +133,8 @@ select.tbtn{padding:5px 6px}
   background:linear-gradient(180deg,#18222c,#141c25);border:1px solid var(--line);border-radius:var(--radius);
   padding:8px 8px 7px;text-align:center;cursor:pointer;transition:.14s;position:relative;overflow:hidden
 }
-.cell:hover{border-color:var(--accent);transform:translateY(-2px);box-shadow:0 6px 18px #0007}
-.cell.on{border-color:var(--accent);background:#16262a}
+.cell:hover{border-color:var(--accent);transform:translateY(-2px);box-shadow:var(--g-shadow)}   /* 第 125 轮：模糊阴影 → 原版硬阴影 */
+.cell.on{border-color:var(--accent);background:var(--c-lblack)}   /* 第 125 轮：暗青底 → 原版色 */
 .cell canvas{display:block;margin:0 auto;image-rendering:pixelated;filter:drop-shadow(0 3px 5px #0008)}
 .cell .nm{margin-top:7px;font-size:12px;color:var(--fg);font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cell .meta{font-size:10.5px;color:var(--fg3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -150,7 +148,7 @@ select.tbtn{padding:5px 6px}
 }
 
 /* ---------- detail panel ---------- */
-.dhead{padding:14px 16px 10px;border-bottom:1px solid var(--line);background:linear-gradient(180deg,#18232d,#131b23);position:sticky;top:0;z-index:5}
+.dhead{padding:14px 16px 10px;border-bottom:1px solid var(--line);background:var(--c-black);position:sticky;top:0;z-index:5}   /* 第 125 轮：蓝黑渐变 → 原版纯色 */
 .dhead .row1{display:flex;gap:14px;align-items:flex-start}
 .dhead canvas{image-rendering:pixelated;filter:drop-shadow(0 6px 14px #000a);flex:0 0 auto}
 .dhead h3{margin:0 0 4px;font-size:16px;line-height:1.25}
@@ -179,10 +177,10 @@ table.kv td:last-child{font-family:var(--mono);font-size:11.5px;word-break:break
 /* 第 121 轮（用户反馈「所有带其他颜色的都没有反馈」）：这里用 background 简写（以及 .btn.primary:hover），
    它的优先级比统一的 `.btn:hover{background-image:...}` 高（0,3,0 > 0,2,0）→ 把 hover 的深色叠层
    background-image 重置成 none。改成 background-color 就不会清掉叠层。 */
-.btn:hover{border-color:var(--accent);color:var(--fg);background-color:#1d2b34}
-.btn.primary{background:#12352b;border-color:var(--accent);color:var(--accent)}
-/* 第 121 轮：旧的 `.btn.primary:hover{background:#17453a}` 已删 —— 它优先级比 `.btn:hover` 高，把蓝色底的
-   hover 染成绿色且重置 background-image。现在 hover = 蓝色底 + 统一的深色叠层（--c-hover）。 */
+/* 第 125 轮（gpt-6.3-astra 的 UI 对齐建议）：旧层的 `.btn:hover{...border-color:var(--accent);color:var(--fg);background-color:#1d2b34}`
+   和旧 `.btn.primary{...color:var(--accent)}`（蓝底绿字）已删 —— 视觉由「原版样式层」统一：
+   hover 只靠 :is(...):hover{filter:brightness(.75)} + background-image 深色叠层；.btn.primary 由下方
+   `.btn.primary{background-color:var(--c-blue)}` 统一成蓝色、字色由 `.btn.primary,...{color:#fff}` 设。 */
 .hint{color:var(--fg3);font-size:11px;margin-top:6px;line-height:1.5}
 
 /* ---------- forge ---------- */

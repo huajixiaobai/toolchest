@@ -1,4 +1,4 @@
-window.__APP_BUILD__ = "e26331d3";
+window.__APP_BUILD__ = "a389eb8b";
 /* ============================================================================
  * Compile the game's own shaders — vanilla and mod — for WebGL.
  *
@@ -3907,7 +3907,7 @@ function viewHands (root) {
       holder.appendChild(mini);
     }
     const nameTd = document.createElement('td');
-    nameTd.innerHTML = `<b>${esc(h.i18n[S.lang] || h.name)}</b>${h.visible ? '' : ' <span class="tag">隐藏牌型</span>'}`;
+    nameTd.innerHTML = `<b>${esc(handCN(h))}</b>${h.visible ? '' : ' <span class="tag">隐藏牌型</span>'}`;
     tr.appendChild(nameTd);
     const exTd = document.createElement('td'); exTd.appendChild(holder); tr.appendChild(exTd);
     /* 第 88 轮（gpt-6.3-astra 复审）：Balatro 的得分是 筹码 × 倍率，不是「筹码 + 倍率」。
@@ -5817,10 +5817,14 @@ function scSyncHand () {
   SC.hand = d || 'High Card';
 }
 
-/* ---- 牌型的中文名（图鉴数据里每种牌型都有 5 种语言的 i18n） ---- */
+/* ---- 牌型本地化名（图鉴数据里每种牌型都有 5 种语言的 i18n） ----
+   第 125 轮（gpt-6.3-astra 主导「重复设计」审查）：以前 `handCN` 回退 zh_CN、`viewHands` 回退 h.name，
+   和 `nm()` 的回退（当前语言 → en-us → 原名）不一致。统一成同一套回退。 */
 function handCN (h) {
-  const cn = (h && h.i18n && (h.i18n[S.lang] || h.i18n.zh_CN)) || (h && h.name) || '';
-  return cn;
+  if (!h) return '';
+  if (h.i18n && h.i18n[S.lang]) return h.i18n[S.lang];
+  if (h.i18n && h.i18n['en-us']) return h.i18n['en-us'];
+  return h.name || '';
 }
 function handLabel (h) {
   const cn = handCN(h);

@@ -449,6 +449,17 @@ node bundle.js
 
 ## 九、更新记录
 
+**第一百二十五轮（GPT 主导：语言回退统一 + 清旧主题残留 + 按钮/卡片 UI 对齐原版）**
+- 按 `gpt-6.3-astra` 的「重复设计」+「原版 UI 风格」建议做：
+  - **语言回退不统一**：`nm()` = 当前语言→en-us→原名；`viewHands` 却回退 `h.name`；`handCN` 却回退 `zh_CN`。
+    修：`handCN` 改为统一回退（当前语言→en-us→name），`viewHands` 改用 `handCN(h)`。
+  - **旧主题残留**：删掉 `body{background: 蓝紫径向渐变}`（被原版层的深灰绿覆盖，是死声明）；删 `:root` 里 17 个重复变量（上轮已做）。
+  - **按钮**：删旧 `.btn:hover{...border-color:var(--accent);color:var(--fg);background-color:#1d2b34}` 和旧 `.btn.primary{...color:var(--accent)}`（蓝底绿字）——
+    统一靠 `:is(...):hover{filter:brightness(.75)}` + background-image 叠层 + `.btn.primary{background-color:var(--c-blue)}`。
+  - **卡片**：`.cell:hover` 模糊阴影 `0 6px 18px` → `var(--g-shadow)` 硬阴影；`.cell.on` 暗青底 `#16262a` → `var(--c-lblack)`；`.dhead` 蓝黑渐变 → `var(--c-black)`。
+- GPT 还指出：`.cell` 的 `background:linear-gradient(...)` 两边重复、`#topbar` 等仍有旧层渐变 —— 记录在案，后续继续清。
+- 回归：`codex` / `jokers` / `hands` / `forge` / `editions` 全 ✅；`check-site` 28/28。
+
 **第一百二十四轮（GPT 建议的「跨语言搜索」—— 默认只搜当前语言 + 可开跨语言开关）**
 - 第 123 轮 GPT 指出：`buildBlob` 无条件把全部语言塞进搜索索引 —— 用户配的是主语言，却可能「搜到了却看不到词」。
 - 按它建议做：
