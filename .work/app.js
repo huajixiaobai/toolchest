@@ -2078,6 +2078,13 @@ function renderSidebar () {
     el.innerHTML = `<span class="k">${icon}</span><span>${esc(name)}</span>${n == null ? '' : `<span class="cnt">${n}</span>`}`;
     if (title) el.title = title;
     el.onclick = onclick;
+    /* 第 144 轮（gpt-6.3-astra 的「键盘可达性」）：侧栏分类行 `.cat` 是 div + onclick —— Tab 聚焦不了、
+       Enter 也切不了分类（142 轮给 `.cell` 修过同类）。这里补 tabindex/role + Enter/Space。 */
+    el.tabIndex = 0;
+    el.setAttribute('role', 'button');
+    el.onkeydown = (e) => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onclick(); }
+    };
     sb.appendChild(el);
     return el;
   };

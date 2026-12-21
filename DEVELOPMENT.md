@@ -449,6 +449,15 @@ node bundle.js
 
 ## 九、更新记录
 
+**第一百四十四轮（GPT 的「键盘可达性」续：侧栏分类行 `.cat` 也是 div 不可 Tab 聚焦，补 tabindex/role + Enter/Space）**
+- 与 142 轮 `.cell` 同类：`renderSidebar()` 的 `row()` 创建 `<div class="cat">` 只绑 `onclick` → **Tab 聚焦不了、Enter 切换不了分类**
+  （CDP 测 `.cat.tabIndex === -1`）。
+- 修：`row()` 给对方加 `tabIndex=0`、`role=button`、`onkeydown`（Enter/Space → `onclick()`）；CSS 加
+  `.cat:focus-visible{outline:2px solid var(--accent);outline-offset:2px}`。
+- 顺带确认 `.cat.on` 的 computed 背景是 `rgb(254,95,85)`（原版 `--c-red`）—— 之前 140 轮改的 `.tbtn.on,.cat.on{background-color:var(--c-red)}` 生效了，不是旧暗色。
+- **验证**（CDP）：`.cat` → `tabIndex:0`、`role:"button"`、`.focus()` 成功、Enter 后 `state.cat = "Joker"` ✅
+- 回归：`codex` / `jokers` / `search` / `forge` / `mobile` 全 ✅；`check-site` 28/28。
+
 **第一百四十三轮（GPT 的「键盘可达性：Esc 关闭后焦点是否归位」—— 得分弹窗关闭后焦点没回到触发按钮）**
 - 得分计算器的选牌弹窗（`scPick`）：打开时 `#scPickQ.focus()` 把焦点移进弹窗；但 `closeScPicker()` 只移除 DOM ——
   **焦点没有归还**（落到 body）。

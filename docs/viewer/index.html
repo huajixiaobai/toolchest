@@ -1130,6 +1130,8 @@ select option{background:#374244;color:#f2f6f8}
 /* 第 142 轮（gpt-6.3-astra「键盘可达性」）：图鉴卡片的键盘焦点指示 —— 原来没有 :focus 样式，
    Tab 到 .cell 时看不到焦点在哪。用原版强调色画一个清晰的外框。 */
 .cell:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+/* 第 144 轮：侧栏分类行 .cat 的键盘焦点指示（原来没有 :focus 样式） */
+.cat:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 /* Start screen for the web build. Uses the same palette as the viewer.
    ── 布局要点（踩过坑，别改回去）─────────────────────────────────────────
    #boot 是 fixed 满屏的滚动容器。**不能用 align-items:center**：卡片比屏幕高时，
