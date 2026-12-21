@@ -3973,8 +3973,10 @@ function scBlindRule (it) {
   return SC_BLIND_RULES_EXTRA[key] || SC_BLIND_RULES[key] || null;
 }
 function scSuitName (en) {
-  const m = D.loc && D.loc[S.lang] && D.loc[S.lang].misc;
-  return (m && m.suits_plural && m.suits_plural[en]) || en;
+  /* 第 150 轮（gpt-6.3-astra：「语言回退统一」）：以前只回退到英文原词 `en`，没回退 en-us 的本地化 ——
+     与 `localized()`（当前语言→en-us→原名）不一致。补 en-us 回退。 */
+  const pick = (code) => { const m = D.loc && D.loc[code] && D.loc[code].misc; return m && m.suits_plural && m.suits_plural[en]; };
+  return pick(S.lang) || pick('en-us') || en;
 }
 /** 声明式削弱：与 blind.lua:625-645 一一对应（mod 的盲注同样走这里） */
 function scSpecDebuffs (card, spec) {

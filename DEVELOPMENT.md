@@ -449,6 +449,14 @@ node bundle.js
 
 ## 九、更新记录
 
+**第一百五十轮（GPT 的「语言回退统一」再补一处：`scSuitName` 只回退英文原词、没回退 en-us 本地化）**
+- 按「已配置的主语言」一致性扫 `D.loc` 的读取点，发现 `scSuitName(en)`：
+  `const m = D.loc[S.lang].misc; return (m.suits_plural[en]) || en;` —— 缺当前语言时**直接退到英文原词**（`Clubs`），
+  没有像 `localized()` 那样先回退 `en-us` 的本地化。
+- 修：`pick(S.lang) || pick('en-us') || en`。
+- 说明：实测 5 个 locale（en-us/zh_CN/zh_TW/ja/ko）都有 `misc.suits_plural`，所以这是**防御性统一**（行为不变）。
+- 回归：`scoreState` / `scoreCalc` / `codex` 全 ✅；`check-site` 28/28。
+
 **第一百四十九轮（GPT 的「UI 收口」：残留的 999px 胶囊圆角统一成原版 `--g-r`）**
 - GPT 说过「`.mkhchip`、`.mktag` 的 999px 改为 `--g-r`」；mktag 在 131 轮改过了，剩下 3 处仍写着 `999px`：
   - `.scblindtag`（盲注标签）→ `--g-r`
