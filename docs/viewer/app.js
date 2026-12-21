@@ -1,4 +1,4 @@
-window.__APP_BUILD__ = "1e8ec632";
+window.__APP_BUILD__ = "a1dd5bb4";
 /* ============================================================================
  * Compile the game's own shaders — vanilla and mod — for WebGL.
  *
@@ -763,7 +763,6 @@ const S = {
   anim: { on: false, t: 0, speed: 4, seconds: 2.5, pingpong: true, fps: 20, loop: 'auto' },
   gifBg: null,
   rawSize: false,
-  view: 'grid',
   forge: {
     baseType: 'PlayingCard',
     base: 'S_A',
@@ -2856,8 +2855,11 @@ function viewCodex (root) {
   root.appendChild(head);
 
   if (!list.length) { root.appendChild(emptyNote('没有匹配的条目，试试搜索别的关键词。')); return; }   /* 第 138 轮：统一走 emptyNote 助手 */
+  /* 第 139 轮（gpt-6.3-astra：「死状态 / 重复设计」）：`S.view`（grid/small/large）从最初提交就有，
+     但**没有任何 UI 设置它**（永远是默认 'grid'）→ `.grid.small`/`.grid.large` 的 CSS 也永远用不上。
+     删掉这个死状态与对应的 class 拼接。 */
   const grid = document.createElement('div');
-  grid.className = 'grid' + (S.view === 'small' ? ' small' : S.view === 'large' ? ' large' : '');
+  grid.className = 'grid';
   for (const it of list) grid.appendChild(cellEl(it));
   root.appendChild(grid);
 }

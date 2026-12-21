@@ -131,8 +131,7 @@ select.tbtn{padding:5px 6px}
 
 /* ---------- grid ---------- */
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:10px}
-.grid.small{grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
-.grid.large{grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:14px}
+/* 第 139 轮：`.grid.small` / `.grid.large` 删了 —— 它们只被死状态 `S.view` 使用（从来没有 UI 设置 S.view）。 */
 .cell{
   /* 第 126 轮（gpt-6.3-astra：「按职责分层、删旧视觉声明」）：旧 background 渐变删了（背景由 原版样式层 的 .cell 提供）；
      只留布局/边框。hover 的 transform 由原版层的 .cell:hover 提供（-9px），这里不重复写。 */

@@ -449,6 +449,13 @@ node bundle.js
 
 ## 九、更新记录
 
+**第一百三十九轮（「死状态 / 重复设计」：`S.view` 从没被 UI 设置过 → 清理死状态与不可达的 `.grid.small/.grid.large`）**
+- 先实测 `render()` 每次的耗时：全量 6ms / 切 Joker 分类 3ms / 全部 5ms —— 很快，说明之前用户说的「卡顿」不是 JS 主线程的问题（可能与真机 GPU/大图解码有关，见 119/122 轮记录）。
+- 扫到：`S.view`（`'grid'|'small'|'large'`）**从最初提交就有，但整个 app.js 没有任何 UI 设置它**（只用 `grid.className = 'grid' + (S.view===… )`）→
+  `.grid.small` / `.grid.large` 的 CSS 永远用不上。
+- 修：删 `S.view` 状态；`viewCodex` 里 grid 的 className 直接 `'grid'`；删 `.grid.small` / `.grid.large` 两条死 CSS。
+- 回归：`codex` / `jokers` / `search` / `forge` / `data` 全 ✅；`check-site` 28/28。
+
 **第一百三十八轮（GPT 的「空状态 UI 复用」—— 抽 `emptyNote` 助手 + `viewData` 空列表补空状态）**
 - 扫到：空状态样式 `.empty-note` 只有 codex 用（2137 那处手写 `Object.assign(createElement…)`），
   其它视图（mods 用 `.hint`、盲注搜索用 `.hint` + 内联 padding）各写各的。
