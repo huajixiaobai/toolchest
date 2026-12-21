@@ -1,4 +1,4 @@
-window.__APP_BUILD__ = "4da5ae2a";
+window.__APP_BUILD__ = "0d96446f";
 /* ============================================================================
  * Compile the game's own shaders — vanilla and mod — for WebGL.
  *
@@ -3230,6 +3230,12 @@ function viewForge (root) {
     const pvtop = document.createElement('div'); pvtop.className = 'pvtop';
     left.appendChild(pvtop);
     pvtop.onclick = () => pvtop.classList.toggle('zoom');
+    /* 第 148 轮（gpt-6.3-astra 的「键盘可达性」）：合成台预览区 `.pvtop` 点一下放大（右下 ⤢）——
+       是 div 只绑 onclick，Tab 聚焦不了。补 tabindex/role + Enter/Space。 */
+    pvtop.tabIndex = 0;
+    pvtop.setAttribute('role', 'button');
+    pvtop.setAttribute('aria-label', '放大/还原预览');
+    pvtop.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pvtop.onclick(); } };
     const t = document.createElement('div'); t.className = 'pvhead';
     t.dataset.role = 'pvhead';
     t.style.cssText = 'font-size:12px;color:var(--fg3);margin-bottom:10px';

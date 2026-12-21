@@ -1126,3 +1126,5 @@ select option{background:#374244;color:#f2f6f8}
 .atahead:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 /* 第 147 轮：数据总表的行 / 表头的键盘焦点指示（键盘可达性） */
 table.data tbody tr:focus-visible, table.data th:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+/* 第 148 轮：合成台预览区 .pvtop 的键盘焦点指示（可点击放大预览） */
+.pvtop:focus-visible{outline:2px solid var(--accent);outline-offset:2px}

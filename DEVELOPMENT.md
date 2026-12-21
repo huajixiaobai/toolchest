@@ -449,6 +449,13 @@ node bundle.js
 
 ## 九、更新记录
 
+**第一百四十八轮（GPT 的「键盘可达性」再续：合成台预览区 `.pvtop` 点一下放大是 div 只绑 onclick，补 tabindex/role + Enter/Space）**
+- `forge` 预览区 `.pvtop`（手机布局里叫「点一下放大」⤢）是 `<div>` 只绑 `onclick` —— Tab 聚焦不了。
+- 修：`pvtop` 加 `tabIndex=0`、`role=button`、`aria-label='放大/还原预览'`、`onkeydown`（Enter/Space → `pvtop.onclick()`）；
+  CSS 加 `.pvtop:focus-visible{outline:2px solid var(--accent);outline-offset:2px}`。
+- **验证**（CDP）：`.pvtop` → `tabIndex:0`、`role:"button"`、focus 成功、Enter 后 `zoom` class 从 false 变 true ✅
+- 回归：`forge` / `forgePhone` / `codex` / `jokers` 全 ✅；`check-site` 28/28。
+
 **第一百四十七轮（GPT 的「键盘可达性」再续：数据总表的行 `<tr>` 与排序表头 `<th>` 只绑 onclick，补 tabindex/role + Enter/Space）**
 - `viewData`（数据总表）：`tr.onclick = () => selectItem(it.id)`（点行看详情）与 `th.onclick`（点表头排序）——
   Tab 到不了、Enter 也触发不了。
