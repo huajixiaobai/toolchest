@@ -449,6 +449,15 @@ node bundle.js
 
 ## 九、更新记录
 
+**第一百四十七轮（GPT 的「键盘可达性」再续：数据总表的行 `<tr>` 与排序表头 `<th>` 只绑 onclick，补 tabindex/role + Enter/Space）**
+- `viewData`（数据总表）：`tr.onclick = () => selectItem(it.id)`（点行看详情）与 `th.onclick`（点表头排序）——
+  Tab 到不了、Enter 也触发不了。
+- 修：`tr` 加 `tabIndex=0`、`role=button`、`onkeydown`（Enter/Space → `selectItem`）；
+  `th` 加 `tabIndex=0`、`role=button`、`onkeydown`（Enter/Space → 排序）；
+  CSS 加 `table.data tbody tr:focus-visible, table.data th:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}`。
+- **验证**（CDP）：`th.tabIndex=0`、`tr.tabIndex=0`、`th role=button`；对 `tr` 派发 Enter 后 `state.sel='v_wasteful'` ✅
+- 回归：`data` / `codex` / `jokers` / `forge` 全 ✅；`check-site` 28/28。
+
 **第一百四十六轮（GPT 的「键盘可达性」再续：图集浏览 / 着色器页的折叠头 `.atahead` 是 div 只绑 onclick，补 tabindex/role + Enter/Space）**
 - 与 142/144/145 轮同类：`viewAtlas` 与 `viewShaders` 的折叠头 `.atahead` 是 `<div>` 只绑 `onclick` —— Tab 聚焦不了。
 - 修：两处 `h` 都加 `tabIndex=0`、`role=button`、`onkeydown`（Enter/Space → `h.onclick()`）；CSS 加 `.atahead:focus-visible{outline:2px solid var(--accent);outline-offset:2px}`。

@@ -1,4 +1,4 @@
-window.__APP_BUILD__ = "1810b34e";
+window.__APP_BUILD__ = "4da5ae2a";
 /* ============================================================================
  * Compile the game's own shaders — vanilla and mod — for WebGL.
  *
@@ -4044,6 +4044,10 @@ function viewData (root) {
   for (const [k, label] of DATA_COLS) {
     const th = document.createElement('th'); th.textContent = label + (dataSort.key === k ? (dataSort.dir > 0 ? ' ▲' : ' ▼') : '');
     th.onclick = () => { dataSort = { key: k, dir: dataSort.key === k ? -dataSort.dir : 1 }; render(); };
+    /* 第 147 轮：排序表头 `<th>` 只绑 onclick —— 补 tabindex/role + Enter/Space 排序。 */
+    th.tabIndex = 0;
+    th.setAttribute('role', 'button');
+    th.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); th.onclick(); } };
     trh.appendChild(th);
   }
   thead.appendChild(trh); tbl.appendChild(thead);
@@ -4058,6 +4062,11 @@ function viewData (root) {
       `<td>${esc(it.kind || '')}</td><td>${esc(it.effect || '')}</td><td>${esc(it.atlas || '')}</td>` +
       `<td>${it.pos ? it.pos.x + ',' + it.pos.y : ''}</td><td class="num">${it.order ?? ''}</td>`;
     tr.onclick = () => selectItem(it.id);
+    /* 第 147 轮（gpt-6.3-astra 的「键盘可达性」）：数据总表的行 `<tr>` 只绑 onclick ——
+       Tab 到不了、也打不开详情。补 tabindex/role + Enter/Space（与 .cell 一致）。 */
+    tr.tabIndex = 0;
+    tr.setAttribute('role', 'button');
+    tr.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); selectItem(it.id); } };
     tb.appendChild(tr);
   }
   tbl.appendChild(tb);

@@ -1124,3 +1124,5 @@ select option{background:#374244;color:#f2f6f8}
 .opt h4:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 /* 第 146 轮：图集/着色器折叠头 .atahead 的键盘焦点指示 */
 .atahead:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+/* 第 147 轮：数据总表的行 / 表头的键盘焦点指示（键盘可达性） */
+table.data tbody tr:focus-visible, table.data th:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
