@@ -449,6 +449,15 @@ node bundle.js
 
 ## 九、更新记录
 
+**第一百四十轮（GPT 的「行为一致性检查」—— 状态往返无问题；顺手把零散圆角对齐原版 `--g-r`/`--g-r2`）**
+- 按 GPT 建议做「状态往返」核查：
+  - hash/分享链接：`syncHash` 用 `history.replaceState`，不产生历史条目；`applyHash` 已有校验（tab 用 TABS、lang 用 D.meta.locales、sel 用 BY_ID）。浏览器后退正常。
+  - 「本地偏好」：项目只有 maker 工程用 localStorage；**S 无分类专属筛选残留**（S.q/S.sort/S.source 都是全局）—— GPT 担心的情况不适用。
+- UI 收口（GPT 的 P1）：扫到零散的非原版圆角 → 对齐到原版变量：
+  - `.scblindart` 的 `border-radius:10px` / `.scblindrow .scblindart` 的 `8px` → `var(--g-r)`
+  - `.scpickpanel` 的 `border-radius:11px` → `var(--g-r2)`（原版层定义的 9px）
+- 回归：`scorePickOpen` / `codex` / `jokers` 全 ✅；`check-site` 28/28。
+
 **第一百三十九轮（「死状态 / 重复设计」：`S.view` 从没被 UI 设置过 → 清理死状态与不可达的 `.grid.small/.grid.large`）**
 - 先实测 `render()` 每次的耗时：全量 6ms / 切 Joker 分类 3ms / 全部 5ms —— 很快，说明之前用户说的「卡顿」不是 JS 主线程的问题（可能与真机 GPU/大图解码有关，见 119/122 轮记录）。
 - 扫到：`S.view`（`'grid'|'small'|'large'`）**从最初提交就有，但整个 app.js 没有任何 UI 设置它**（只用 `grid.className = 'grid' + (S.view===… )`）→
