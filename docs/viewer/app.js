@@ -1,4 +1,4 @@
-window.__APP_BUILD__ = "a389eb8b";
+window.__APP_BUILD__ = "92eadaab";
 /* ============================================================================
  * Compile the game's own shaders — vanilla and mod — for WebGL.
  *
@@ -1786,14 +1786,18 @@ function copyLink () {
 }
 
 /* ------------------------------------------------------------------ i18n */
+/* 第 127 轮（gpt-6.3-astra 主导的「重复设计」审查）：统一的语言回退助手 ——
+   多处手写 `map[S.lang] || map['en-us']`（nm / text 读取等），回退规则散落。收敛成 localized()。 */
+const localized = (map, lang) => {
+  if (!map) return undefined;
+  const l = lang || S.lang || 'en-us';
+  return (map[l] !== undefined && map[l] !== null) ? map[l] : map['en-us'];
+};
 function nm (item, lang) {
   /* 扑克牌的名字由花色 + 点数拼出来（游戏数据里没有给它们本地化名） */
   if (item && item.cat === 'PlayingCard' && item.suit && item.value != null) return pcName(item, lang);
-  /* 扑克牌的名字由花色 + 点数拼出来（游戏数据里没有给它们本地化名） */
-  lang = lang || S.lang;
-  if (item.i18n && item.i18n[lang]) return item.i18n[lang];
-  if (item.i18n && item.i18n['en-us']) return item.i18n['en-us'];
-  return item.name || item.id;
+  const t = localized(item.i18n, lang);
+  return t || item.name || item.id;
 }
 const langLabel = (c) => (D.meta.locales.find((l) => l.code === c) || {}).label || c;
 
@@ -2039,7 +2043,9 @@ async function exportItemSVG (it, scale) {
 }
 function itemJSON (it) {
   return {
-    id: it.id, category: it.cat, set: it.set, name: nm(it, 'en-us'), names: it.i18n,
+    /* 第 127 轮（gpt-6.3-astra）：导出 JSON 的 name 以前写死 en-us —— 用户配的主语言是中文却给英文名。
+       改成跟随当前语言；另加 nameEn / lang 列保持下游能拿到英文原味（names 仍保留全语言）。 */
+    id: it.id, category: it.cat, set: it.set, name: nm(it, S.lang), nameEn: nm(it, 'en-us'), lang: S.lang, names: it.i18n,
     description: it.text, descriptionRaw: it.textRaw,
     sprite: { atlas: it.atlas, pos: it.pos, atlas_file: it.atlas && D.atlases[it.atlas] ? D.atlases[it.atlas].file : null, tile: { w: CARD_W, h: CARD_H } },
     data: {
@@ -4678,7 +4684,7 @@ function scBlindEffectText (it) {
   const spec = (it.raw && it.raw.debuff) || {};
   /* 第 98 轮（gpt-6.3-astra 复审）：mod 的本地化文本可能直接是字符串（不是数组）——
      以前 `.join(' ')` 会抛异常。这里兼容两种情况。 */
-  const t = it.text && (it.text[S.lang] || it.text['en-us']);
+  const t = it.text && localized(it.text);
   const desc = Array.isArray(t) ? t.join(' ') : String(t || '');
   const bits = [];
   if (desc) bits.push(desc);
@@ -4781,7 +4787,7 @@ function scBlindNoteHtml () {
   if (!it) return '没选盲注：这一手按普通回合算。';
   const rule = scBlindRule(it);
   const spec = (it.raw && it.raw.debuff) || {};
-  const desc = ((it.text && (it.text[S.lang] || it.text['en-us'])) || []).join(' ');
+  const desc = ((it.text && localized(it.text)) || []).join(' ');
   const bits = [];
   if (desc) bits.push(desc);
   /* 游戏自己的描述已经写了就不重复（例如 The Club 的「所有梅花牌都被削弱」） */
@@ -4986,7 +4992,7 @@ function applyRule (rule, j, rows, get, set, ref) {
   let effsFinal = effs;
   try {
     const it = BY_ID[j.id];
-    const lines = (it && it.text && (it.text[S.lang] || it.text['en-us'])) || [];
+    const lines = (it && it.text && localized(it.text)) || [];
     const desc = lines.join(' ');
     if (desc && effs.length > 1) {
       const hasMult = /mult|倍率|xmult/i.test(desc);
@@ -5119,7 +5125,7 @@ function scExprValue (j, expr) {
  *  古老小丑那句「打出的 #2#」里的 #2# 就是一个花色下拉。 */
 function scJokerDescHtml (j) {
   const it = j && BY_ID[j.id];
-  const lines = (it && it.text && (it.text[S.lang] || it.text['en-us'])) || [];
+  const lines = (it && it.text && localized(it.text)) || [];
   if (!lines.length) return '';
   const lv = JOKER_LOCVARS[j.name] || [];
   return '<div class="scjdesc">' + lines.map(function (line) {
@@ -5404,7 +5410,7 @@ function scPickerTip (it, cell) {
     tip.className = 'scpicktip';
     panel.appendChild(tip);
   }
-  const lines = (it.text && (it.text[S.lang] || it.text['en-us'])) || [];
+  const lines = (it.text && localized(it.text)) || [];
   const meta = [categoryLabel(it.cat), it.rarity ? RARITY[it.rarity] : null, it.cost != null ? '$' + it.cost : null, it.source ? 'MOD' : null].filter(Boolean).join(' · ');
   tip.innerHTML = '<div class="scpicktipname">' + esc(nm(it)) + '</div>' +
     (lines.length ? lines.map((l) => '<div class="ln">' + markup(l) + '</div>').join('') : '<div class="ln" style="opacity:.6">—</div>') +

@@ -449,6 +449,17 @@ node bundle.js
 
 ## 九、更新记录
 
+**第一百二十七轮（GPT 主导：统一语言回退 `localized()` + 导出 JSON 的 name 跟随当前语言）**
+- 让 `gpt-6.3-astra` 看「导出 / 数据读取」的配置一致性，它确认：
+  - `itemJSON(it)` 的 `name: nm(it, 'en-us')` **写死英文** 是真问题 → 改成 `nm(it, S.lang)`；新增 `nameEn`、`lang` 字段保持下游可用（`names` 仍保留全语言）。
+  - `exportList` 固定 `compose(spec, 2)` 是**有意设计**（批量导出统一 2x + README 也这么写）—— 不动。
+  - 多处手写语言回退 `map[S.lang] || map['en-us']` 值得收敛。
+- 改：
+  - 新增 `localized(map, lang)` 助手（`当前语言 → en-us`）；`nm()` 改用它（顺手删掉重复注释）。
+  - 5 处手写回退 `it.text[S.lang] || it.text['en-us']` → `localized(it.text)`（descHTML、描述、牌型/得分文本等）。
+- **验证**：`itemJSON(j_joker)` 在 `S.lang='zh_CN'` → `name:"小丑"`、`lang:"zh_CN"`；`S.lang='en-us'` → `name:"Joker"`、`nameEn:"Joker"`、`names` 仍在 ✅。
+- 回归：`langs`（zh 小丑 / en-us Joker / zh_TW 小丑 / ja ジョーカー / ko 조커）/ `codex` / `jokers` 全 ✅；`check-site` 28/28、Lua 语义 10/10。
+
 **第一百二十六轮（GPT 的「按职责分层、删旧视觉声明」—— 清 `.cell` / `#topbar` 被覆盖的死样式，视觉不变）**
 - 按 `gpt-6.3-astra` 的「重复设计」建议：`.cell` / `#topbar` 有多组旧视觉声明被「原版样式层」覆盖（死声明）——
   删掉它们，让 CSS 分层更干净：
