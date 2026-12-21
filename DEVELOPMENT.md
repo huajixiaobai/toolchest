@@ -449,6 +449,17 @@ node bundle.js
 
 ## 九、更新记录
 
+**第一百二十六轮（GPT 的「按职责分层、删旧视觉声明」—— 清 `.cell` / `#topbar` 被覆盖的死样式，视觉不变）**
+- 按 `gpt-6.3-astra` 的「重复设计」建议：`.cell` / `#topbar` 有多组旧视觉声明被「原版样式层」覆盖（死声明）——
+  删掉它们，让 CSS 分层更干净：
+  - `.cell` 旧 `background:linear-gradient(#18222c,#141c25)`（被 `.cell{background:linear-gradient(#3d4a4d,#374244)}` 覆盖）→ 删
+  - `.cell:hover` 的 `transform:translateY(-2px)`（被 `.cell:hover{transform:translateY(-9px) scale(1.03)}` 覆盖）→ 删
+  - `.cell.on` 旧的 `box-shadow:0 0 0 3px var(--c-red),0 8px 18px #0009`（被 `.cell.on{…2px…6px 0…}` 覆盖）→ 删
+  - `#topbar` 旧 `background` / `box-shadow:0 2px 12px #0006` / `border-bottom`（被原版层覆盖）→ 删
+- **验证**：CDP 记录改动前后 `.cell` / `.cell.on` / `#topbar` 的 computed style —— **完全一致**（bgImg `linear-gradient(rgb(61,74,77), rgb(55,66,68))`；
+  `.cell.on` bg `rgb(79,99,103)` + 红 2px + 6px 硬阴影；`#topbar` 原版灰）。说明这次只是清死声明、没有改变视觉。
+- 回归：`codex` / `jokers` / `hands` / `forge` 全 ✅；`check-site` 28/28。
+
 **第一百二十五轮（GPT 主导：语言回退统一 + 清旧主题残留 + 按钮/卡片 UI 对齐原版）**
 - 按 `gpt-6.3-astra` 的「重复设计」+「原版 UI 风格」建议做：
   - **语言回退不统一**：`nm()` = 当前语言→en-us→原名；`viewHands` 却回退 `h.name`；`handCN` 却回退 `zh_CN`。

@@ -49,9 +49,10 @@ button,input,select{-webkit-tap-highlight-color:transparent}
 
 /* ---------- top bar ---------- */
 #topbar{
+  /* 第 126 轮：旧的 background 渐变 / box-shadow / border-bottom 删了 —— 视觉由原版样式层的
+     `#topbar{background:linear-gradient(180deg,#3d4a4d,#374244)}` + `#topbar,...{box-shadow:0 0 0 2px var(--c-uidark);border:0}` 统一。 */
   display:flex;align-items:center;gap:12px;padding:8px 14px;flex:0 0 auto;
-  background:linear-gradient(180deg,#18222c,#131b23);border-bottom:1px solid var(--line);
-  box-shadow:0 2px 12px #0006; z-index:20; flex-wrap:wrap;
+  z-index:20; flex-wrap:wrap;
 }
 #logo{display:flex;align-items:center;gap:9px;font-weight:700;letter-spacing:.4px;white-space:nowrap}
 #logo b{color:var(--accent);font-size:15px}
@@ -130,10 +131,12 @@ select.tbtn{padding:5px 6px}
 .grid.small{grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
 .grid.large{grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:14px}
 .cell{
-  background:linear-gradient(180deg,#18222c,#141c25);border:1px solid var(--line);border-radius:var(--radius);
+  /* 第 126 轮（gpt-6.3-astra：「按职责分层、删旧视觉声明」）：旧 background 渐变删了（背景由 原版样式层 的 .cell 提供）；
+     只留布局/边框。hover 的 transform 由原版层的 .cell:hover 提供（-9px），这里不重复写。 */
+  border:1px solid var(--line);border-radius:var(--radius);
   padding:8px 8px 7px;text-align:center;cursor:pointer;transition:.14s;position:relative;overflow:hidden
 }
-.cell:hover{border-color:var(--accent);transform:translateY(-2px);box-shadow:var(--g-shadow)}   /* 第 125 轮：模糊阴影 → 原版硬阴影 */
+.cell:hover{border-color:var(--accent);box-shadow:var(--g-shadow)}   /* 第 125 轮：模糊阴影 → 原版硬阴影 */
 .cell.on{border-color:var(--accent);background:var(--c-lblack)}   /* 第 125 轮：暗青底 → 原版色 */
 .cell canvas{display:block;margin:0 auto;image-rendering:pixelated;filter:drop-shadow(0 3px 5px #0008)}
 .cell .nm{margin-top:7px;font-size:12px;color:var(--fg);font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -951,7 +954,8 @@ body{background:
 /* ---- 卡位：游戏的卡牌手感（悬停抬起 + 点击 juice + 选中上浮） ---- */
 .cell,.sctile{transition:transform .12s,box-shadow .12s,filter .12s}
 .cell:hover{transform:translateY(-9px) scale(1.03)}
-.cell.on{box-shadow:0 0 0 3px var(--c-red),0 8px 18px #0009}
+/* 第 126 轮：旧的 `.cell.on{box-shadow:0 0 0 3px var(--c-red),0 8px 18px #0009}` 已删 ——
+   它被下面「收尾补丁」的 `.cell.on{box-shadow:0 0 0 2px var(--c-red),0 6px 0 rgba(0,0,0,.3)}` 完全覆盖（死声明）。 */
 .cell canvas{filter:drop-shadow(0 4px 0 rgba(0,0,0,.3))}
 .cell.on canvas{filter:drop-shadow(0 4px 0 rgba(0,0,0,.3)) drop-shadow(0 0 6px #fe5f5588)}
 
