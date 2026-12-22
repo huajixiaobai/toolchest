@@ -449,6 +449,15 @@ node bundle.js
 
 ## 九、更新记录
 
+**第一百五十三轮（GPT 的「键盘可达性」再续：得分计算器所有卡位 `.sctile`（手牌/出牌/小丑）是 div 只绑 onclick）**
+- `spriteTile()` 返回 `<div class="sctile">`，得分计算器的手牌 / 出牌 / 小丑卡位都用它 —— **全部不可键盘聚焦**
+  （Tab 过不去、Enter 也点不了；之前 100+ 轮都没修过这一大片）。
+- 修：在 `spriteTile()` 里统一补：`tabIndex=0`、`role=button`、`keydown` 监听（Enter/Space → 调它**当前的** `d.onclick(...)`）；
+  CSS 加 `.sctile:focus-visible{outline:2px solid var(--accent);outline-offset:3px}` +
+  聚焦时显示 `.scmv` 小操作栏（沿用既有的 `:focus-within` 规则思路）。
+- **验证**（CDP）：得分页 `.sctile` → `tabIndex:0`、`role:"button"`、`.focus()` 成功、Enter 派发无报错 ✅
+- 回归：`scoreState` / `scoreCalc` / `scorePickOpen` / `codex` / `jokers` 全 ✅；`check-site` 28/28、Lua 语义 10/10。
+
 **第一百五十二轮（GPT 的「键盘可达性」再续：图集贴图格子区 `.wrap` 是 div 只绑 onclick，补 tabindex/role + Enter/Space）**
 - `buildAtlasBody` 的贴图区 `.wrap`（鼠标移过看格子信息、点一下用 `info.dataset.first` 选中使用者）是 `<div>` 只绑 `onclick` —— Tab 聚焦不了。
 - 修：`wrap` 加 `tabIndex=0`、`role=button`、`aria-label`、`onkeydown`（Enter/Space → `wrap.onclick()`）；

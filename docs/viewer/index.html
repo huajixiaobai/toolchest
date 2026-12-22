@@ -1142,6 +1142,10 @@ table.data tbody tr:focus-visible, table.data th:focus-visible{outline:2px solid
 .pvtop:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 /* 第 152 轮：图集格子区 .wrap 的键盘焦点指示 */
 .atabody .wrap:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+/* 153 轮：得分计算器卡位 .sctile 的键盘焦点指示 */
+.sctile:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.sctile:focus-visible .scmv{opacity:1}
+.sctile:focus-visible .scmv button{pointer-events:auto}
 /* Start screen for the web build. Uses the same palette as the viewer.
    ── 布局要点（踩过坑，别改回去）─────────────────────────────────────────
    #boot 是 fixed 满屏的滚动容器。**不能用 align-items:center**：卡片比屏幕高时，

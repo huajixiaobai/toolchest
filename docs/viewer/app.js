@@ -1,4 +1,4 @@
-window.__APP_BUILD__ = "cacd5aba";
+window.__APP_BUILD__ = "d935ec20";
 /* ============================================================================
  * Compile the game's own shaders — vanilla and mod — for WebGL.
  *
@@ -5417,6 +5417,16 @@ function spriteTile (cv, cls, title) {
   d.className = 'sctile' + (cls ? ' ' + cls : '');
   if (title) d.title = title;
   if (cv) d.appendChild(cv);
+  /* 第 153 轮（gpt-6.3-astra 的「键盘可达性」）：得分计算器的手牌/出牌/小丑卡位 `.sctile` 全是 div 只绑 onclick ——
+     Tab 聚焦不了、Enter 也点不了。统一在 spriteTile 里补：可聚焦 + Enter/Space 触发它当前的 onclick。 */
+  d.tabIndex = 0;
+  d.setAttribute('role', 'button');
+  d.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      if (typeof d.onclick === 'function') d.onclick({ target: d, shiftKey: e.shiftKey, preventDefault() {} });
+    }
+  });
   return d;
 }
 
