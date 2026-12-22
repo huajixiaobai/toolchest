@@ -449,6 +449,18 @@ node bundle.js
 
 ## 九、更新记录
 
+**第二百零七轮（原版 Game 类 + globals 进 VM —— 加载 `game.lua` + `globals.lua`，并把加载顺序对齐 `main.lua`）**
+- 加载 `game.lua`（237KB，`Game = Object:extend()`）+ `globals.lua`（16KB，`G = Game()` → `Game:init` → `set_globals`）。
+- **踩的坑 / 关键发现**：`globals.lua` 的 `G = Game()` 会**换掉**之前的 `G`，而 `set_globals` 里的 `self.FUNCS = {}` 会**清掉**之前 `state_events` / `UI_definitions` / `button_callbacks` 写进 `G.FUNCS` 的 178 个函数 →
+  必须**按原版 `main.lua` 的 require 顺序**加载：`… → misc_functions → game → globals → ui → UI_definitions → state_events → common_events → button_callbacks → test_functions → cardarea → blind → particles → text`
+- 改（`.work/game-poc/index.html`）：
+  - 重排 loadLua 顺序对齐原版 main.lua
+  - `globals.lua` 之后 `runLua` 一段 **re-stub**：`G.LANG` / `G.localization` / `G.UIDEF` / `G.E_MANAGER` / `G.P_CENTERS` / `G.P_TAGS` / `G.ASSET_ATLAS` / `G.ANIMATION_ATLAS` / `G.GAME` / `G.ROOM` / `G.TILESIZE`… （这些是 `start_up` 阶段才有的，`set_globals` 不设）
+  - `love.system` stub（`getOS() → 'Windows'`）
+- **验证**（CDP headless Chrome）：`#luaout` = **「… Game{VERSION=1.0.1o-FULL, is(Game)=true, C=true, UIT=true, FUNCS=true, SETTINGS=true, TIMERS=true, G.FUNCS=178} · Lua 5.3」**，
+  `state_events`/`UI_definitions`/`button_callbacks` 的函数都还在（funcCount 34/178）✅，无 console 错
+- 下一步：`card.lua`（242KB）/ `challenges.lua` / `card_character.lua` → 之后才是真正的「开一局」。
+
 **第二百零六轮（原版卡牌区/盲注进 VM —— 加载 `cardarea.lua`（32KB）+ `blind.lua`（27KB））**
 - 继续 prepare 链：加载 `cardarea.lua`（32KB，`CardArea = Moveable:extend()`，手牌区/牌堆）与 `blind.lua`（27KB，`Blind = Moveable:extend()`）。
 - 改（`.work/game-poc/`）：复制 `.work/love/cardarea.lua`、`.work/love/blind.lua` → POC；

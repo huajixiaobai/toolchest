@@ -44,6 +44,7 @@ window.addEventListener('DOMContentLoaded', async () => {
       love.graphics.newFont = love.graphics.newFont or function(path, size) return { getWidth=function(self, s) return #(tostring(s or '')) * (size or 12) * 0.5 end, getHeight=function() return (size or 12) end } end
       love.graphics.polygon = love.graphics.polygon or function() end
       love.mouse = love.mouse or { getPosition=function() return 0, 0 end, isVisible=function() return true end, setVisible=function() end }
+      love.system = love.system or { getOS=function() return 'Windows' end, getClipboardText=function() return '' end, setClipboardText=function() end, openURL=function() end }
       -- 原版 functions/misc_functions.lua 的 copy_table（深拷贝）与 localize（最小 stub：返回名字）
       function copy_table(O)
         if type(O) == 'table' then
@@ -132,22 +133,66 @@ window.addEventListener('DOMContentLoaded', async () => {
     await loadLua('event.lua');
     await loadLua('node.lua');
     await loadLua('moveable.lua');
-    await loadLua('sprite.lua');
-    await loadLua('animatedsprite.lua');
-    await loadLua('text.lua');
-    await loadLua('ui.lua');
-    await loadLua('particles.lua');
     await loadLua('controller.lua');
     await loadLua('back.lua');
     await loadLua('tag.lua');
+    await loadLua('event.lua');
+    await loadLua('node.lua');
+    await loadLua('moveable.lua');
+    await loadLua('sprite.lua');
+    await loadLua('animatedsprite.lua');
     await loadLua('misc_functions.lua');
-    await loadLua('common_events.lua');
-    await loadLua('state_events.lua');
+    // —— 原版 main.lua 的顺序：game → globals 在 ui / functions 之前 ——
+    await loadLua('game.lua');
+    await loadLua('globals.lua');
+
+    // ⑨ globals.lua 的 G = Game() 换掉了 G（set_globals 设了 C/UIT/I/FUNCS/STATES/SETTINGS/TIMERS 等），
+    //    但没设 LANG / localization / UIDEF / E_MANAGER —— 这些是 start_up 阶段才有的，这里重新补 stub
+    runLua(`
+      G.LANG = G.LANG or { font = {
+        FONTSCALE = 0.12, TEXT_HEIGHT_SCALE = 0.7, TEXT_OFFSET = { x = 0, y = -35 }, squish = 1, DESCSCALE = 1.1,
+        FONT = { getWidth=function(_, s) return #(tostring(s or '')) * 6 end, getHeight=function() return 12 end },
+      } }
+      G.localization = G.localization or { misc = { dictionary = {} }, descriptions = { Other = {}, Back = {} }, tutorial_parsed = {}, quips_parsed = {} }
+      G.UIDEF = G.UIDEF or {}
+      G.E_MANAGER = G.E_MANAGER or { add_event = function() end }
+      G.P_CENTERS = G.P_CENTERS or { b_red = { key = 'b_red', name = 'Red Deck', pos = { x = 0, y = 0 }, config = {}, unlocked = true } }
+      G.P_TAGS = G.P_TAGS or { tag_joker = { name = 'Joker Tag', pos = { x = 0, y = 0 }, config = {} } }
+      G.tag_undiscovered = G.tag_undiscovered or { name = '?????', pos = { x = 0, y = 0 }, config = {} }
+      G.CHALLENGES = G.CHALLENGES or {}
+      G.GAME = G.GAME or { tag_tally = 0 }
+      G.ASSET_ATLAS = G.ASSET_ATLAS or { centers = { name = 'centers', px = 71, py = 95, image = { getDimensions = function() return 128, 128 end } } }
+      G.ANIMATION_ATLAS = G.ANIMATION_ATLAS or { blind_chips = { name = 'blind_chips', px = 34, py = 34, frames = 21, image = { getDimensions = function() return 128, 128 end } } }
+      G.ANIMATION_FPS = G.ANIMATION_FPS or 15
+      G.ANIMATIONS = G.ANIMATIONS or {}
+      G.MOVEABLES = G.MOVEABLES or {}
+      G.FRAMES = G.FRAMES or { MOVE = 0 }
+      G.exp_times = G.exp_times or { xy = 0, scale = 0, r = 0, max_vel = 10 }
+      G.SHADERS = G.SHADERS or {}
+      G.ROOM = G.ROOM or { T = { x = 0, y = 0, w = 14, h = 7, r = 0 } }
+      G.STAGE = G.STAGE or 1
+      G.STAGE_OBJECTS = G.STAGE_OBJECTS or { [1] = {} }
+      G.STAGE_OBJECT_INTERRUPT = G.STAGE_OBJECT_INTERRUPT or false
+      G.DEBUG = G.DEBUG or false
+      G.SPEEDFACTOR = G.SPEEDFACTOR or 1
+      G.TILESCALE = G.TILESCALE or 0.495
+      G.TILESIZE = G.TILESIZE or 70
+      G.CANV_SCALE = G.CANV_SCALE or 1
+      G.BACKGROUND = G.BACKGROUND or { L = {1,1,0,1}, D = {0.22,0.26,0.27,1}, C = {0.22,0.26,0.27,1}, contrast = 1 }
+      G.BRUTE_OVERLAY = G.BRUTE_OVERLAY or nil
+    `, '=restub.lua');
+
+    // —— 接着按 main.lua 顺序加载（ui/functions 在 globals 之后，它们给 G.FUNCS/G.UIDEF 写入的函数才会保留）——
+    await loadLua('ui.lua');
     await loadLua('UI_definitions.lua');
+    await loadLua('state_events.lua');
+    await loadLua('common_events.lua');
     await loadLua('button_callbacks.lua');
     await loadLua('test_functions.lua');
     await loadLua('cardarea.lua');
     await loadLua('blind.lua');
+    await loadLua('particles.lua');
+    await loadLua('text.lua');
 
     // ④ 构造一个 Node 验证
     const probe = fengari.load(`
@@ -346,7 +391,22 @@ window.addEventListener('DOMContentLoaded', async () => {
     `, '=caprobe.lua');
     caprobe();
 
-    out.textContent = '原版 engine/object.lua + event.lua + node.lua + moveable.lua + sprite.lua + animatedsprite.lua + text.lua + ui.lua + particles.lua + controller.lua + back.lua + tag.lua + misc_functions.lua + common_events.lua + state_events.lua + UI_definitions.lua + button_callbacks.lua + test_functions.lua + cardarea.lua + blind.lua 加载成功 · Node{ID=' + window.__POC_NODE_ID__
+    // ⑳ 验证 game.lua + globals.lua（G = Game() → Game:init → set_globals）
+    const gprobe = fengari.load(`
+      js.global.__POC_GAME_VERSION__ = G.VERSION or 'nil'
+      js.global.__POC_GAME_IS_GAME__ = (type(G) == 'table') and (G.is and G:is(Game) or false)
+      js.global.__POC_GAME_HAS_C__ = type(G.C) == 'table'
+      js.global.__POC_GAME_HAS_UIT__ = type(G.UIT) == 'table' and G.UIT.T == 1
+      js.global.__POC_GAME_HAS_FUNCS__ = type(G.FUNCS) == 'table'
+      js.global.__POC_GAME_SETTINGS__ = type(G.SETTINGS) == 'table'
+      js.global.__POC_GAME_TIMERS__ = type(G.TIMERS) == 'table'
+      js.global.__POC_GAME_FUNCS_COUNT__ = 0
+      for k, v in pairs(G.FUNCS or {}) do if type(v) == 'function' then js.global.__POC_GAME_FUNCS_COUNT__ = js.global.__POC_GAME_FUNCS_COUNT__ + 1 end end
+      return G.VERSION
+    `, '=gprobe.lua');
+    gprobe();
+
+    out.textContent = '原版 main.lua 顺序（object→controller→back→tag→event→node→moveable→sprite→animatedsprite→misc_functions→game→globals→ui→UI_definitions→state_events→common_events→button_callbacks→test_functions→cardarea→blind→particles→text）加载成功 · Node{ID=' + window.__POC_NODE_ID__
       + ', T.x=' + window.__POC_NODE_X__ + ', is(Node)=' + window.__POC_NODE_IS_NODE__
       + '} · Moveable{T=(' + window.__POC_MOVABLE_X__ + ',' + window.__POC_MOVABLE_Y__ + ',' + window.__POC_MOVABLE_W__ + ')'
       + ', VT.x=' + window.__POC_MOVABLE_VT_X__ + ', is(Moveable)=' + window.__POC_MOVABLE_IS_MOVABLE__
@@ -369,7 +429,9 @@ window.addEventListener('DOMContentLoaded', async () => {
       + ' · button_callbacks{sort_hand_value=' + window.__POC_BTN_SORT_VALUE__ + ', sort_hand_suit=' + window.__POC_BTN_SORT_SUIT__ + ', can_buy=' + window.__POC_BTN_CAN_BUY__ + ', blueprint=' + window.__POC_BTN_BLUEPRINT__ + ', funcCount=' + window.__POC_BTN_COUNT__ + '}'
       + ' · test_functions{live_test=' + window.__POC_TF_LIVE_TEST__ + ', do_action=' + window.__POC_TF_DO_ACTION__ + ', graphics_stress=' + window.__POC_TF_GRAPHICS__ + ', aprint=' + window.__POC_TF_APRINT__ + '}'
       + ' · cardarea{CardArea=' + window.__POC_CARDAREA_TYPE__ + ', isMoveable=' + window.__POC_CARDAREA_IS_MOVEABLE__ + '}'
-      + ' · blind{Blind=' + window.__POC_BLIND_TYPE__ + ', isMoveable=' + window.__POC_BLIND_IS_MOVEABLE__ + '} · Lua 5.3';
+      + ' · blind{Blind=' + window.__POC_BLIND_TYPE__ + ', isMoveable=' + window.__POC_BLIND_IS_MOVEABLE__ + '}'
+      + ' · Game{VERSION=' + window.__POC_GAME_VERSION__ + ', is(Game)=' + window.__POC_GAME_IS_GAME__ + ', C=' + window.__POC_GAME_HAS_C__ + ', UIT=' + window.__POC_GAME_HAS_UIT__
+      + ', FUNCS=' + window.__POC_GAME_HAS_FUNCS__ + ', SETTINGS=' + window.__POC_GAME_SETTINGS__ + ', TIMERS=' + window.__POC_GAME_TIMERS__ + ', G.FUNCS=' + window.__POC_GAME_FUNCS_COUNT__ + '} · Lua 5.3';
     out.className = 'ok';
   } catch (e) {
     out.textContent = 'ERR: ' + (e && e.message || e);
