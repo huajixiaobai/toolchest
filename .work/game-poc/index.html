@@ -33,30 +33,40 @@ window.addEventListener('DOMContentLoaded', async () => {
     runLua(`
       love = love or {}
       love.graphics = love.graphics or {}
-      for _, fn in ipairs({'push','pop','print','rectangle','rotate','scale','setColor','setLineWidth','translate'}) do
+      for _, fn in ipairs({'push','pop','print','rectangle','rotate','scale','setColor','setLineWidth','translate','draw','setShader','present'}) do
         love.graphics[fn] = love.graphics[fn] or function() end
       end
+      -- newQuad(x,y,w,h, sw,sh) → 返回一个 stub quad（Sprite 只会把它传给 draw）
+      love.graphics.newQuad = love.graphics.newQuad or function(x,y,w,h,sw,sh) return { x=x, y=y, w=w, h=h, getViewport=function() return x, y, w, h end } end
+      -- newImage(path, opts) → 返回 stub image（Sprite 用 :getDimensions()）
+      love.graphics.newImage = love.graphics.newImage or function(path, opts) return { getDimensions=function() return 128, 128 end, path=path } end
       G = {
-        SETTINGS = { paused = false },
+        SETTINGS = { paused = false, reduced_motion = false },
         TIMERS = { REAL = 0, TOTAL = 0, MOVE = 0 },
-        TILESCALE = 0.495, TILESIZE = 70,
-        I = { NODE = {}, MOVEABLE = {} },
+        TILESCALE = 0.495, TILESIZE = 70, CANV_SCALE = 1,
+        I = { NODE = {}, MOVEABLE = {}, SPRITE = {} },
         STAGE_OBJECTS = { [1] = {} },
         STAGE = 1,
         STAGE_OBJECT_INTERRUPT = false,
         DEBUG = false,
         ROOM = { T = { x = 0, y = 0, w = 14, h = 7, r = 0 } },
-        C = { GOLD = {1,0.8,0.3,1} },
+        C = { GOLD = {1,0.8,0.3,1}, WHITE = {1,1,1,1} },
         MOVEABLES = {},
         FRAMES = { MOVE = 0 },
         exp_times = { xy = 0, scale = 0, r = 0, max_vel = 10 },
+        ASSET_ATLAS = {
+          centers = { name = 'centers', px = 71, py = 95, image = { getDimensions = function() return 128, 128 end } },
+        },
+        SHADERS = {}, SHADERS_LOADED = false,
+        ANIMATIONS = {}, vortex_time = 0,
       }
     `, '=love_stub.lua');
 
-    // ③ 原版事件引擎 + 节点系统 + 可移动对象
+    // ③ 原版事件引擎 + 节点系统 + 可移动对象 + 精灵
     await loadLua('event.lua');
     await loadLua('node.lua');
     await loadLua('moveable.lua');
+    await loadLua('sprite.lua');
 
     // ④ 构造一个 Node 验证
     const probe = fengari.load(`
@@ -87,12 +97,27 @@ window.addEventListener('DOMContentLoaded', async () => {
     `, '=moveableprobe.lua');
     mprobe();
 
-    out.textContent = '原版 engine/object.lua + event.lua + node.lua + moveable.lua 加载成功 · Node{ID=' + window.__POC_NODE_ID__
+    // ⑥ 构造一个 Sprite 验证（atlas + quad）
+    const sprobe = fengari.load(`
+      local atlas = { name = 'centers', px = 71, py = 95, image = { getDimensions = function() return 128, 128 end } }
+      local s = Sprite(0, 0, 71, 95, atlas, { x = 1, y = 0 })
+      js.global.__POC_SPRITE_IS_SPRITE__ = s:is(Sprite)
+      js.global.__POC_SPRITE_IS_MOVEABLE__ = s:is(Moveable)
+      js.global.__POC_SPRITE_SCALE_X__ = s.scale.x
+      js.global.__POC_SPRITE_SPRITE_POS_X__ = s.sprite_pos.x
+      js.global.__POC_SPRITE_COUNT__ = #G.I.SPRITE
+      return s.is
+    `, '=spriteprobe.lua');
+    sprobe();
+
+    out.textContent = '原版 engine/object.lua + event.lua + node.lua + moveable.lua + sprite.lua 加载成功 · Node{ID=' + window.__POC_NODE_ID__
       + ', T.x=' + window.__POC_NODE_X__ + ', is(Node)=' + window.__POC_NODE_IS_NODE__
       + '} · Moveable{T=(' + window.__POC_MOVABLE_X__ + ',' + window.__POC_MOVABLE_Y__ + ',' + window.__POC_MOVABLE_W__ + ')'
       + ', VT.x=' + window.__POC_MOVABLE_VT_X__ + ', is(Moveable)=' + window.__POC_MOVABLE_IS_MOVABLE__
       + ', is(Node)=' + window.__POC_MOVABLE_IS_NODE__ + ', role=' + window.__POC_MOVABLE_ROLE__
-      + ', pinch.x=' + window.__POC_MOVABLE_PINCH_X__ + ', G.MOVEABLES=' + window.__POC_MOVABLE_COUNT__ + '} · Lua 5.3';
+      + ', pinch.x=' + window.__POC_MOVABLE_PINCH_X__ + ', G.MOVEABLES=' + window.__POC_MOVABLE_COUNT__ + '}'
+      + ' · Sprite{is(Sprite)=' + window.__POC_SPRITE_IS_SPRITE__ + ', is(Moveable)=' + window.__POC_SPRITE_IS_MOVEABLE__
+      + ', scale.x=' + window.__POC_SPRITE_SCALE_X__ + ', sprite_pos.x=' + window.__POC_SPRITE_SPRITE_POS_X__ + ', G.I.SPRITE=' + window.__POC_SPRITE_COUNT__ + '} · Lua 5.3';
     out.className = 'ok';
   } catch (e) {
     out.textContent = 'ERR: ' + (e && e.message || e);

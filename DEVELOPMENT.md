@@ -449,6 +449,16 @@ node bundle.js
 
 ## 九、更新记录
 
+**第一百九十三轮（原版精灵/Sprite 系统进 VM —— `love.graphics.newQuad/newImage/draw/setShader` stub + 加载 `engine/sprite.lua`）**
+- 继续 prepare 链：加载 `engine/sprite.lua`（8KB，原版所有贴图精灵的基类：atlas + sprite_pos + newQuad）。
+- 改（`.work/game-poc/`）：
+  - 复制 `.work/love/engine/sprite.lua` → `.work/game-poc/sprite.lua`
+  - `love.graphics` stub 补上：`newQuad`（返回带 `getViewport` 的 stub quad）、`newImage`（返回带 `getDimensions` 的 stub image）、`draw` / `setShader` / `present`
+  - `G` stub 补 `I.SPRITE`、`CANV_SCALE`、`C.WHITE`、`ASSET_ATLAS.centers`（px/py/image.getDimensions）、`SHADERS`、`ANIMATIONS`、`vortex_time`
+  - 加载顺序：object → stub → event → node → moveable → **sprite** → `Sprite(0,0,71,95, atlas, {x=1,y=0})`
+- **验证**（CDP headless Chrome）：`#luaout` = **「… + sprite.lua 加载成功 · Sprite{is(Sprite)=true, is(Moveable)=true, scale.x=71, sprite_pos.x=1, G.I.SPRITE=1} · Lua 5.3」**，无 console 错 ✅
+- 下一步：`engine/animatedsprite.lua`（动画帧）→ `engine/text.lua` / `engine/ui.lua`（UI 树）。
+
 **第一百九十二轮（原版可移动对象系统进 VM —— 加载 `engine/moveable.lua`，造出 Moveable（含 VT/velocity/role/pinch））**
 - 继续 prepare 链：加载 `engine/moveable.lua`（20.5KB，原版所有会动的对象基类：T / VT 缓动、velocity、role、pinch 等）。
 - 改（`.work/game-poc/`）：
