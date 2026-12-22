@@ -449,6 +449,15 @@ node bundle.js
 
 ## 九、更新记录
 
+**第一百九十轮（原版事件引擎进 VM —— 加载 `engine/event.lua` + 最小 `G` stub，造出 Event）**
+- 上轮加载了 `engine/object.lua`；这轮沿 `main.lua` 的 require 链往下走：
+  - 把 `.work/love/engine/event.lua`（原版事件引擎，7KB）复制进 `.work/game-poc/event.lua`
+  - `event.lua` 依赖 `G.SETTINGS.paused` 与 `G.TIMERS` → 在 Lua VM 里先跑一段最小 stub：
+    `G = { SETTINGS = { paused = false }, TIMERS = { REAL = 0, TOTAL = 0, MOVE = 0 } }`（后面再换真正的 `globals.lua`）
+  - 加载 `event.lua` 后用 `Event({...})` 构造一个事件并读它的字段
+- **验证**（CDP headless Chrome）：`#luaout` = **「原版 engine/object.lua + engine/event.lua 加载成功 · Event{is(Event)=true, blocking=true, trigger=immediate, complete=false} · Lua 5.3」**，无 console 错 ✅
+- 下一步：继续往 require 链上走（`engine/node` → `engine/moveable` → …），给 `love.*` 写最小的 stub（`love.graphics`/`love.timer`/`love.event` 等）。
+
 **第一百八十九轮（原版 Lua 源码进 VM —— 在浏览器里加载并跑通 `engine/object.lua`）**
 - 上轮验证了 fengari 能跑 Lua；这轮把**原版代码真的加载进 VM**：
   - 把 `.work/love/engine/object.lua`（原版 OOP 基类，666 字节纯 Lua）复制进 `.work/game-poc/object.lua`
