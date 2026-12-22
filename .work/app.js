@@ -9209,14 +9209,16 @@ function playNewRound () {
 }
 /** 借 SC 的原版算分引擎算一手：保存/恢复 SC 状态，别搅乱得分计算器 */
 function playScore (cards) {
-  const keep = { played: SC.played, hand: SC.hand, handMode: SC.handMode, jokers: SC.jokers, level: SC.level, env: SC.env };
+  const keep = { played: SC.played, hand: SC.hand, handMode: SC.handMode, jokers: SC.jokers, level: SC.level, env: SC.env, blind: SC.blind };
   try {
     SC.played = cards; SC.handMode = 'auto'; SC.jokers = PLAY.jokers || []; SC.level = 1;
+    /* 第 182 轮：把试玩的当前盲注传给原版算分引擎 —— BOSS 盲注的削弱（The Club 梅花减分 / The Goad 黑桃…）才会生效 */
+    SC.blind = PLAY.blindItem ? PLAY.blindItem.id : '';
     scSyncHand();
     const r = scoreCompute();
     return { hand: r.hand, chips: r.chips, mult: r.mult, score: r.score };
   } finally {
-    SC.played = keep.played; SC.hand = keep.hand; SC.handMode = keep.handMode; SC.jokers = keep.jokers; SC.level = keep.level; SC.env = keep.env;
+    SC.played = keep.played; SC.hand = keep.hand; SC.handMode = keep.handMode; SC.jokers = keep.jokers; SC.level = keep.level; SC.env = keep.env; SC.blind = keep.blind;
   }
 }
 function playRender (root) {

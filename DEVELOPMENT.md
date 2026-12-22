@@ -449,6 +449,15 @@ node bundle.js
 
 ## 九、更新记录
 
+**第一百八十二轮（「原版试玩」把当前盲注传给原版算分引擎 —— BOSS 盲注 debuff 才能生效）**
+- 166 轮起试玩按原版分了小盲/大盲/BOSS，但 `playScore` 只传 `SC.jokers`，**没传 `SC.blind`** ——
+  原版算分引擎里 BOSS 盲注的削弱（`SC_BLIND_RULES` 的 `The Flint` 基础减半、`The Arm` 等级-1、`debuffAll` 等，
+  以及 `SC.env.bossBlind` 相关的牌）就都不会生效。
+- 改：`playScore` 的 save/restore 加 `blind` 字段，设置 `SC.blind = PLAY.blindItem ? PLAY.blindItem.id : ''` 再 `scoreCompute()`
+  （小盲/大盲在 `SC_BLIND_RULES` 里没有条目 → 无 debuff；BOSS 有 → 生效）
+- **验证**（CDP）：打开试玩（小盲 `bl_small`）→ 选 2 张牌出牌 → `上一手：高牌 · 14 × 1 = 14`、info 得分 14（计分正常，没被破坏）✅
+- 回归：`scoreState` / `scoreCalc` / `codex` / `mobile` 全 ✅；`check-site` 28/28。
+
 **第一百八十一轮（手机适配 / 触控：`@media (hover:none)` 下关掉「粘性悬停」）**
 - 触控设备没有真正的悬停 —— 点一下之后 `:hover` 会粘住（卡片一直抬着、格子一直放大）。
   项目里现有的 `@media (hover:none)` 三块只调尺寸（380/514/587 行），**没有关掉 hover 的几何变换**。
