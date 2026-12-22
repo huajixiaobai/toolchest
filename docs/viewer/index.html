@@ -1242,6 +1242,11 @@ table.data tbody tr:focus-visible, table.data th:focus-visible{outline:2px solid
   .mkcell:hover{transform:none}
   .scpkcell:hover{transform:none}
 }
+/* 第 184 轮（手机适配）：状态栏底部横向滚动 —— 「🎮 原版试玩」按钮在最后（x≈523 > 视口 390）要横划才看得到。
+   手机上用 order:-1 把它排到状态栏最左边（第一个），一眼能看到、直接能点。 */
+@media(max-width:700px){
+  #status #playBtn{order:-1;margin-left:0}
+}
 /* Start screen for the web build. Uses the same palette as the viewer.
    ── 布局要点（踩过坑，别改回去）─────────────────────────────────────────
    #boot 是 fixed 满屏的滚动容器。**不能用 align-items:center**：卡片比屏幕高时，

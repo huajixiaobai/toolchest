@@ -449,6 +449,13 @@ node bundle.js
 
 ## 九、更新记录
 
+**第一百八十四轮（手机适配：「🎮 原版试玩」按钮在手机状态栏里被挤到横向滚动区最右，`order:-1` 挪到最左）**
+- 手机上状态栏 `#status` 是横向滚动条（`scrollW 612 > clientW 390`），`#playBtn` 是 `appendChild` 加在最后 →
+  `x=523 > 视口 390`，**要横划才看得到**（手机用户基本发现不了这个入口）。
+- 改：`@media(max-width:700px){ #status #playBtn{order:-1;margin-left:0} }` —— 用 flex order 把它排在状态栏最左边（第一个）
+- **验证**（CDP `Emulation.setDeviceMetricsOverride` 390×844）：`#playBtn` 从 `x=523 inView:false` → **`x=18 inView:true`** ✅
+- 回归：`mobile` / `codex` / `scoreState` 全 ✅；`check-site` 28/28。
+
 **第一百八十三轮（「原版试玩」弃牌时清掉上一手结果 —— 弃牌后不该还挂着「上一手：…」）**
 - 171 轮加的 `.playlast`（上一手牌型 · 筹码 × 倍率 = 得分）只在出牌时设置；**弃牌后没清** —— 弃完牌界面上还印着
   「上一手：高牌 …」，容易让人以为弃牌也算了分（原版弃牌不算分、也不显示牌型）。

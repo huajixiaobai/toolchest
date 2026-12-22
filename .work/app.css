@@ -1230,3 +1230,8 @@ table.data tbody tr:focus-visible, table.data th:focus-visible{outline:2px solid
   .mkcell:hover{transform:none}
   .scpkcell:hover{transform:none}
 }
+/* 第 184 轮（手机适配）：状态栏底部横向滚动 —— 「🎮 原版试玩」按钮在最后（x≈523 > 视口 390）要横划才看得到。
+   手机上用 order:-1 把它排到状态栏最左边（第一个），一眼能看到、直接能点。 */
+@media(max-width:700px){
+  #status #playBtn{order:-1;margin-left:0}
+}
