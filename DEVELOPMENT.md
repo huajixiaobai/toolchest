@@ -449,6 +449,14 @@ node bundle.js
 
 ## 九、更新记录
 
+**第二百零三轮（原版 UI 定义进 VM —— 加载 `functions/UI_definitions.lua`（350KB，G.UIDEF 34 个函数））**
+- 继续 prepare 链：加载 `functions/UI_definitions.lua`（350KB：`G.UIDEF` 的 34 个 UI 定义函数，
+  `card_h_popup` / `use_and_sell_buttons` / `speech_bubble` / `create_UIBox_*` 等）。顶层只做 `G.UIDEF = {}` 然后逐个 `function G.UIDEF.xxx`。
+- 改（`.work/game-poc/`）：复制 `.work/love/functions/UI_definitions.lua` → POC；stub 补 `G.UIDEF = {}`；加载顺序 … → state_events → **UI_definitions**
+  （此时 `.work/game-poc` 总计 **1.4MB** 原版 Lua）
+- **验证**（CDP headless Chrome）：`#luaout` = **「… + UI_definitions.lua 加载成功 · UI_definitions{card_h_popup=true, use_and_sell=true, speech=true, funcCount=34} · Lua 5.3」**，无 console 错 ✅
+- 下一步：`functions/button_callbacks.lua` / `test_functions.lua` → `card.lua`（242KB）/ `cardarea.lua` / `blind.lua` → `game.lua`（237KB）/ `globals.lua`。
+
 **第二百零二轮（原版游戏状态事件进 VM —— 加载 `functions/state_events.lua`（76KB））**
 - 继续 prepare 链：加载 `functions/state_events.lua`（76KB：`win_game` / `end_round` / `new_round` + 一堆 `G.FUNCS.*`）。
   **它有顶层执行代码**（顶层给 `G.FUNCS.xxx = function ...` 赋值）→ 需要 `G.FUNCS` 表存在。

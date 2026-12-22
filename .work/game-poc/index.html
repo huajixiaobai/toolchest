@@ -120,7 +120,7 @@ window.addEventListener('DOMContentLoaded', async () => {
         CHALLENGES = {},
         GAME = { tag_tally = 0 },
         localization = { misc = { dictionary = {} }, descriptions = { Other = {}, Back = {} }, tutorial_parsed = {}, quips_parsed = {} },
-        FUNCS = {}, STATES = {},
+        FUNCS = {}, STATES = {}, UIDEF = {},
         LANG = { font = {
           FONTSCALE = 0.12, TEXT_HEIGHT_SCALE = 0.7, TEXT_OFFSET = { x = 0, y = -35 }, squish = 1, DESCSCALE = 1.1,
           FONT = { getWidth=function(_, s) return #(tostring(s or '')) * 6 end, getHeight=function() return 12 end },
@@ -143,6 +143,7 @@ window.addEventListener('DOMContentLoaded', async () => {
     await loadLua('misc_functions.lua');
     await loadLua('common_events.lua');
     await loadLua('state_events.lua');
+    await loadLua('UI_definitions.lua');
 
     // ④ 构造一个 Node 验证
     const probe = fengari.load(`
@@ -296,7 +297,19 @@ window.addEventListener('DOMContentLoaded', async () => {
     `, '=seprobe.lua');
     seprobe();
 
-    out.textContent = '原版 engine/object.lua + event.lua + node.lua + moveable.lua + sprite.lua + animatedsprite.lua + text.lua + ui.lua + particles.lua + controller.lua + back.lua + tag.lua + misc_functions.lua + common_events.lua + state_events.lua 加载成功 · Node{ID=' + window.__POC_NODE_ID__
+    // ⑯ 验证 UI_definitions.lua 加载（G.UIDEF 上的函数）
+    const uiprodef = fengari.load(`
+      js.global.__POC_UID_CARD_H_POPUP__ = type(G.UIDEF.card_h_popup) == 'function'
+      js.global.__POC_UID_USE_SELL__ = type(G.UIDEF.use_and_sell_buttons) == 'function'
+      js.global.__POC_UID_SPEECH__ = type(G.UIDEF.speech_bubble) == 'function'
+      local n = 0
+      for k, v in pairs(G.UIDEF) do if type(v) == 'function' then n = n + 1 end end
+      js.global.__POC_UID_COUNT__ = n
+      return n
+    `, '=uiprodef.lua');
+    uiprodef();
+
+    out.textContent = '原版 engine/object.lua + event.lua + node.lua + moveable.lua + sprite.lua + animatedsprite.lua + text.lua + ui.lua + particles.lua + controller.lua + back.lua + tag.lua + misc_functions.lua + common_events.lua + state_events.lua + UI_definitions.lua 加载成功 · Node{ID=' + window.__POC_NODE_ID__
       + ', T.x=' + window.__POC_NODE_X__ + ', is(Node)=' + window.__POC_NODE_IS_NODE__
       + '} · Moveable{T=(' + window.__POC_MOVABLE_X__ + ',' + window.__POC_MOVABLE_Y__ + ',' + window.__POC_MOVABLE_W__ + ')'
       + ', VT.x=' + window.__POC_MOVABLE_VT_X__ + ', is(Moveable)=' + window.__POC_MOVABLE_IS_MOVABLE__
@@ -314,7 +327,8 @@ window.addEventListener('DOMContentLoaded', async () => {
       + ' · Tag{is(Tag)=' + window.__POC_TAG_IS_TAG__ + ', name=' + window.__POC_TAG_NAME__ + '}'
       + ' · misc_functions{hand_size=' + window.__POC_MISC_HAS_PARAMS__ + ', copy_table=' + window.__POC_MISC_HAS_COPY__ + ', deep=' + window.__POC_MISC_COPY_DEEP__ + '}'
       + ' · common_events{ease_chips=' + window.__POC_CE_EASE_CHIPS__ + ', delay=' + window.__POC_CE_DELAY__ + ', ease_dollars=' + window.__POC_CE_EASE_DOLLARS__ + ', delay_ok=' + window.__POC_CE_DELAY_OK__ + '}'
-      + ' · state_events{play_cards=' + window.__POC_SE_PLAY_CARDS__ + ', evaluate_play=' + window.__POC_SE_EVALUATE_PLAY__ + ', new_round=' + window.__POC_SE_NEW_ROUND__ + ', end_round=' + window.__POC_SE_END_ROUND__ + '} · Lua 5.3';
+      + ' · state_events{play_cards=' + window.__POC_SE_PLAY_CARDS__ + ', evaluate_play=' + window.__POC_SE_EVALUATE_PLAY__ + ', new_round=' + window.__POC_SE_NEW_ROUND__ + ', end_round=' + window.__POC_SE_END_ROUND__ + '}'
+      + ' · UI_definitions{card_h_popup=' + window.__POC_UID_CARD_H_POPUP__ + ', use_and_sell=' + window.__POC_UID_USE_SELL__ + ', speech=' + window.__POC_UID_SPEECH__ + ', funcCount=' + window.__POC_UID_COUNT__ + '} · Lua 5.3';
     out.className = 'ok';
   } catch (e) {
     out.textContent = 'ERR: ' + (e && e.message || e);
