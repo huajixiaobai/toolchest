@@ -449,6 +449,16 @@ node bundle.js
 
 ## 九、更新记录
 
+**第一百五十七轮（对照原版 `common_events.lua:ease_chips` 的 `chip_UI:juice_up()` —— 计分时筹码/倍率数字弹一下）**
+- 原版：得分变化时 `ease_chips` 里调 `chip_UI:juice_up()`（筹码数字的 UI 元素弹跳）。
+- 项目：得分计算器的筹码/倍率/得分 数字（`.scpchips` / `.scpmult` / `.scpscore`）在步进/改变时没有任何反馈。
+- 改：
+  - 新增 `@keyframes scbump`（0→1.28→.94→1.06→1 的轻弹，.32s）+ `.scbump` 类，带 `prefers-reduced-motion` 关闭
+  - `viewScore` 重建播放条后：和 `SC_UI._bumpV` 上次的值比较，**值真的变了**才给对应数字加 `.scbump`（第一次只记值不弹）
+  - `scRefreshNumbers` 里走局部刷新路径时也做同样的「值变才弹」（`el.dataset.bumpV` 记录）
+- **验证**（CDP）：得分页加一张小丑（账目 2 步）→ 点 `#scNext` 步进 → `.scpmult` 和 `.scpscore` 拿到 `scbump` 类（2 个），`.scpchips` 值没变（恒 5）所以没弹 ✅
+- 回归：`scoreState` / `scoreCalc` / `scorePickOpen` / `codex` / `jokers` 全 ✅；`check-site` 28/28、Lua 语义 10/10。
+
 **第一百五十六轮（新目标开张：对照原版 `moveable.lua:juice_up` 还原互动效果 —— 接上「从来没被用过」的 `.juice` 弹跳）**
 - 新目标：对照原版 Balatro 源码还原「预览 / 互动效果」；网页底部新增「原游戏网页运行版」；全项目手机适配；**大改前先留快照**（`.work/version-snap.js`，git tag `snapshot-<label>` + `_versions\<label>\`）。起步基线快照 `snapshot-155` / 本轮改前 `snapshot-155b` 已打。
 - 让 `gpt-6.3-astra` 看原版 `Moveable:juice_up`（`scale_amt*sin(50.8t)*max(0,(1-t/T)^3)`、`r_amt*sin(40.8t)*…^2`、0.4s）与项目现状后指出：

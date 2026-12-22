@@ -1,4 +1,4 @@
-window.__APP_BUILD__ = "f686ebe9";
+window.__APP_BUILD__ = "096dc101";
 /* ============================================================================
  * Compile the game's own shaders — vanilla and mod — for WebGL.
  *
@@ -6476,6 +6476,20 @@ function viewScore (host) {
     <span class="scnow">${step < 0 ? '最终得分' : r.rows[step].label}</span>`;
   host.appendChild(bar);
 
+  /* 第 157 轮（gpt-6.3-astra 的「计分联动」）：step 变化 → render() 重建整条播放条 ——
+     数字真的变了就给新创建的筹码/倍率/得分加 .scbump 弹一下（对照原版 ease_chips 里 chip_UI:juice_up()）。
+     值没变（比如只是别的地方 render）就不弹，免得一直抖。 */
+  { if (!SC_UI._bumpV) SC_UI._bumpV = {};
+    const cur = { '.scpchips': Math.round(shown.chips), '.scpmult': +shown.mult.toFixed(2), '.scpscore': Math.floor(shown.chips * shown.mult) };
+    for (const k of Object.keys(cur)) {
+      const el = bar.querySelector(k); if (!el) continue;
+      const had = Object.prototype.hasOwnProperty.call(SC_UI._bumpV, k);
+      const prev = SC_UI._bumpV[k];
+      SC_UI._bumpV[k] = cur[k];
+      if (had && prev !== cur[k]) el.classList.add('scbump');   /* 第一次只记值不弹；值变了才弹 */
+    }
+  }
+
   /* ---- 账目（点一行就跳到那一步） ---- */
   const log = document.createElement('details');
   log.className = 'sclog';
@@ -6956,6 +6970,10 @@ function scRefreshNumbers (host) {
   set('.scpchips', String(Math.round(shown.chips)));
   set('.scpmult', String(+shown.mult.toFixed(2)));
   set('.scpscore', Math.floor(shown.chips * shown.mult).toLocaleString());
+  /* 第 157 轮（gpt-6.3-astra 的「计分联动」）：对照原版 ease_chips 里的 `chip_UI:juice_up()` ——
+     数字真的变了才弹一下（不然每次 render 都弹会变成闪烁）。 */
+  { const bump = (sel) => { const el = q(sel); if (!el) return; const nv = el.textContent; if (el.dataset.bumpV === nv) return; el.dataset.bumpV = nv; if (el.dataset.bumpInit) { el.classList.remove('scbump'); void el.offsetWidth; el.classList.add('scbump') } else el.dataset.bumpInit = '1' };
+    bump('.scpchips'); bump('.scpmult'); bump('.scpscore'); bump('.scchips b'); bump('.scmult b'); bump('.scscore b'); }
   const note = q('.schandname em');
   if (note) {
     const hand = handByKey(SC.hand);

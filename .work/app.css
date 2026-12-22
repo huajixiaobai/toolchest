@@ -1145,3 +1145,10 @@ table.data tbody tr:focus-visible, table.data th:focus-visible{outline:2px solid
 .sctile:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 .sctile:focus-visible .scmv{opacity:1}
 .sctile:focus-visible .scmv button{pointer-events:auto}
+/* 第 157 轮（gpt-6.3-astra：对照原版 scoring 的 chip_UI:juice_up() —— 筹码/倍率数字变化时弹一下）：
+   给 .scpchips/.scpmult/.scpscore 与 .scchips b/.scmult b/.scscore b 加的轻弹动画（比 juice 短、幅度小） */
+@keyframes scbump{
+  0%{transform:scale(1)} 30%{transform:scale(1.28)} 55%{transform:scale(.94)} 75%{transform:scale(1.06)} 100%{transform:scale(1)}
+}
+.scbump{animation:scbump .32s ease-out;display:inline-block}
+@media (prefers-reduced-motion: reduce){.scbump{animation:none}}
