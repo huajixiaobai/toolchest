@@ -43,6 +43,7 @@ window.addEventListener('DOMContentLoaded', async () => {
       -- newFont(path, size) → 返回 stub font（text.lua 用 getWidth/getHeight）
       love.graphics.newFont = love.graphics.newFont or function(path, size) return { getWidth=function(self, s) return #(tostring(s or '')) * (size or 12) * 0.5 end, getHeight=function() return (size or 12) end } end
       love.graphics.polygon = love.graphics.polygon or function() end
+      love.mouse = love.mouse or { getPosition=function() return 0, 0 end, isVisible=function() return true end, setVisible=function() end }
       -- LÖVE 的 utf8 扩展（text.lua 用 utf8.chars）—— 原版在 functions/misc_functions.lua 里定义，这里复刻
       utf8 = utf8 or {}
       utf8.pattern = utf8.pattern or '[%z\\1-\\127\\194-\\244][\\128-\\191]*'
@@ -116,6 +117,7 @@ window.addEventListener('DOMContentLoaded', async () => {
     await loadLua('text.lua');
     await loadLua('ui.lua');
     await loadLua('particles.lua');
+    await loadLua('controller.lua');
 
     // ④ 构造一个 Node 验证
     const probe = fengari.load(`
@@ -211,7 +213,19 @@ window.addEventListener('DOMContentLoaded', async () => {
     `, '=partprobe.lua');
     pprobe();
 
-    out.textContent = '原版 engine/object.lua + event.lua + node.lua + moveable.lua + sprite.lua + animatedsprite.lua + text.lua + ui.lua + particles.lua 加载成功 · Node{ID=' + window.__POC_NODE_ID__
+    // ⑪ 构造一个 Controller 验证（输入控制器）
+    const cprobe = fengari.load(`
+      local c = Controller()
+      js.global.__POC_CTRL_IS_CTRL__ = c:is(Controller)
+      js.global.__POC_CTRL_IS_OBJECT__ = c:is(Object)
+      js.global.__POC_CTRL_CURSOR_X__ = c.cursor_position.x
+      js.global.__POC_CTRL_LOCKED__ = c.locked
+      js.global.__POC_CTRL_HID__ = c.HID.pointer
+      return c.cursor_position.x
+    `, '=ctrlprobe.lua');
+    cprobe();
+
+    out.textContent = '原版 engine/object.lua + event.lua + node.lua + moveable.lua + sprite.lua + animatedsprite.lua + text.lua + ui.lua + particles.lua + controller.lua 加载成功 · Node{ID=' + window.__POC_NODE_ID__
       + ', T.x=' + window.__POC_NODE_X__ + ', is(Node)=' + window.__POC_NODE_IS_NODE__
       + '} · Moveable{T=(' + window.__POC_MOVABLE_X__ + ',' + window.__POC_MOVABLE_Y__ + ',' + window.__POC_MOVABLE_W__ + ')'
       + ', VT.x=' + window.__POC_MOVABLE_VT_X__ + ', is(Moveable)=' + window.__POC_MOVABLE_IS_MOVABLE__
@@ -223,7 +237,8 @@ window.addEventListener('DOMContentLoaded', async () => {
       + ', frames=' + window.__POC_ANIM_FRAMES__ + ', current=' + window.__POC_ANIM_CURRENT__ + ', G.ANIMATIONS=' + window.__POC_ANIM_COUNT__ + '}'
       + ' · DynaText{is(DynaText)=' + window.__POC_TEXT_IS_TEXT__ + ', is(Moveable)=' + window.__POC_TEXT_IS_MOVEABLE__ + ', strings=' + window.__POC_TEXT_STRINGS__ + '}'
       + ' · UIBox{is(UIBox)=' + window.__POC_UIBOX_IS_UIBOX__ + ', is(Moveable)=' + window.__POC_UIBOX_IS_MOVEABLE__ + ', T.w=' + window.__POC_UIBOX_T_W__ + ', G.I.UIBOX=' + window.__POC_UIBOX_COUNT__ + '}'
-      + ' · Particles{is(Particles)=' + window.__POC_PART_IS_PART__ + ', is(Moveable)=' + window.__POC_PART_IS_MOVEABLE__ + ', timer=' + window.__POC_PART_TIMER__ + ', lifespan=' + window.__POC_PART_LIFESPAN__ + '} · Lua 5.3';
+      + ' · Particles{is(Particles)=' + window.__POC_PART_IS_PART__ + ', is(Moveable)=' + window.__POC_PART_IS_MOVEABLE__ + ', timer=' + window.__POC_PART_TIMER__ + ', lifespan=' + window.__POC_PART_LIFESPAN__ + '}'
+      + ' · Controller{is(Controller)=' + window.__POC_CTRL_IS_CTRL__ + ', is(Object)=' + window.__POC_CTRL_IS_OBJECT__ + ', cursor.x=' + window.__POC_CTRL_CURSOR_X__ + ', HID.pointer=' + window.__POC_CTRL_HID__ + '} · Lua 5.3';
     out.className = 'ok';
   } catch (e) {
     out.textContent = 'ERR: ' + (e && e.message || e);

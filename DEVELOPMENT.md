@@ -449,6 +449,16 @@ node bundle.js
 
 ## 九、更新记录
 
+**第一百九十八轮（原版输入控制器进 VM —— 加载 `engine/controller.lua`，构造出 Controller）**
+- 继续 prepare 链：加载 `engine/controller.lua`（60KB，原版输入控制器 Controller：点击/拖拽/悬停/键盘/手柄/光标）。
+- 改（`.work/game-poc/`）：
+  - 复制 `.work/love/engine/controller.lua` → `.work/game-poc/controller.lua`
+  - stub 补 `love.mouse`（`getPosition` / `isVisible` / `setVisible`）
+  - `Controller:init` 内部**没有**任何 `G.`/`love.` 引用（只初始化自己的字段）→ 加载即能构造
+  - 加载顺序：… → particles → **controller** → `Controller()`
+- **验证**（CDP headless Chrome）：`#luaout` = **「… + controller.lua 加载成功 · Controller{is(Controller)=true, is(Object)=true, cursor.x=0, HID.pointer=true} · Lua 5.3」**，无 console 错 ✅
+- 下一步：`engine/node.lua` 已过 → `back.lua` / `tag.lua` → `functions/misc_functions.lua` → `functions/state_events.lua` / `UI_definitions.lua` → `card.lua` / `cardarea.lua` / `blind.lua` → `game.lua`。
+
 **第一百九十七轮（原版粒子系统进 VM —— 加载 `engine/particles.lua`，构造出 Particles）**
 - 继续 prepare 链：加载 `engine/particles.lua`（6.6KB，原版粒子系统 Particles，继承 Moveable）。
 - 改（`.work/game-poc/`）：
