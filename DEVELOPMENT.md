@@ -449,6 +449,13 @@ node bundle.js
 
 ## 九、更新记录
 
+**第一百七十轮（maker 网格 `.mkcell` 补 `:active` 按压反馈 —— 同一套「点击手感」收口）**
+- 165 轮补 `.cell`、169 轮补 `.sctile`；这轮是 maker 网格里的 `.mkcell`：它有 hover 放大 `scale(1.12)`，但**按下去没有变化**。
+- 改：`.mkcell:active{transform:scale(1.03)}`（按下去比 hover 小一点 = 压下去的感觉，和 `.btn:active` 的 0.985 一脉相承）
+- **验证**（CDP 真实 `Input.dispatchMouseEvent` mousePressed）：maker 页 160 个 `.mkcell`，按住时 computed transform
+  `matrix(1.03, 0, 0, 1.03, 0, 0)` ✅
+- 回归：`mkTypes` / `mkProject` / `codex` / `mobile` 全 ✅；`check-site` 28/28。
+
 **第一百六十九轮（得分计算器卡位 `.sctile` 补 `:active` 按压反馈 —— 和 165 轮给 `.cell` 补的一样）**
 - 165 轮给图鉴卡片 `.cell` 补了 `:active`；但得分计算器的卡位 `.sctile`（手牌/出牌/小丑）同样**没有按压缩小**——
   点下去只有选中的抬起（`.sel` / `.on`），按下瞬间没手感。
