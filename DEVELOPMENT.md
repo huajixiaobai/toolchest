@@ -449,6 +449,18 @@ node bundle.js
 
 ## 九、更新记录
 
+**第一百八十一轮（手机适配 / 触控：`@media (hover:none)` 下关掉「粘性悬停」）**
+- 触控设备没有真正的悬停 —— 点一下之后 `:hover` 会粘住（卡片一直抬着、格子一直放大）。
+  项目里现有的 `@media (hover:none)` 三块只调尺寸（380/514/587 行），**没有关掉 hover 的几何变换**。
+- 改：新增 `@media (hover:none)` 块，把以下几组 hover 变换还原成常态（`:active` 按压反馈保留，那是点按时的真实反馈）：
+  - `.cell:hover{transform:none}`
+  - `.sctile:hover` → 还原成弧形常态 `translateY(var(--ay)) rotate(var(--ar))`；`.sctile.sel:hover/.on:hover` 仍保持 -19px 抬起
+  - `.scrail.wide .sctile:hover` → `none !important`；`.sel/.on:hover` 保持 -19px
+  - `.mkcell:hover{transform:none}`、`.scpkcell:hover{transform:none}`
+- **验证**（CDP `Emulation.setDeviceMetricsOverride` 390×844 + `setTouchEmulationEnabled`）：
+  `matchMedia('(hover: none)').matches === true`、`(pointer: coarse) === true`，且 hover:none 里 `.cell:hover { transform: none }` 命中（`foundRule:true`）✅
+- 回归：`mobile` / `scoreState` / `codex` 全 ✅；`check-site` 28/28。
+
 **第一百八十轮（「原版试玩」加「排序」按钮 —— 对照原版 `CardArea:sort` 的 desc/asc）**
 - 原版 `cardarea.lua:577` 的 `CardArea:sort(method)` 支持 `desc` / `asc`（按 `get_nominal()` 点数排序）等；项目试玩手牌顺序固定，没法排。
 - 改：

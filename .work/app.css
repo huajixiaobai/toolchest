@@ -1215,3 +1215,18 @@ table.data tbody tr:focus-visible, table.data th:focus-visible{outline:2px solid
   font-size:22px;font-weight:800;color:var(--c-money);text-shadow:0 2px 0 rgba(0,0,0,.5);
   animation:playfloat 1.1s ease-out both}
 @media (prefers-reduced-motion: reduce){.playfloat{animation:none;opacity:0}}
+/* 第 181 轮（手机适配 / 触控）：粗指针设备没有真正的「悬停」—— 点一下之后 :hover 会粘住（卡片一直抬着、格子一直放大）。
+   在 @media (hover:none) 里把这些 hover 的几何变换还原成常态（保留 :active 按压反馈，那是点按时的真实反馈）。
+   · .cell:hover 的抬起+倾斜 → 还原
+   · .sctile:hover 的放大 → 还原（.sel 的抬起属于选中态，保留）
+   · .mkcell:hover 的放大 → 还原
+   · .scpkcell:hover 的抬起 → 还原 */
+@media (hover:none){
+  .cell:hover{transform:none}
+  .sctile:hover{transform:translateY(var(--ay,0px)) rotate(var(--ar,0deg))}
+  .sctile.sel:hover,.sctile.on:hover{transform:translateY(calc(var(--ay,0px) - 19px)) rotate(var(--ar,0deg))}
+  .scrail.wide .sctile:hover{transform:none !important}
+  .scrail.wide .sctile.sel:hover,.scrail.wide .sctile.on:hover{transform:translateY(-19px) !important}
+  .mkcell:hover{transform:none}
+  .scpkcell:hover{transform:none}
+}
