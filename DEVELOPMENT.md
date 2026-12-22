@@ -449,6 +449,15 @@ node bundle.js
 
 ## 九、更新记录
 
+**第一百九十七轮（原版粒子系统进 VM —— 加载 `engine/particles.lua`，构造出 Particles）**
+- 继续 prepare 链：加载 `engine/particles.lua`（6.6KB，原版粒子系统 Particles，继承 Moveable）。
+- 改（`.work/game-poc/`）：
+  - 复制 `.work/love/engine/particles.lua` → `.work/game-poc/particles.lua`
+  - stub 补 `G.C.BACKGROUND`（L/D/C/contrast，particles 默认 colours 用它）、`G.SPEEDFACTOR`、`G.E_MANAGER`（最小 `add_event` 空函数）
+  - 加载顺序：… → ui → **particles** → `Particles(0,0,2,2,{timer=0.5,lifespan=1})`
+- **验证**（CDP headless Chrome）：`#luaout` = **「… + particles.lua 加载成功 · Particles{is(Particles)=true, is(Moveable)=true, timer=0.5, lifespan=1} · Lua 5.3」**，无 console 错 ✅
+- 下一步：`engine/controller.lua`（60KB）→ `engine/event.lua` 已过 → `functions/misc_functions.lua` / `state_events.lua` / `UI_definitions.lua` → `card.lua` / `cardarea.lua` / `blind.lua` → `game.lua`。
+
 **第一百九十六轮（原版 UI 树系统进 VM —— 加载 `engine/ui.lua`，构造出 UIBox（完整 UI 树初始化链跑通））**
 - 继续 prepare 链：加载 `engine/ui.lua`（45KB，原版 UI 的树形系统 UIBox/UIElement）。
 - 改（`.work/game-poc/`）：

@@ -72,6 +72,7 @@ window.addEventListener('DOMContentLoaded', async () => {
         C = {
           GOLD = {1,0.8,0.3,1}, WHITE = {1,1,1,1}, RED = {0.96,0.33,0.33,1},
           CLEAR = {0,0,0,0}, BLACK = {0.22,0.26,0.27,1}, L_BLACK = {0.31,0.39,0.40,1},
+          BACKGROUND = { L = {1,1,0,1}, D = {0.22,0.26,0.27,1}, C = {0.22,0.26,0.27,1}, contrast = 1 },
           GREY = {0.37,0.45,0.47,1}, GREEN = {0.29,0.76,0.57,1}, ORANGE = {0.99,0.64,0,1},
           BLUE = {0,0.62,1,1}, PURPLE = {0.53,0.40,0.65,1}, JOKER_GREY = {0.75,0.78,0.84,1},
           UI = {
@@ -96,6 +97,9 @@ window.addEventListener('DOMContentLoaded', async () => {
         ANIMATIONS = {}, vortex_time = 0,
         UIT = { T=1, B=2, C=3, R=4, O=5, ROOT=7, S=8, I=9, padding=0 },
         I = { NODE = {}, MOVEABLE = {}, SPRITE = {}, UIBOX = {} },
+        BACKGROUND = { L = {1,1,0,1}, D = {0.22,0.26,0.27,1}, C = {0.22,0.26,0.27,1}, contrast = 1 },
+        SPEEDFACTOR = 1,
+        E_MANAGER = { add_event = function() end },
         LANG = { font = {
           FONTSCALE = 0.12, TEXT_HEIGHT_SCALE = 0.7, TEXT_OFFSET = { x = 0, y = -35 }, squish = 1, DESCSCALE = 1.1,
           FONT = { getWidth=function(_, s) return #(tostring(s or '')) * 6 end, getHeight=function() return 12 end },
@@ -111,6 +115,7 @@ window.addEventListener('DOMContentLoaded', async () => {
     await loadLua('animatedsprite.lua');
     await loadLua('text.lua');
     await loadLua('ui.lua');
+    await loadLua('particles.lua');
 
     // ④ 构造一个 Node 验证
     const probe = fengari.load(`
@@ -194,7 +199,19 @@ window.addEventListener('DOMContentLoaded', async () => {
     `, '=uiboxprobe.lua');
     uprobe();
 
-    out.textContent = '原版 engine/object.lua + event.lua + node.lua + moveable.lua + sprite.lua + animatedsprite.lua + text.lua + ui.lua 加载成功 · Node{ID=' + window.__POC_NODE_ID__
+    // ⑩ 构造一个 Particles 验证（粒子系统）
+    const pprobe = fengari.load(`
+      local p = Particles(0, 0, 2, 2, { timer = 0.5, lifespan = 1 })
+      js.global.__POC_PART_IS_PART__ = p:is(Particles)
+      js.global.__POC_PART_IS_MOVEABLE__ = p:is(Moveable)
+      js.global.__POC_PART_TIMER__ = p.timer
+      js.global.__POC_PART_LIFESPAN__ = p.lifespan
+      js.global.__POC_PART_COUNT__ = #G.I.MOVEABLE
+      return p.timer
+    `, '=partprobe.lua');
+    pprobe();
+
+    out.textContent = '原版 engine/object.lua + event.lua + node.lua + moveable.lua + sprite.lua + animatedsprite.lua + text.lua + ui.lua + particles.lua 加载成功 · Node{ID=' + window.__POC_NODE_ID__
       + ', T.x=' + window.__POC_NODE_X__ + ', is(Node)=' + window.__POC_NODE_IS_NODE__
       + '} · Moveable{T=(' + window.__POC_MOVABLE_X__ + ',' + window.__POC_MOVABLE_Y__ + ',' + window.__POC_MOVABLE_W__ + ')'
       + ', VT.x=' + window.__POC_MOVABLE_VT_X__ + ', is(Moveable)=' + window.__POC_MOVABLE_IS_MOVABLE__
@@ -205,7 +222,8 @@ window.addEventListener('DOMContentLoaded', async () => {
       + ' · AnimatedSprite{is(AnimatedSprite)=' + window.__POC_ANIM_IS_ANIM__ + ', is(Sprite)=' + window.__POC_ANIM_IS_SPRITE__
       + ', frames=' + window.__POC_ANIM_FRAMES__ + ', current=' + window.__POC_ANIM_CURRENT__ + ', G.ANIMATIONS=' + window.__POC_ANIM_COUNT__ + '}'
       + ' · DynaText{is(DynaText)=' + window.__POC_TEXT_IS_TEXT__ + ', is(Moveable)=' + window.__POC_TEXT_IS_MOVEABLE__ + ', strings=' + window.__POC_TEXT_STRINGS__ + '}'
-      + ' · UIBox{is(UIBox)=' + window.__POC_UIBOX_IS_UIBOX__ + ', is(Moveable)=' + window.__POC_UIBOX_IS_MOVEABLE__ + ', T.w=' + window.__POC_UIBOX_T_W__ + ', G.I.UIBOX=' + window.__POC_UIBOX_COUNT__ + '} · Lua 5.3';
+      + ' · UIBox{is(UIBox)=' + window.__POC_UIBOX_IS_UIBOX__ + ', is(Moveable)=' + window.__POC_UIBOX_IS_MOVEABLE__ + ', T.w=' + window.__POC_UIBOX_T_W__ + ', G.I.UIBOX=' + window.__POC_UIBOX_COUNT__ + '}'
+      + ' · Particles{is(Particles)=' + window.__POC_PART_IS_PART__ + ', is(Moveable)=' + window.__POC_PART_IS_MOVEABLE__ + ', timer=' + window.__POC_PART_TIMER__ + ', lifespan=' + window.__POC_PART_LIFESPAN__ + '} · Lua 5.3';
     out.className = 'ok';
   } catch (e) {
     out.textContent = 'ERR: ' + (e && e.message || e);
