@@ -6465,6 +6465,8 @@ function buildStatus () {
   st.innerHTML = `${home}<span>条目 <b id="statItems">${ITEMS.length}</b></span><span>当前 <b id="statSel">—</b></span>
     <span>图集 <b>${Object.keys(D.atlases).length}</b></span><span>贴图 <b>${D.atlasIndex.length}</b></span>
     <span>语言 <b>${D.meta.locales.length}</b></span>${MODS.length ? `<span>Mod <b>${MODS.length}</b> · ${MODS.reduce((a, m) => a + m.items, 0)} 条</span>` : ''}<span style="margin-left:auto" title="查看器代码的构建号：和别人对比时可以确认是不是同一版">数据生成于 ${new Date(D.meta.generated).toLocaleString()} · 离线运行${stamp}</span>`;
+  /* 第 160 轮：状态栏（网页最下方）放一个「原版试玩」入口按钮 */
+  const pb = document.createElement('button'); pb.className = 'homebtn'; pb.id = 'playBtn'; pb.type = 'button'; pb.textContent = '🎮 原版试玩'; pb.title = '在网页里玩一个简化的原版 Balatro 试玩（发 8 张牌、出牌算分、弃牌换牌）'; pb.style.marginLeft = '8px'; pb.onclick = playOpen; st.appendChild(pb);
 }
 
 /* ------------------------------------------------------------------ init */
@@ -9104,6 +9106,99 @@ function mkApplyCloneFrom (id) {
   /* 动图：每次渲染重新起播（旧定时器挂在旧 DOM 上会自杀） */
   if (mkAnimTimer) { clearInterval(mkAnimTimer); mkAnimTimer = null }
   if ((MK.art.frames && MK.art.frames.length > 1) || (MK.soul.frames && MK.soul.frames.length > 1)) mkStartAnim(MK.art.delay || 0);
+}
+/* ============================================================================
+ * 第 160 轮（目标里「网页最下方新增：原游戏的网页运行版」）：
+ * 一个最小可玩的「原版试玩」—— 从 52 张牌里发 8 张手牌、选牌出牌，用项目已经写好的原版算分引擎
+ * （scoreCompute / scDetectHandDetail）算分；可以弃牌换牌、计回合分。挂在状态栏最下方「🎮 原版试玩」。
+ * 用的是 .scpick 那套弹窗（自带第 158 轮的弹入动画）；手机上就是底部弹出的全宽面板。
+ * ==========================================================================*/
+const PLAY = { hand: [], deck: [], sel: new Set(), score: 0, round: 1, hands: 4, discards: 3, over: false };
+const PLAY_CARD_LABEL = (c) => (c.rank === '10' ? '10' : c.rank) + (SUIT_SYM[c.suit] || '') + (c.enh && BY_ID[c.enh] ? ' ' + (BY_ID[c.enh].name || '') : '');
+function playFreshDeck () {
+  const suits = ['S', 'H', 'D', 'C'];
+  const ranks = ['2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A'];
+  const d = [];
+  for (const s of suits) for (const r of ranks) d.push(scCard(r, s));
+  for (let i = d.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const t = d[i]; d[i] = d[j]; d[j] = t; }
+  return d;
+}
+function playNewRound () {
+  PLAY.deck = playFreshDeck();
+  PLAY.hand = PLAY.deck.splice(0, 8);
+  PLAY.sel = new Set();
+  PLAY.hands = 4; PLAY.discards = 3; PLAY.over = false;
+}
+/** 借 SC 的原版算分引擎算一手：保存/恢复 SC 状态，别搅乱得分计算器 */
+function playScore (cards) {
+  const keep = { played: SC.played, hand: SC.hand, handMode: SC.handMode, jokers: SC.jokers, level: SC.level, env: SC.env };
+  try {
+    SC.played = cards; SC.handMode = 'auto'; SC.jokers = []; SC.level = 1;
+    scSyncHand();
+    const r = scoreCompute();
+    return { hand: r.hand, chips: r.chips, mult: r.mult, score: r.score };
+  } finally {
+    SC.played = keep.played; SC.hand = keep.hand; SC.handMode = keep.handMode; SC.jokers = keep.jokers; SC.level = keep.level; SC.env = keep.env;
+  }
+}
+function playRender (root) {
+  const panel = root.querySelector('.scpickpanel');
+  if (!panel) return;
+  const body = panel.querySelector('.scpanelscroll');
+  const info = panel.querySelector('#playInfo');
+  if (info) info.textContent = '回合 ' + PLAY.round + '　·　得分 ' + PLAY.score + '　·　出牌 ' + PLAY.hands + ' / 弃牌 ' + PLAY.discards;
+  body.innerHTML = '';
+  const row = document.createElement('div');
+  row.className = 'scrail wide';
+  row.style.cssText = 'display:flex;flex-wrap:wrap;justify-content:center;gap:6px;padding:10px 2px';
+  PLAY.hand.forEach((c, i) => {
+    const t = spriteTile(scoreCardCanvas(c, 1), 'scc' + (PLAY.sel.has(i) ? ' sel' : ''), PLAY_CARD_LABEL(c) + '（点一下选中/取消）');
+    t.style.marginRight = '0';
+    t.style.cursor = 'pointer';
+    t.onclick = (e) => { if (e && e.preventDefault) e.preventDefault(); if (PLAY.over) return; if (PLAY.sel.has(i)) PLAY.sel.delete(i); else PLAY.sel.add(i); playRender(root); };
+    row.appendChild(t);
+  });
+  body.appendChild(row);
+  if (PLAY.over) body.appendChild(emptyNote('这局打完了 —— 得分 ' + PLAY.score + '。点「新的一局」再来。'));
+}
+function playClose () { const r = document.getElementById('scPlay'); if (r) r.remove(); }
+function playOpen () {
+  playClose();
+  if (!PLAY.hand.length) playNewRound();
+  const root = document.createElement('div');
+  root.id = 'scPlay'; root.className = 'scpick scmodal';   /* 第 160 轮：带 scmodal —— 手机端会走「底部全宽弹出」那套手机适配 */
+  root.innerHTML = '<div class="scpickpanel"><div class="scpicktop"><b>🎮 原版试玩</b><span class="scpickhint" id="playInfo"></span><button class="btn" id="playClose" type="button">关闭</button></div>' +
+    '<div class="scpanelscroll"></div>' +
+    '<div class="scpanelfoot"><button class="btn primary" id="playHand" type="button">出牌</button><button class="btn orange" id="playDiscard" type="button">弃牌</button><button class="btn" id="playNew" type="button">新的一局</button></div></div>';
+  document.body.appendChild(root);
+  root.addEventListener('click', (e) => { if (e.target === root) playClose(); });
+  root.querySelector('#playClose').onclick = playClose;
+  root.querySelector('#playNew').onclick = () => { PLAY.round = 1; PLAY.score = 0; playNewRound(); playRender(root); };
+  root.querySelector('#playHand').onclick = () => {
+    if (PLAY.over) return;
+    const cards = [...PLAY.sel].sort((a, b) => a - b).map((i) => PLAY.hand[i]);
+    if (!cards.length) { toast('先点几张牌再出牌'); return; }
+    if (cards.length > 5) { toast('一次最多出 5 张牌'); return; }
+    const r = playScore(cards);
+    PLAY.score += r.score;
+    PLAY.hands -= 1;
+    PLAY.hand = PLAY.hand.filter((_, i) => !PLAY.sel.has(i));
+    PLAY.sel = new Set();
+    while (PLAY.hand.length < 8 && PLAY.deck.length) PLAY.hand.push(PLAY.deck.shift());
+    if (PLAY.hands <= 0) { PLAY.over = true; toast('这局结束：' + PLAY.score + ' 分'); }
+    playRender(root);
+  };
+  root.querySelector('#playDiscard').onclick = () => {
+    if (PLAY.over) return;
+    if (PLAY.discards <= 0) { toast('没弃牌次数了'); return; }
+    if (!PLAY.sel.size) { toast('先点要弃的牌'); return; }
+    PLAY.discards -= 1;
+    PLAY.hand = PLAY.hand.filter((_, i) => !PLAY.sel.has(i));
+    PLAY.sel = new Set();
+    while (PLAY.hand.length < 8 && PLAY.deck.length) PLAY.hand.push(PLAY.deck.shift());
+    playRender(root);
+  };
+  playRender(root);
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();

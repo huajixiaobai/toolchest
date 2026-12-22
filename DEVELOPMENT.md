@@ -449,6 +449,20 @@ node bundle.js
 
 ## 九、更新记录
 
+**第一百六十轮（新功能：网页最下方「🎮 原版试玩」—— 最小可玩的原版 Balatro）**
+- 目标里要的「原游戏的网页运行版」—— 先落一个**最小可玩**的版本：把「发 8 张手牌 → 选牌出牌 → 用原版算分引擎算分 → 弃牌换牌 → 计分/回合」做成一个可从页面最下方状态栏打开的弹窗。
+  复用了项目已经写好的：52 张牌数据、`scoreCardCanvas` / `spriteTile` 的卡图、`scDetectHandDetail` 的牌型判定、`scoreCompute` 的原版算分引擎。
+- 改：
+  - `buildStatus()`：在 `#status`（**网页最下方**）加一个 `#playBtn`「🎮 原版试玩」按钮 → `playOpen()`
+  - 新增 `PLAY` 状态 + `playFreshDeck/playNewRound/playScore/playRender/playOpen/playClose`
+  - `playScore(cards)` 借用 `SC` 的原版算分引擎（**保存/恢复 SC 状态**，不搅乱得分计算器）
+  - 弹窗用 `.scpick scmodal`（**自动继承第 158 轮的弹入动画 + 手机端「底部全宽弹出」**）；牌位用 `spriteTile`（自带第 153 轮的键盘可达）
+- **验证**（CDP）：
+  - 桌面 1720×1150：`#playBtn` 存在 → 点击 → `#scPlay` 弹窗打开，**8 张牌** → 选 2 张点「出牌」→ 得分增加、出牌次数 4→3、手牌补回 8 张 ✅
+  - 手机 390×844：`.scpickpanel` 宽 **390 = 全宽**、底边 **844 = 贴底**（底部全宽弹出）、`scrollWidth == innerWidth`（无横向溢出）、8 张牌都在 ✅
+- 中途修了：`cardLabel` 是 `viewScore` 的局部 const 不是全局 → playable 里改用自己的 `PLAY_CARD_LABEL`（否则 8 张牌渲染时抛 `cardLabel is not defined`，弹窗空）。
+- 回归：`codex` / `jokers` / `forge` / `scoreState` / `mobile` 全 ✅；`check-site` 28/28、Lua 语义 10/10。
+
 **第一百五十九轮（对照原版 `card.lua` 的 `tilt_var`「悬停随指针」—— 卡位悬停时加一点 3D 倾斜）**
 - 原版 `card.lua` 4368-4383：hover 时 `tilt_var.mx/my = 光标坐标`，`amt = |hover_offset.x + hover_offset.y - 1| * 0.3`
   —— 卡面会随指针位置产生倾斜/高光。
