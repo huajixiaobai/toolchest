@@ -449,6 +449,16 @@ node bundle.js
 
 ## 九、更新记录
 
+**第一百七十九轮（「原版试玩」过关奖励浮出「+$N」—— 对照原版 `ease_dollars` 的 `attention_text`）**
+- 原版 `common_events.lua:ease_dollars`：金钱变化时用 `attention_text` 浮出 `+$N`（`--c-money` 金色，scale .8、hold .7s）。
+  项目试玩里 168 轮加了 dollars 奖励，但只有 info 数字变、没有浮出的提示。
+- 改：
+  - CSS `@keyframes playfloat`（淡入 → 上浮 → 淡出，1.1s）+ `.playfloat`（fixed 居中顶部 18%，金色 `--c-money`，22px 粗体）
+  - 过关拿到 `won > 0` 时创建一个 `div.playfloat` 显示 `+$N`，1.2s 后移除
+- **验证**（CDP）：手动建一个 `.playfloat` → `animationName=playfloat`、`duration=1.1s`、颜色 `rgb(243,185,88)`（`--c-money`）、
+  `position:fixed` ✅
+- 回归：`codex` / `scoreState` / `mobile` 全 ✅；`check-site` 28/28。
+
 **第一百七十八轮（「原版试玩」小丑牌可点换 —— 原版里小丑能卖/换，试玩里 2 张是死的）**
 - 试玩里随机给的 2 张小丑只展示、点了没反应；原版里玩家可以卖小丑换新的。
 - 改：`playRender` 的小丑行 `forEach` 加上 `jt.onclick` —— 点一张小丑就从图鉴 Joker 里随机抽一张换上（`jokerFromItem`），

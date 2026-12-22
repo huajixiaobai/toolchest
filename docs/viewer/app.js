@@ -1,4 +1,4 @@
-window.__APP_BUILD__ = "f6179404";
+window.__APP_BUILD__ = "033994ae";
 /* ============================================================================
  * Compile the game's own shaders — vanilla and mod — for WebGL.
  *
@@ -10025,6 +10025,8 @@ function playOpen () {
       PLAY.dollars = (PLAY.dollars || 0) + (PLAY.blindDollars || 0);
       const sp0 = root.querySelector('.playblinds'); if (sp0) { sp0.classList.remove('juice'); void sp0.offsetWidth; sp0.classList.add('juice'); }
       const won = PLAY.blindDollars || 0;
+      /* 第 179 轮（原版 ease_dollars 的 attention_text）：过关拿到奖励时浮出「+$N」 */
+      if (won > 0) { const pf = document.createElement('div'); pf.className = 'playfloat'; pf.textContent = '+\$' + won; document.body.appendChild(pf); setTimeout(() => pf.remove(), 1200); }
       if (PLAY.stage < 2) PLAY.stage += 1; else { PLAY.stage = 0; PLAY.ante += 1; }
       playNewRound();
       toast('过关！' + (won ? ' +$' + won : '') + ' 进入 ' + (PLAY.stage === 0 ? ('Ante ' + PLAY.ante + ' 小盲') : PLAY.stage === 1 ? '大盲' : 'BOSS 盲') + '（目标 ' + PLAY.blindTarget + '）');

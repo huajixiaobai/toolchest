@@ -1205,3 +1205,13 @@ table.data tbody tr:focus-visible, table.data th:focus-visible{outline:2px solid
 .sclog summary:hover{background-image:linear-gradient(var(--c-hover),var(--c-hover))}   /* 172 轮：折叠头也给个 hover 叠层（按下=同上） */
 .atabody .wrap:hover{filter:brightness(.8)}
 .atabody .wrap:active{filter:brightness(.65)}
+/* 第 179 轮（对照原版 common_events.lua 的 ease_dollars —— attention_text 浮出「+$N」）：
+   试玩里过关拿到 dollar 奖励时，在弹窗顶部浮出「+$3」的金色小字（淡入 + 上浮 + 淡出） */
+@keyframes playfloat{
+  0%{opacity:0;transform:translate(-50%,6px) scale(.8)} 18%{opacity:1;transform:translate(-50%,0) scale(1)}
+  70%{opacity:1;transform:translate(-50%,-14px) scale(1)} 100%{opacity:0;transform:translate(-50%,-26px) scale(.95)}
+}
+.playfloat{position:fixed;z-index:430;pointer-events:none;left:50%;top:18%;transform:translate(-50%,0);
+  font-size:22px;font-weight:800;color:var(--c-money);text-shadow:0 2px 0 rgba(0,0,0,.5);
+  animation:playfloat 1.1s ease-out both}
+@media (prefers-reduced-motion: reduce){.playfloat{animation:none;opacity:0}}
