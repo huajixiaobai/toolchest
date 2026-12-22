@@ -449,6 +449,17 @@ node bundle.js
 
 ## 九、更新记录
 
+**第一百五十九轮（对照原版 `card.lua` 的 `tilt_var`「悬停随指针」—— 卡位悬停时加一点 3D 倾斜）**
+- 原版 `card.lua` 4368-4383：hover 时 `tilt_var.mx/my = 光标坐标`，`amt = |hover_offset.x + hover_offset.y - 1| * 0.3`
+  —— 卡面会随指针位置产生倾斜/高光。
+- 项目：`.cell:hover` 只有 `translateY(-9px) scale(1.03)`，没有随指针的倾斜。
+- 改：
+  - CSS：`.grid{perspective:900px}`；`.cell:hover` transform 追加 `rotateX(var(--tilt-x,0deg)) rotateY(var(--tilt-y,0deg))`
+  - JS：`viewCodex` 在 `grid` 上挂 `mousemove` 委托 → 按指针在 `.cell` 内的相对位置写 `--tilt-x` / `--tilt-y`（±6deg），`mouseleave` 清掉；
+    只在 `(hover: hover) and (pointer: fine)` 的设备上启用（触控没有 hover）
+- **验证**（CDP）：在 cell 右下角派发 mousemove → `--tilt-x=-4.77deg`、`--tilt-y=4.79deg` 被写上（`media=true`）✅
+- 回归：`codex` / `jokers` / `search` / `mobile` 全 ✅；`check-site` 28/28。
+
 **第一百五十八轮（对照原版 `ui.lua` 的 `config.juice` —— 弹窗出现时的过渡动画）**
 - 原版：`engine/ui.lua` 里 `config.juice` 让任意 UI 元素（ROOT/T/O/B/C/R）在出现/更新时 `juice_up()`（弹一下）；弹窗/对话框出现有缩放感。
 - 项目：弹窗（`.scpick` 遮罩 + `.scpickpanel` 面板 —— 选牌弹窗 / 装备面板 / scPanel 编辑弹窗 都是这个结构）出现时是瞬间弹出，没有过渡。

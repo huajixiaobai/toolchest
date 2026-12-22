@@ -1,4 +1,4 @@
-window.__APP_BUILD__ = "096dc101";
+window.__APP_BUILD__ = "484765a4";
 /* ============================================================================
  * Compile the game's own shaders — vanilla and mod — for WebGL.
  *
@@ -2876,6 +2876,24 @@ function viewCodex (root) {
   const grid = document.createElement('div');
   grid.className = 'grid';
   for (const it of list) grid.appendChild(cellEl(it));
+  /* 第 159 轮（gpt-6.3-astra：对照原版 card.lua 的 tilt_var「悬停随指针」）：鼠标在卡片上移动时，
+     按指针在卡内的相对位置给 .cell 写 --tilt-x / --tilt-y（±6deg），配合 .cell:hover 的 rotateX/rotateY 做一点 3D 倾斜。
+     只在有细指针的设备上启用（触控没 hover）。 */
+  if (window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
+    grid.addEventListener('mousemove', (e) => {
+      const cell = e.target.closest ? e.target.closest('.cell') : null;
+      if (!cell) return;
+      const r = cell.getBoundingClientRect();
+      if (!r.width || !r.height) return;
+      const px = (e.clientX - r.left) / r.width;   /* 0..1 */
+      const py = (e.clientY - r.top) / r.height;
+      cell.style.setProperty('--tilt-y', ((px - 0.5) * 12).toFixed(2) + 'deg');   /* 左右 → 绕 Y 轴 */
+      cell.style.setProperty('--tilt-x', ((0.5 - py) * 12).toFixed(2) + 'deg');   /* 上下 → 绕 X 轴 */
+    });
+    grid.addEventListener('mouseleave', () => {
+      grid.querySelectorAll('.cell').forEach((c) => { c.style.removeProperty('--tilt-x'); c.style.removeProperty('--tilt-y') });
+    });
+  }
   root.appendChild(grid);
 }
 
