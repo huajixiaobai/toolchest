@@ -449,6 +449,15 @@ node bundle.js
 
 ## 九、更新记录
 
+**第一百五十四轮（GPT 的「UI 收口 / 选中态统一」：残留旧绿色 `#12352b` 选中态 → 原版选中红 `--c-red`）**
+- 扫旧调色板残留时发现 3 处「on 选中态」还是旧绿色 `#12352b`（而 `.tbtn.on` / `.cat.on` 在 120 轮已改成原版红）：
+  - `.forgenav .nv.on`（合成台导航胶囊）
+  - `.tbtn.srcchip`（图鉴来源筛选 chip）
+  - `.pick.on`（选项 chip 选中）
+- 修：三处 `background` → `var(--c-red)`，文字改 `#fff`（红色上的字用白更清楚，与原版选中一致）。
+- 没动 `.mkcell.on`（maker 网格选中，带绿描边 + 绿光，改色会波及它自己的光晕，先观察）。
+- 回归：`forge` / `codex` / `modMaker` 全 ✅；`check-site` 28/28。
+
 **第一百五十三轮（GPT 的「键盘可达性」再续：得分计算器所有卡位 `.sctile`（手牌/出牌/小丑）是 div 只绑 onclick）**
 - `spriteTile()` 返回 `<div class="sctile">`，得分计算器的手牌 / 出牌 / 小丑卡位都用它 —— **全部不可键盘聚焦**
   （Tab 过不去、Enter 也点不了；之前 100+ 轮都没修过这一大片）。
