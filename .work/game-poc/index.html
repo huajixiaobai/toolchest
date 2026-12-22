@@ -58,7 +58,41 @@ window.addEventListener('DOMContentLoaded', async () => {
         write = function(path, data) return true end,
         remove = function(path) return true end,
         getDirectoryItems = function(path) return {} end,
+        createDirectory = function(path) return true end,
+        append = function(path, data) return true end,
+        isDirectory = function(path) return false end,
+        isFile = function(path) return false end,
       }
+      -- 为 Game:start_up 准备的 love stub（love.joystick / thread / timer / window / graphics.newShader）
+      love.joystick = love.joystick or {
+        getJoysticks = function() return {} end,
+        loadGamepadMappings = function() return 0 end,
+      }
+      love.thread = love.thread or {
+        getChannel = function(name) return { pop = function() return nil end, push = function() end } end,
+        newThread = function(src) return { start = function() end, isRunning = function() return false end } end,
+      }
+      love.timer = love.timer or { getTime = function() return 0 end, sleep = function() end }
+      love.window = love.window or {
+        getDisplayCount = function() return 1 end,
+        getMode = function() return 1280, 720 end,
+        getDesktopDimensions = function() return 1920, 1080 end,
+        getFullscreenModes = function() return { { width = 1920, height = 1080 } } end,
+        setMode = function() return true end,
+        updateMode = function() return true end,
+      }
+      love.graphics.newShader = love.graphics.newShader or function() return { send = function() end } end
+      -- boot_timer（misc_functions.lua:105）用到
+      love.graphics.setNewFont = love.graphics.setNewFont or function(path, size) return { getWidth=function(_, s) return #(tostring(s or '')) * 6 end, getHeight=function() return 12 end } end
+      love.graphics.setCanvas = love.graphics.setCanvas or function() end
+      love.graphics.clear = love.graphics.clear or function() end
+      love.graphics.setDefaultFilter = love.graphics.setDefaultFilter or function() end
+      love.graphics.setLineStyle = love.graphics.setLineStyle or function() end
+      love.graphics.newImage = love.graphics.newImage
+      love.graphics.getWidth = love.graphics.getWidth or function() return 1280 end
+      love.graphics.getHeight = love.graphics.getHeight or function() return 720 end
+      love.event = love.event or { quit = function() end }
+      love.resize = love.resize or function() end
       -- Lua 5.1/LuaJIT 的 loadstring（原版到处在用，如 string_packer.lua:50、game.lua:993）→ Lua 5.3 里是 load
       loadstring = loadstring or function(s, name, mode, env) return load(s, name, mode, env) end
       -- 原版 functions/misc_functions.lua 的 copy_table（深拷贝）与 localize（最小 stub：返回名字）
@@ -503,6 +537,15 @@ window.addEventListener('DOMContentLoaded', async () => {
     `, '=spprobe.lua');
     spprobe();
 
+    // ㉖ 试跑 Game:start_up()（pcall 包住，记录成功/错误 —— 目的：看第一个拦路的是什么）
+    const suprobe = fengari.load(`
+      local ok, err = pcall(function() G:start_up() end)
+      js.global.__POC_STARTUP_OK__ = ok
+      js.global.__POC_STARTUP_ERR__ = tostring(err or '')
+      return ok
+    `, '=suprobe.lua');
+    suprobe();
+
     out.textContent = '原版 main.lua 顺序（object→string_packer→controller→back→tag→event→node→moveable→sprite→animatedsprite→misc_functions→game→globals→ui→UI_definitions→state_events→common_events→button_callbacks→test_functions→card→cardarea→blind→card_character→particles→text→challenges）加载成功 · Node{ID=' + window.__POC_NODE_ID__
       + ', T.x=' + window.__POC_NODE_X__ + ', is(Node)=' + window.__POC_NODE_IS_NODE__
       + '} · Moveable{T=(' + window.__POC_MOVABLE_X__ + ',' + window.__POC_MOVABLE_Y__ + ',' + window.__POC_MOVABLE_W__ + ')'
@@ -534,7 +577,8 @@ window.addEventListener('DOMContentLoaded', async () => {
       + ' · challenges{G.CHALLENGES=' + window.__POC_CHALLENGE_COUNT__ + '}'
       + ' · localization{isTable=' + window.__POC_LOC_IS_TABLE__ + ', sets=' + window.__POC_LOC_DESC_SETS__ + ', descItems=' + window.__POC_LOC_DESC_ITEMS__ + ', miscItems=' + window.__POC_LOC_MISC_ITEMS__ + ', sample=' + window.__POC_LOC_SAMPLE__ + '}'
       + ' · localize(b_back)=' + window.__POC_LC_BACK__ + ', name_text=' + window.__POC_LC_REDNAME__ + ', b_play_hand=' + window.__POC_LC_PLAY__ + ', descriptions_ok=' + window.__POC_LC_DESC_OK__
-      + ' · string_packer{STR_PACK=' + window.__POC_SP_PACK__ + ', STR_UNPACK=' + window.__POC_SP_UNPACK__ + ', get_compressed=' + window.__POC_SP_GETC__ + ', compress_and_save=' + window.__POC_SP_CASAVE__ + ', roundtrip=' + window.__POC_SP_ROUNDTRIP__ + '} · Lua 5.3';
+      + ' · string_packer{STR_PACK=' + window.__POC_SP_PACK__ + ', STR_UNPACK=' + window.__POC_SP_UNPACK__ + ', get_compressed=' + window.__POC_SP_GETC__ + ', compress_and_save=' + window.__POC_SP_CASAVE__ + ', roundtrip=' + window.__POC_SP_ROUNDTRIP__ + '}'
+      + ' · start_up{ok=' + window.__POC_STARTUP_OK__ + ', err=' + window.__POC_STARTUP_ERR__ + '} · Lua 5.3';
     out.className = 'ok';
   } catch (e) {
     out.textContent = 'ERR: ' + (e && e.message || e);

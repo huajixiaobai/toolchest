@@ -449,6 +449,18 @@ node bundle.js
 
 ## 九、更新记录
 
+**第二百一十三轮（`Game:start_up()` 全流程跑通 —— 逐个补 love stub 直到 ok=true）**
+- 在 POC 里加了 `pcall(G:start_up)` 的探测 → **一路补 stub 直到 `ok=true`**（原版启动流程 214 行全走完）：
+  - 第 1 个拦路：`misc_functions.lua:108` `love.graphics.setNewFont`（`boot_timer` 里）→ 补 `setNewFont`/`setCanvas`/`clear`
+  - 第 2 个：`button_callbacks.lua:1167` `love.graphics.getWidth`（`apply_window_changes`）→ 补 `getWidth`/`getHeight`、`love.window.updateMode`、`love.event.quit`、`love.resize`
+  - 第 3 个：`game.lua:1002` `love.graphics.setDefaultFilter`（`set_render_settings`）→ 补 `setDefaultFilter`/`setLineStyle`
+  - 第 4 个：`game.lua:735` `love.filesystem.createDirectory` → 补 `createDirectory`/`isDirectory`/`isFile`
+  - 第 5 个：`game.lua:736` `love.filesystem.append` → 补后 **`start_up ok=true`** 🎉
+  - 另补：`love.joystick`（getJoysticks/loadGamepadMappings）、`love.thread`（getChannel/newThread）、`love.timer`（getTime/sleep）、`love.window`（getDisplayCount/getMode/getDesktopDimensions/getFullscreenModes/setMode/updateMode）、`love.graphics.newShader`
+- **验证**（CDP headless Chrome）：`#luaout` 尾部 = **「… start_up{ok=true, err=} · Lua 5.3」**，无 console 错 ✅
+  （注意：`start_up` 走完是把「启动期最小状态」建起来；因为 `love.filesystem.read` 返回 ''，读档是空，等于全新存档状态）
+- 下一步：`Game:new_run()` / `new_round()` 的入口 —— 或先做 `love.graphics.draw` 的真实现（WebGL/canvas）让画面能动起来。
+
 **第二百一十二轮（存档序列化进 VM —— 加载 `engine/string_packer.lua`（STR_PACK/STR_UNPACK/get_compressed/compress_and_save））**
 - 原版 main.lua 第 4 个 require 是 `engine/string_packer`（`get_compressed` / `compress_and_save` / `STR_PACK` / `STR_UNPACK`，存档就靠它）。
 - 改（`.work/game-poc/`）：
