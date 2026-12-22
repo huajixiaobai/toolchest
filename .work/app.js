@@ -9237,7 +9237,7 @@ function playRender (root) {
   /* 第 171 轮（原版出牌提示）：显示上一手打出的牌型 + 筹码×倍率=得分 */
   if (PLAY.lastResult) {
     const lr = document.createElement('div');
-    lr.className = 'playlast';
+    lr.className = 'playlast scbump';   /* 第 173 轮：上一手结果也弹一下（复用 157 轮的 scbump 关键帧） */
     lr.style.cssText = 'text-align:center;font-size:12px;color:var(--fg2);padding:4px 6px 0';
     lr.textContent = '上一手：' + (PLAY.lastResult.handName || '') + ' · ' + Math.round(PLAY.lastResult.chips) + ' × ' + (+PLAY.lastResult.mult.toFixed(2)) + ' = ' + Math.floor(PLAY.lastResult.score);
     body.appendChild(lr);

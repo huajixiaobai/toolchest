@@ -1164,6 +1164,8 @@ table.data tbody tr:focus-visible, table.data th:focus-visible{outline:2px solid
 }
 .scbump{animation:scbump .32s ease-out;display:inline-block}
 @media (prefers-reduced-motion: reduce){.scbump{animation:none}}
+/* 第 173 轮：.playlast 加了 scbump —— 它是块级居中行，别被 .scbump 的 inline-block 改成收缩宽度 */
+.playlast.scbump{display:block}
 /* 第 158 轮（gpt-6.3-astra：对照原版 ui.lua `config.juice` / `juice_up` 的「元素出现时弹一下」+「弹窗过渡」）：
    弹窗（.scpick 遮罩 + .scpickpanel 面板）出现时的过渡 —— 遮罩淡入 + 面板缩放回弹。 */
 @keyframes scmaskIn{from{opacity:0}to{opacity:1}}

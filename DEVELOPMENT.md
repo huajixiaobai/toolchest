@@ -449,6 +449,15 @@ node bundle.js
 
 ## 九、更新记录
 
+**第一百七十三轮（「原版试玩」上一手结果也弹一下 —— `.playlast` 复用 `.scbump` 关键帧）**
+- 171 轮出牌后显示的 `.playlast`（上一手牌型 · 筹码 × 倍率 = 得分）是静态文字，没有原版那种「数字一出就弹一下」的反馈。
+- 改：
+  - `playRender` 给 `.playlast` 加 `scbump` 类（`lr.className = 'playlast scbump'`，复用 157 轮的 `@keyframes scbump`）
+  - CSS 加 `.playlast.scbump{display:block}` —— `.scbump` 自带 `display:inline-block`，别让居中的整行被收缩
+- **验证**（CDP）：出牌后 `.playlast` className=`playlast scbump`、`animationName=scbump`、`display=block`，
+  文本「上一手：高牌 · 15 × 16 = 240」✅
+- 回归：`codex` / `scoreState` / `mobile` 全 ✅；`check-site` 28/28。
+
 **第一百七十二轮（点击手感收口 ②：`.mki` / `.scline` / 折叠头 / 图集贴图格子补 hover+active）**
 - 扫了一遍所有 `cursor:pointer` 的元素，把「有 hover 但按下没反馈」和「连 hover 都没有」的补上：
   - `.mki:active`、`.scline:active`、`.sclog summary:active / :hover`、`.mlsect>summary:active` → hover 叠层
