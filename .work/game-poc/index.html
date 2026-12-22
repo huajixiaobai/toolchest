@@ -546,6 +546,18 @@ window.addEventListener('DOMContentLoaded', async () => {
     `, '=suprobe.lua');
     suprobe();
 
+    // ㉗ 试跑 Game:start_run 的前两段（prep_stage / init_game_object）—— 单独测都通过；
+    //    整个 start_run 会卡住（挂死，见 DEVELOPMENT.md 第 214 轮），所以这里只做安全的分段验证
+    const srprobe = fengari.load(`
+      G.SETTINGS.tutorial_complete = true
+      local ok1, e1 = pcall(function() G:prep_stage(G.STAGES.RUN, G.STATES.BLIND_SELECT) end)
+      local ok2, e2 = pcall(function() local g = G:init_game_object(); js.global.__POC_IGO__ = type(g) end)
+      js.global.__POC_STARTRUN_OK__ = ok1 and ok2
+      js.global.__POC_STARTRUN_ERR__ = tostring(e1 or '') .. tostring(e2 or '')
+      return ok1 and ok2
+    `, '=srprobe.lua');
+    srprobe();
+
     out.textContent = '原版 main.lua 顺序（object→string_packer→controller→back→tag→event→node→moveable→sprite→animatedsprite→misc_functions→game→globals→ui→UI_definitions→state_events→common_events→button_callbacks→test_functions→card→cardarea→blind→card_character→particles→text→challenges）加载成功 · Node{ID=' + window.__POC_NODE_ID__
       + ', T.x=' + window.__POC_NODE_X__ + ', is(Node)=' + window.__POC_NODE_IS_NODE__
       + '} · Moveable{T=(' + window.__POC_MOVABLE_X__ + ',' + window.__POC_MOVABLE_Y__ + ',' + window.__POC_MOVABLE_W__ + ')'
@@ -578,7 +590,8 @@ window.addEventListener('DOMContentLoaded', async () => {
       + ' · localization{isTable=' + window.__POC_LOC_IS_TABLE__ + ', sets=' + window.__POC_LOC_DESC_SETS__ + ', descItems=' + window.__POC_LOC_DESC_ITEMS__ + ', miscItems=' + window.__POC_LOC_MISC_ITEMS__ + ', sample=' + window.__POC_LOC_SAMPLE__ + '}'
       + ' · localize(b_back)=' + window.__POC_LC_BACK__ + ', name_text=' + window.__POC_LC_REDNAME__ + ', b_play_hand=' + window.__POC_LC_PLAY__ + ', descriptions_ok=' + window.__POC_LC_DESC_OK__
       + ' · string_packer{STR_PACK=' + window.__POC_SP_PACK__ + ', STR_UNPACK=' + window.__POC_SP_UNPACK__ + ', get_compressed=' + window.__POC_SP_GETC__ + ', compress_and_save=' + window.__POC_SP_CASAVE__ + ', roundtrip=' + window.__POC_SP_ROUNDTRIP__ + '}'
-      + ' · start_up{ok=' + window.__POC_STARTUP_OK__ + ', err=' + window.__POC_STARTUP_ERR__ + '} · Lua 5.3';
+      + ' · start_up{ok=' + window.__POC_STARTUP_OK__ + ', err=' + window.__POC_STARTUP_ERR__ + '}'
+      + ' · start_run_parts(prep_stage+init_game_object){ok=' + window.__POC_STARTRUN_OK__ + ', err=' + window.__POC_STARTRUN_ERR__ + '} · Lua 5.3';
     out.className = 'ok';
   } catch (e) {
     out.textContent = 'ERR: ' + (e && e.message || e);

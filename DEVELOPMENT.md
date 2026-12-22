@@ -449,6 +449,17 @@ node bundle.js
 
 ## 九、更新记录
 
+**第二百一十四轮（`Game:start_run()` 探查 —— 分段通过，整段会挂死（已回退为安全分段验证））**
+- 想试着「开一局」：加 `pcall(G:start_run, {})` 探测 →
+  - 第一关：`game.lua:2164` `G.SETTINGS.tutorial_progress.completed_parts`（nil）→ 新存档设 `G.SETTINGS.tutorial_complete = true` 跳过
+  - 之后**整段 `start_run` 会把页面挂死**（在浏览器里跑 >120s / >180s 不返回）
+  - 分段隔离：`G:prep_stage(G.STAGES.RUN, G.STATES.BLIND_SELECT)` ✅、`G:init_game_object()` ✅ —— 这两段单独跑都 OK
+  - 试过 `debug.sethook` 限指令数也拦不住（还是挂）→ 判定为 `start_run` 后半段的某个调用把 fengari 拖住
+- **为不把页面搞挂**：把 probe 改回**安全的分段验证**（只跑 prep_stage + init_game_object），不调用整段 `start_run`
+- **验证**（CDP headless Chrome）：`#luaout` 尾部 = **「… start_run_parts(prep_stage+init_game_object){ok=true, err=} · Lua 5.3」**，
+  `start_up{ok=true}` 也仍然正常，无 console 错 ✅
+- 下一步：查 `start_run` 后半段到底哪一步挂住（疑似 `G.E_MANAGER` 事件 / `ease_background_colour_blind` 附近或 `apply_to_run`），本轮没有查清 —— 诚实记录。
+
 **第二百一十三轮（`Game:start_up()` 全流程跑通 —— 逐个补 love stub 直到 ok=true）**
 - 在 POC 里加了 `pcall(G:start_up)` 的探测 → **一路补 stub 直到 `ok=true`**（原版启动流程 214 行全走完）：
   - 第 1 个拦路：`misc_functions.lua:108` `love.graphics.setNewFont`（`boot_timer` 里）→ 补 `setNewFont`/`setCanvas`/`clear`
