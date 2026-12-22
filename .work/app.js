@@ -9186,19 +9186,19 @@ function playBlindMeta (stage) {
      BOSS 从图鉴里的 Blind 条目（raw.boss）随机挑一个，名字也照原版。 */
   const blinds = ITEMS.filter((i) => i.cat === 'Blind' && i.raw);
   const find = (key) => blinds.find((i) => i.raw.boss ? false : (i.id === key || (i.raw && i.raw.order === (key === 'bl_small' ? 1 : 2))));
-  if (stage === 0) { const it = blinds.find((i) => i.id === 'bl_small') || find('bl_small'); return { name: (it && nm(it)) || 'Small Blind', mult: 1 }; }
-  if (stage === 1) { const it = blinds.find((i) => i.id === 'bl_big') || find('bl_big'); return { name: (it && nm(it)) || 'Big Blind', mult: 1.5 }; }
+  if (stage === 0) { const it = blinds.find((i) => i.id === 'bl_small') || find('bl_small'); return { name: (it && nm(it)) || 'Small Blind', mult: 1, item: it }; }
+  if (stage === 1) { const it = blinds.find((i) => i.id === 'bl_big') || find('bl_big'); return { name: (it && nm(it)) || 'Big Blind', mult: 1.5, item: it }; }
   const bosses = blinds.filter((i) => i.raw && i.raw.boss);
-  if (!bosses.length) return { name: 'Boss Blind', mult: 2 };
+  if (!bosses.length) return { name: 'Boss Blind', mult: 2, item: null };
   const b = bosses[Math.floor(Math.random() * bosses.length)];
-  return { name: nm(b), mult: (typeof b.raw.mult === 'number' ? b.raw.mult : 2) };
+  return { name: nm(b), mult: (typeof b.raw.mult === 'number' ? b.raw.mult : 2), item: b };
 }
 function playNewRound () {
   PLAY.deck = playFreshDeck();
   PLAY.hand = PLAY.deck.splice(0, 8);
   PLAY.sel = new Set();
   PLAY.hands = 4; PLAY.discards = 3; PLAY.over = false;
-  { const bm = playBlindMeta(PLAY.stage); PLAY.blindName = bm.name; PLAY.blindMult = bm.mult; }
+  { const bm = playBlindMeta(PLAY.stage); PLAY.blindName = bm.name; PLAY.blindMult = bm.mult; PLAY.blindItem = bm.item; }
   PLAY.blindTarget = Math.round(playBlindAmount(PLAY.ante) * PLAY.blindMult);
   PLAY.score = 0;   /* 每一轮（每个 ante 的盲注）的得分从 0 开始算 */
   /* 第 161 轮：给这局随机 2 张小丑（原版的核心——小丑参战）。用原版的 jokerFromItem 造出小丑对象。 */
@@ -9225,6 +9225,14 @@ function playRender (root) {
   const body = panel.querySelector('.scpanelscroll');
   const info = panel.querySelector('#playInfo');
   if (info) info.textContent = 'Ante ' + PLAY.ante + ' · ' + (PLAY.blindName || '') + '（×' + (PLAY.blindMult || 1) + '）　目标 ' + PLAY.blindTarget + '　·　得分 ' + PLAY.score + '　·　出牌 ' + PLAY.hands + ' / 弃牌 ' + PLAY.discards;
+  /* 第 167 轮：盲注图（图鉴里 Blind 的贴图，scBlindArt 画 34px 小图）放到 info 前面，一眼看出现在打的是哪个盲注 */
+  { const top = panel.querySelector('.scpicktop'); const oldArt = top && top.querySelector('.playblinds');
+    if (top) {
+      if (!oldArt) { const sp = document.createElement('span'); sp.className = 'playblinds'; sp.style.cssText = 'flex:0 0 auto;line-height:0'; top.insertBefore(sp, top.querySelector('b')); }
+      const sp = top.querySelector('.playblinds');
+      if (sp) { const cv = PLAY.blindItem ? scBlindArt(PLAY.blindItem, 34) : null; if (cv) { sp.innerHTML = ''; sp.appendChild(cv); sp.style.display = ''; } else sp.style.display = 'none'; }
+    }
+  }
   body.innerHTML = '';
   /* 第 161 轮：小丑牌参战 —— 先显示这局的小丑（scoreJokerCanvas 画卡图 + 名字角标），说明它们会影响这一手算分 */
   if (PLAY.jokers && PLAY.jokers.length) {

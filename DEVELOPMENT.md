@@ -449,6 +449,15 @@ node bundle.js
 
 ## 九、更新记录
 
+**第一百六十七轮（「原版试玩」顶栏加盲注图 —— 现在打的是哪个盲注一眼可见）**
+- 上轮加了盲注名（小盲注 / 大盲注 / BOSS），但只有文字、没图。
+- 改：
+  - `playBlindMeta()` 现在也返回 `item`（图鉴里的 Blind 条目）→ `playNewRound()` 存进 `PLAY.blindItem`
+  - `playRender` 在 `.scpicktop` 最前面插一个 `.playblinds` 的 span，用图鉴里的 `scBlindArt(item, 34)` 画 34×34 的盲注小图；
+    没有盲注条目时隐藏
+- **验证**（CDP）：打开试玩 → `.playblinds` 是 `.scpicktop` 的第一个子元素 → 里面有 **34×34 canvas**，`display:block` ✅
+- 回归：`codex` / `scoreState` / `mobile` 全 ✅；`check-site` 28/28。
+
 **第一百六十六轮（「原版试玩」吃进原版盲注结构：每个 Ante 小盲 → 大盲 → BOSS，目标分 = get_blind_amount × mult）**
 - 原版 `game.lua:263` 的 `P_BLINDS`：`bl_small mult=1`、`bl_big mult=1.5`、BOSS 大多 `mult=2`（个别的 4）；
   `blind.lua:107` 的算法是 `chips = get_blind_amount(ante) * blind.mult * ante_scaling`。
