@@ -449,6 +449,13 @@ node bundle.js
 
 ## 九、更新记录
 
+**第一百七十八轮（「原版试玩」小丑牌可点换 —— 原版里小丑能卖/换，试玩里 2 张是死的）**
+- 试玩里随机给的 2 张小丑只展示、点了没反应；原版里玩家可以卖小丑换新的。
+- 改：`playRender` 的小丑行 `forEach` 加上 `jt.onclick` —— 点一张小丑就从图鉴 Joker 里随机抽一张换上（`jokerFromItem`），
+  toast 提示「换成了：XXX」，然后 `playRender(root)` 重绘；title 也改成「（点一下换一张小丑）」
+- **验证**（CDP）：打开试玩 → 小丑是「阴险小丑 / 学者」→ 点第 1 张 → 变成「斗牛 / 学者」（`changed:true`）✅
+- 回归：`codex` / `scoreState` / `mobile` 全 ✅；`check-site` 28/28。
+
 **第一百七十七轮（「原版试玩」显示牌堆剩余 —— 原版 HUD 上能看到 deck 张数）**
 - 原版 HUD 上能直接看到牌堆还剩多少张（`G.deck`）；项目试玩里 `#playInfo` 只有 Ante/盲注/目标/得分/出牌/弃牌/$，
   **看不到牌堆**。

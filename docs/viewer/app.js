@@ -1,4 +1,4 @@
-window.__APP_BUILD__ = "c7316016";
+window.__APP_BUILD__ = "f6179404";
 /* ============================================================================
  * Compile the game's own shaders — vanilla and mod — for WebGL.
  *
@@ -9960,10 +9960,21 @@ function playRender (root) {
     const jrow = document.createElement('div');
     jrow.className = 'scrail wide';
     jrow.style.cssText = 'display:flex;flex-wrap:wrap;justify-content:center;gap:6px;padding:8px 2px 0';
-    PLAY.jokers.forEach((j) => {
-      const jt = spriteTile(scoreJokerCanvas(j, 1), 'scj', scJokerName(j) + ' · 小丑（会参与这手算分）');
+    PLAY.jokers.forEach((j, ji) => {
+      const jt = spriteTile(scoreJokerCanvas(j, 1), 'scj', scJokerName(j) + '（点一下换一张小丑）');
       jt.style.marginRight = '0';
       const b = document.createElement('i'); b.className = 'scbadge'; b.textContent = scJokerName(j); jt.appendChild(b);
+      /* 第 178 轮（原版有「卖小丑」/换牌）：点一张小丑就换一张（从图鉴 Joker 里随机抽），换了之后整页重绘 */
+      jt.onclick = (e) => {
+        if (e && e.preventDefault) e.preventDefault();
+        if (PLAY.over) return;
+        const pool = ITEMS.filter((i) => i.cat === 'Joker' && i.config !== undefined);
+        if (!pool.length) return;
+        const pick = pool[Math.floor(Math.random() * pool.length)];
+        const nj = jokerFromItem(pick);
+        if (nj) { PLAY.jokers[ji] = nj; toast('换成了：' + scJokerName(nj)); }
+        playRender(root);
+      };
       jrow.appendChild(jt);
     });
     body.appendChild(jrow);
