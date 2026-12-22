@@ -197,6 +197,19 @@ window.addEventListener('DOMContentLoaded', async () => {
     await loadLua('text.lua');
     await loadLua('challenges.lua');
 
+    // ⑩ localization/en-us.lua：原版是 `return { descriptions=..., misc=... }` 的 chunk，
+    //    这里把开头的 `return {` 换成 `G.localization = {`，再执行 → G.localization 得到完整英文语言表
+    {
+      let locSrc = await (await fetch('en-us.lua')).text();
+      locSrc = locSrc.replace(/^\s*return\s*\{/, 'G.localization = {');
+      runLua(locSrc, '=localization/en-us.lua');
+    }
+    runLua(`
+      G.SETTINGS = G.SETTINGS or {}
+      G.SETTINGS.language = 'en-us'
+      init_localization()
+    `, '=init_localization.lua');
+
     // ④ 构造一个 Node 验证
     const probe = fengari.load(`
       local n = Node({ T = { x = 3, y = 4, w = 2, h = 2 } })
@@ -431,6 +444,25 @@ window.addEventListener('DOMContentLoaded', async () => {
     `, '=ccprobe.lua');
     ccprobe();
 
+    // ㉓ 验证 localization/en-us.lua + init_localization
+    const locprobe = fengari.load(`
+      js.global.__POC_LOC_IS_TABLE__ = type(G.localization) == 'table'
+      local nd, nm = 0, 0
+      for _, set in pairs(G.localization and G.localization.descriptions or {}) do nd = nd + 1 end
+      for k in pairs(G.localization and G.localization.misc or {}) do nm = nm + 1 end
+      local desc_count, misc_count = 0, 0
+      for _, set in pairs(G.localization and G.localization.descriptions or {}) do for _ in pairs(set) do desc_count = desc_count + 1 end end
+      for _, v in pairs(G.localization and G.localization.misc or {}) do if type(v) == 'table' then for _ in pairs(v) do misc_count = misc_count + 1 end end end
+      js.global.__POC_LOC_DESC_SETS__ = nd
+      js.global.__POC_LOC_DESC_ITEMS__ = desc_count
+      js.global.__POC_LOC_MISC_ITEMS__ = misc_count
+      js.global.__POC_LOC_HAS_PARSED__ = type(G.localization and G.localization.tutorial_parsed) == 'table'
+      local sample = G.localization and G.localization.descriptions and G.localization.descriptions.Back and G.localization.descriptions.Back.b_red
+      js.global.__POC_LOC_SAMPLE__ = sample and sample.name or 'nil'
+      return desc_count
+    `, '=locprobe.lua');
+    locprobe();
+
     out.textContent = '原版 main.lua 顺序（object→controller→back→tag→event→node→moveable→sprite→animatedsprite→misc_functions→game→globals→ui→UI_definitions→state_events→common_events→button_callbacks→test_functions→card→cardarea→blind→card_character→particles→text→challenges）加载成功 · Node{ID=' + window.__POC_NODE_ID__
       + ', T.x=' + window.__POC_NODE_X__ + ', is(Node)=' + window.__POC_NODE_IS_NODE__
       + '} · Moveable{T=(' + window.__POC_MOVABLE_X__ + ',' + window.__POC_MOVABLE_Y__ + ',' + window.__POC_MOVABLE_W__ + ')'
@@ -459,7 +491,8 @@ window.addEventListener('DOMContentLoaded', async () => {
       + ', FUNCS=' + window.__POC_GAME_HAS_FUNCS__ + ', SETTINGS=' + window.__POC_GAME_SETTINGS__ + ', TIMERS=' + window.__POC_GAME_TIMERS__ + ', G.FUNCS=' + window.__POC_GAME_FUNCS_COUNT__ + '}'
       + ' · Card{Card=' + window.__POC_CARD_TYPE__ + ', isMoveable=' + window.__POC_CARD_IS_MOVEABLE__ + ', set_ability=' + window.__POC_CARD_HAS_SET_ABILITY__ + ', set_base=' + window.__POC_CARD_HAS_SET_BASE__ + ', set_sprites=' + window.__POC_CARD_HAS_SET_SPRITES__ + '}'
       + ' · Card_Character{isMoveable=' + window.__POC_CC_IS_MOVEABLE__ + '}'
-      + ' · challenges{G.CHALLENGES=' + window.__POC_CHALLENGE_COUNT__ + '} · Lua 5.3';
+      + ' · challenges{G.CHALLENGES=' + window.__POC_CHALLENGE_COUNT__ + '}'
+      + ' · localization{isTable=' + window.__POC_LOC_IS_TABLE__ + ', sets=' + window.__POC_LOC_DESC_SETS__ + ', descItems=' + window.__POC_LOC_DESC_ITEMS__ + ', miscItems=' + window.__POC_LOC_MISC_ITEMS__ + ', sample=' + window.__POC_LOC_SAMPLE__ + '} · Lua 5.3';
     out.className = 'ok';
   } catch (e) {
     out.textContent = 'ERR: ' + (e && e.message || e);

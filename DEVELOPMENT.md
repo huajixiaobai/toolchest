@@ -449,6 +449,17 @@ node bundle.js
 
 ## 九、更新记录
 
+**第二百一十轮（原版本地化进 VM —— 加载 `localization/en-us.lua`（147KB）+ `init_localization()`）**
+- 原版 `game.lua:993` 是 `self.localization = assert(loadstring(love.filesystem.read('localization/'..lang..'.lua')))()` → 执行后调用 `init_localization()`（在 `misc_functions.lua:1521`）。
+- 改（`.work/game-poc/`）：
+  - 复制 `.work/love/localization/en-us.lua` → POC（文件是 `return { descriptions=…, misc=… }` 的 chunk）
+  - JS 里：`let locSrc = await (await fetch('en-us.lua')).text(); locSrc = locSrc.replace(/^\s*return\s*\{/, 'G.localization = {'); runLua(locSrc)` →
+    再 `runLua("G.SETTINGS.language='en-us'; init_localization()")`
+- **验证**（CDP headless Chrome）：`#luaout` = **「… · localization{isTable=true, sets=12, descItems=380, miscItems=621, sample=Red Deck} · Lua 5.3」**
+  （`G.localization.descriptions.Back.b_red.name == "Red Deck"`）✅，无 console 错
+- `.work/game-poc` 27 个文件 / 2.2MB。
+- 下一步：真正 `start_up` / `new_run` 的入口 —— 需要 love.filesystem/save 等 stub，以及一张真正能走的「开一局」路径。
+
 **第二百零九轮（原版 Card_Character + challenges 进 VM —— 加载 `card_character.lua`（5KB）+ `challenges.lua`（24KB，20 个挑战））**
 - 加载 `card_character.lua`（5KB，`Card_Character = Moveable:extend()`）+ `challenges.lua`（24KB，顶层一句 `G.CHALLENGES = { ... }`，20 个挑战）。
 - 改（`.work/game-poc/`）：
