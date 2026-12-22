@@ -1,4 +1,4 @@
-window.__APP_BUILD__ = "40c438d5";
+window.__APP_BUILD__ = "f46287c5";
 /* ============================================================================
  * Compile the game's own shaders — vanilla and mod — for WebGL.
  *
@@ -9826,8 +9826,19 @@ function mkApplyCloneFrom (id) {
  * （scoreCompute / scDetectHandDetail）算分；可以弃牌换牌、计回合分。挂在状态栏最下方「🎮 原版试玩」。
  * 用的是 .scpick 那套弹窗（自带第 158 轮的弹入动画）；手机上就是底部弹出的全宽面板。
  * ==========================================================================*/
-const PLAY = { hand: [], deck: [], sel: new Set(), score: 0, round: 1, hands: 4, discards: 3, over: false, jokers: [] };
+const PLAY = { hand: [], deck: [], sel: new Set(), score: 0, round: 1, hands: 4, discards: 3, over: false, jokers: [], ante: 1, blindTarget: 300, wins: 0 };
 const PLAY_CARD_LABEL = (c) => (c.rank === '10' ? '10' : c.rank) + (SUIT_SYM[c.suit] || '') + (c.enh && BY_ID[c.enh] ? ' ' + (BY_ID[c.enh].name || '') : '');
+/* 第 162 轮：原版盲注目标分 —— functions/misc_functions.lua 的 get_blind_amount(ante)（scaling==1 的那套表）。
+   前 8 个 ante：300, 800, 2000, 5000, 11000, 20000, 35000, 50000；>8 用原版公式。 */
+function playBlindAmount (ante) {
+  const amounts = [300, 800, 2000, 5000, 11000, 20000, 35000, 50000];
+  if (ante < 1) return 100;
+  if (ante <= 8) return amounts[ante - 1];
+  const a = amounts[7], b = 1.6, c = ante - 8, d = 1 + 0.2 * (ante - 8);
+  let amount = Math.floor(a * Math.pow(b + Math.pow(0.75 * c, d), c));
+  amount = amount - amount % Math.pow(10, Math.floor(Math.log10(amount) - 1));
+  return amount;
+}
 function playFreshDeck () {
   const suits = ['S', 'H', 'D', 'C'];
   const ranks = ['2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A'];
@@ -9841,6 +9852,8 @@ function playNewRound () {
   PLAY.hand = PLAY.deck.splice(0, 8);
   PLAY.sel = new Set();
   PLAY.hands = 4; PLAY.discards = 3; PLAY.over = false;
+  PLAY.blindTarget = playBlindAmount(PLAY.ante);
+  PLAY.score = 0;   /* 每一轮（每个 ante 的盲注）的得分从 0 开始算 */
   /* 第 161 轮：给这局随机 2 张小丑（原版的核心——小丑参战）。用原版的 jokerFromItem 造出小丑对象。 */
   const pool = ITEMS.filter((i) => i.cat === 'Joker' && i.config !== undefined);
   const pick = [];
@@ -9864,7 +9877,7 @@ function playRender (root) {
   if (!panel) return;
   const body = panel.querySelector('.scpanelscroll');
   const info = panel.querySelector('#playInfo');
-  if (info) info.textContent = '回合 ' + PLAY.round + '　·　得分 ' + PLAY.score + '　·　出牌 ' + PLAY.hands + ' / 弃牌 ' + PLAY.discards;
+  if (info) info.textContent = 'Ante ' + PLAY.ante + '　目标 ' + PLAY.blindTarget + '　·　得分 ' + PLAY.score + '　·　出牌 ' + PLAY.hands + ' / 弃牌 ' + PLAY.discards;
   body.innerHTML = '';
   /* 第 161 轮：小丑牌参战 —— 先显示这局的小丑（scoreJokerCanvas 画卡图 + 名字角标），说明它们会影响这一手算分 */
   if (PLAY.jokers && PLAY.jokers.length) {
@@ -9904,7 +9917,7 @@ function playOpen () {
   document.body.appendChild(root);
   root.addEventListener('click', (e) => { if (e.target === root) playClose(); });
   root.querySelector('#playClose').onclick = playClose;
-  root.querySelector('#playNew').onclick = () => { PLAY.round = 1; PLAY.score = 0; playNewRound(); playRender(root); };
+  root.querySelector('#playNew').onclick = () => { PLAY.round = 1; PLAY.score = 0; PLAY.ante = 1; PLAY.wins = 0; playNewRound(); playRender(root); };
   root.querySelector('#playHand').onclick = () => {
     if (PLAY.over) return;
     const cards = [...PLAY.sel].sort((a, b) => a - b).map((i) => PLAY.hand[i]);
@@ -9916,7 +9929,13 @@ function playOpen () {
     PLAY.hand = PLAY.hand.filter((_, i) => !PLAY.sel.has(i));
     PLAY.sel = new Set();
     while (PLAY.hand.length < 8 && PLAY.deck.length) PLAY.hand.push(PLAY.deck.shift());
-    if (PLAY.hands <= 0) { PLAY.over = true; toast('这局结束：' + PLAY.score + ' 分'); }
+    /* 第 162 轮：到了盲注目标分 → 过关，进入下一个 ante（重新发牌）；出牌次数用完还没到 → 这一局失败 */
+    if (PLAY.score >= PLAY.blindTarget) {
+      PLAY.wins += 1;
+      PLAY.ante += 1;
+      playNewRound();
+      toast('过关！进入 Ante ' + PLAY.ante + '（目标 ' + PLAY.blindTarget + '）');
+    } else if (PLAY.hands <= 0) { PLAY.over = true; toast('这局失败：' + PLAY.score + ' / ' + PLAY.blindTarget + ' 分'); }
     playRender(root);
   };
   root.querySelector('#playDiscard').onclick = () => {

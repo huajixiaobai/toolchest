@@ -449,6 +449,18 @@ node bundle.js
 
 ## 九、更新记录
 
+**第一百六十二轮（「原版试玩」加 Ante / 盲注目标分 —— 按原版 `get_blind_amount` 公式过关晋级）**
+- 原版 `functions/misc_functions.lua` 的 `get_blind_amount(ante)`：scaling==1 那套表
+  `{300, 800, 2000, 5000, 11000, 20000, 35000, 50000}`，ante>8 用公式 `a*(b+(k*c)^d)^c`（a=50000,b=1.6,c=ante-8,d=1+0.2*(ante-8),k=0.75）。
+- 改：
+  - 新增 `playBlindAmount(ante)`（照搬原版公式）
+  - `PLAY` 加 `ante` / `blindTarget` / `wins`；`playNewRound()` 里 `blindTarget = playBlindAmount(PLAY.ante)`、每轮得分归 0
+  - `playRender` 的 info：`Ante N　目标 X　·　得分 Y　·　出牌 / 弃牌`
+  - 出牌后：**得分 ≥ 目标 → 过关 → ante+1、重新发牌**（toast「过关！进入 Ante N」）；出牌次数用完没到 → 失败
+  - 「新的一局」重置 ante/wins
+- **验证**（CDP）：打开试玩 → `Ante 1　目标 300　·　得分 0`；出牌够分后 → `Ante 2　目标 800`（原版表值）✅
+- 回归：`scoreState` / `scoreCalc` / `codex` / `mobile` 全 ✅；`check-site` 28/28。
+
 **第一百六十一轮（「原版试玩」加小丑牌参战 —— 每局随机 2 张小丑，出牌时真的参与算分）**
 - 上轮的最小试玩没把小丑算进去（`playScore` 里 `SC.jokers = []`），而小丑是 Balatro 的核心。
 - 改：
