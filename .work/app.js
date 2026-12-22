@@ -9160,7 +9160,7 @@ function mkApplyCloneFrom (id) {
  * （scoreCompute / scDetectHandDetail）算分；可以弃牌换牌、计回合分。挂在状态栏最下方「🎮 原版试玩」。
  * 用的是 .scpick 那套弹窗（自带第 158 轮的弹入动画）；手机上就是底部弹出的全宽面板。
  * ==========================================================================*/
-const PLAY = { hand: [], deck: [], sel: new Set(), score: 0, round: 1, hands: 4, discards: 3, over: false, jokers: [], ante: 1, blindTarget: 300, wins: 0, stage: 0, blindName: 'Small Blind', blindMult: 1 };
+const PLAY = { hand: [], deck: [], sel: new Set(), score: 0, round: 1, hands: 4, discards: 3, over: false, jokers: [], ante: 1, blindTarget: 300, wins: 0, stage: 0, blindName: 'Small Blind', blindMult: 1, sort: 'desc' };
 const PLAY_CARD_LABEL = (c) => (c.rank === '10' ? '10' : c.rank) + (SUIT_SYM[c.suit] || '') + (c.enh && BY_ID[c.enh] ? ' ' + (BY_ID[c.enh].name || '') : '');
 /* 第 162 轮：原版盲注目标分 —— functions/misc_functions.lua 的 get_blind_amount(ante)（scaling==1 的那套表）。
    前 8 个 ante：300, 800, 2000, 5000, 11000, 20000, 35000, 50000；>8 用原版公式。 */
@@ -9234,6 +9234,7 @@ function playRender (root) {
     }
   }
   body.innerHTML = '';
+  { const sb0 = panel.querySelector('#playSort'); if (sb0) sb0.textContent = '排序 ' + (PLAY.sort === 'asc' ? '↑' : '↓'); }   /* 第 180 轮：排序按钮的箭头跟着排序方向 */
   /* 第 171 轮（原版出牌提示）：显示上一手打出的牌型 + 筹码×倍率=得分 */
   if (PLAY.lastResult) {
     const lr = document.createElement('div');
@@ -9287,11 +9288,23 @@ function playOpen () {
   root.id = 'scPlay'; root.className = 'scpick scmodal';   /* 第 160 轮：带 scmodal —— 手机端会走「底部全宽弹出」那套手机适配 */
   root.innerHTML = '<div class="scpickpanel"><div class="scpicktop"><b>🎮 原版试玩</b><span class="scpickhint" id="playInfo"></span><button class="btn" id="playClose" type="button">关闭</button></div>' +
     '<div class="scpanelscroll"></div>' +
-    '<div class="scpanelfoot"><button class="btn primary" id="playHand" type="button">出牌</button><button class="btn orange" id="playDiscard" type="button">弃牌</button><button class="btn" id="playNew" type="button">新的一局</button></div></div>';
+    '<div class="scpanelfoot"><button class="btn primary" id="playHand" type="button">出牌</button><button class="btn orange" id="playDiscard" type="button">弃牌</button><button class="btn" id="playNew" type="button">新的一局</button><button class="btn" id="playSort" type="button">排序</button></div></div>';
   document.body.appendChild(root);
   root.addEventListener('click', (e) => { if (e.target === root) playClose(); });
   root.querySelector('#playClose').onclick = playClose;
   root.querySelector('#playNew').onclick = () => { PLAY.round = 1; PLAY.score = 0; PLAY.ante = 1; PLAY.wins = 0; PLAY.stage = 0; PLAY.dollars = 0; playNewRound(); playRender(root); };
+  /* 第 180 轮（对照原版 CardArea:sort 的 desc/asc）：手牌按点数排序（2 最小，A 最大），并在排序后保留选中状态 */
+  root.querySelector('#playSort').onclick = () => {
+    if (PLAY.over) return;
+    const RV = { '2': 2, '3': 3, '4': 4, '5': 5, '6': 6, '7': 7, '8': 8, '9': 9, '10': 10, 'J': 11, 'Q': 12, 'K': 13, 'A': 14 };
+    PLAY.sort = PLAY.sort === 'desc' ? 'asc' : 'desc';
+    const picked = [...PLAY.sel].map((i) => PLAY.hand[i]);
+    PLAY.hand.sort((a, b) => (PLAY.sort === 'desc' ? 1 : -1) * ((RV[b.rank] || 0) - (RV[a.rank] || 0)));
+    PLAY.sel = new Set();
+    picked.forEach((c) => { const i = PLAY.hand.indexOf(c); if (i >= 0) PLAY.sel.add(i) });
+    const sb = root.querySelector('#playSort'); if (sb) sb.textContent = '排序 ' + (PLAY.sort === 'desc' ? '↓' : '↑');
+    playRender(root);
+  };
   root.querySelector('#playHand').onclick = () => {
     if (PLAY.over) return;
     const cards = [...PLAY.sel].sort((a, b) => a - b).map((i) => PLAY.hand[i]);

@@ -449,6 +449,16 @@ node bundle.js
 
 ## 九、更新记录
 
+**第一百八十轮（「原版试玩」加「排序」按钮 —— 对照原版 `CardArea:sort` 的 desc/asc）**
+- 原版 `cardarea.lua:577` 的 `CardArea:sort(method)` 支持 `desc` / `asc`（按 `get_nominal()` 点数排序）等；项目试玩手牌顺序固定，没法排。
+- 改：
+  - `PLAY.sort = 'desc'`；`.scpanelfoot` 加 `#playSort` 按钮（文字跟方向：`排序 ↓` / `排序 ↑`）
+  - onclick：按点数 `2<3<…<K<A` 排序（desc/asc 来回切）；**排序前记下选中的卡片对象、排完按新索引重建 `PLAY.sel`**（选中不丢）
+  - 按钮箭头在 `playRender` 里同步
+- **验证**（CDP）：打开试玩 → 手牌 `K♣ 3♠ 5♥ 8♥…` → 点排序 → `2♥ 2♦ 3♠ 5♥…`（升序），再点 → `K♣ K♦ 8♥ 8♠…`（降序）；
+  选中数 1 → 1（保留）✅
+- 回归：`codex` / `scoreState` / `mobile` 全 ✅；`check-site` 28/28。
+
 **第一百七十九轮（「原版试玩」过关奖励浮出「+$N」—— 对照原版 `ease_dollars` 的 `attention_text`）**
 - 原版 `common_events.lua:ease_dollars`：金钱变化时用 `attention_text` 浮出 `+$N`（`--c-money` 金色，scale .8、hold .7s）。
   项目试玩里 168 轮加了 dollars 奖励，但只有 info 数字变、没有浮出的提示。
