@@ -1185,6 +1185,11 @@ table.data tbody tr:focus-visible, table.data th:focus-visible{outline:2px solid
 .cellhover>.ln:last-of-type{border-radius:0 0 6px 6px}
 .cellhover .x,.cellhover .ph{color:#4f6367;font-weight:700}
 .cellhover>.scpicktipmeta{background:#f4f6f7;border-radius:0 0 6px 6px;padding:3px 8px;font-size:10.5px;color:#6d7f83}
+/* 第 164 轮（gpt-6.3-astra：对照原版 card.lua「翻面」—— pinch.x 把宽度缩到 0 时换面）：
+   合成台点「翻到牌背」时，预览卡横向压扁到 0 再展开（换面在中点发生，见 app.js 的 setTimeout(180)） */
+@keyframes gflip{0%{transform:scaleX(1)} 50%{transform:scaleX(0)} 100%{transform:scaleX(1)}}
+.gflip{animation:gflip .36s ease-in-out}
+@media (prefers-reduced-motion: reduce){.gflip{animation:none}}
 /* Start screen for the web build. Uses the same palette as the viewer.
    ── 布局要点（踩过坑，别改回去）─────────────────────────────────────────
    #boot 是 fixed 满屏的滚动容器。**不能用 align-items:center**：卡片比屏幕高时，

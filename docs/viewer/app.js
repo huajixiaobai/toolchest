@@ -1,4 +1,4 @@
-window.__APP_BUILD__ = "2b94bc1a";
+window.__APP_BUILD__ = "5e18ad57";
 /* ============================================================================
  * Compile the game's own shaders — vanilla and mod — for WebGL.
  *
@@ -3112,6 +3112,7 @@ function animInfoAsync (spec, apply) {
    每次切到合成台都会 new Map() 清空，缓存跨次切换完全失效；切到合成台要 170~316ms。
    提到模块级后，「切走再切回来」能直接命中缓存。 */
 const FORGE_MINI_CACHE = new Map();
+let FORGE_FLIP_BUSY = false;   /* 第 164 轮：翻面动画进行中（防重复点击） */
 function viewForge (root) {
   refreshForgeLists();
   const wrap = document.createElement('div'); wrap.className = 'forge';
@@ -3735,6 +3736,16 @@ function viewForge (root) {
     row.appendChild(b); return b;
   };
   const bBack = tg('翻到牌背', 'showFront', true);
+  /* 第 164 轮（对照原版 card.lua 的 flip）：点「翻到牌背」时在预览卡上做一次横向压扁→换面→展开的翻面动画
+     （换面发生在中点，和原版「宽度缩到 0 时才换面」一个感觉）；防重复点击。 */
+  bBack.onclick = () => {
+    if (FORGE_FLIP_BUSY) return;
+    FORGE_FLIP_BUSY = true;
+    const pv = left.querySelector('.pvbox canvas');
+    if (pv) { pv.classList.remove('gflip'); void pv.offsetWidth; pv.classList.add('gflip'); }
+    setTimeout(() => { S.forge.showFront = !S.forge.showFront; draw(); updateChips(); }, 180);
+    setTimeout(() => { FORGE_FLIP_BUSY = false; const p2 = left.querySelector('.pvbox canvas'); if (p2) p2.classList.remove('gflip'); }, 420);
+  };
   const bHC = tg('高对比牌面 (colourblind)', 'variants');
   viewSec.body.appendChild(row);
   groups.push({

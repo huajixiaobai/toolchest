@@ -449,6 +449,15 @@ node bundle.js
 
 ## 九、更新记录
 
+**第一百六十四轮（对照原版 `card.lua:Card:flip` —— 合成台「翻到牌背」加翻面动画）**
+- 原版 `Card:flip()`：`self.pinch.x = true` 把宽度缩到 0，在宽度 ≤ 0 时把 `sprite_facing` 从正面换成背面（或反过来），再展开。
+- 项目：合成台有「翻到牌背 / 显示正面」切换（`S.forge.showFront`），但切换是**瞬间换图**，没有翻面过程。
+- 改：
+  - CSS `@keyframes gflip`（scaleX 1 → 0 → 1，.36s ease-in-out）+ `.gflip`（带 `prefers-reduced-motion` 关闭）
+  - `bBack.onclick`：给 `.pvbox canvas` 加 `.gflip`（重触发 remove → reflow → add）→ **180ms（动画中点）才真正切换 `showFront` 并 `draw()`** → 420ms 后移除类；`FORGE_FLIP_BUSY` 防重复点击
+- **验证**（CDP）：合成台点「翻到牌背」→ canvas `animationName === 'gflip'`，`.pvhead` 从「正面」变「牌背」，动画后类被移除 ✅
+- 回归：`forge` / `codex` / `mobile` 全 ✅；`check-site` 28/28。
+
 **第一百六十三轮（GPT 的「悬停揭示」—— 图鉴卡片悬停 ~350ms 后浮出描述/元信息 tooltip）**
 - 原版里鼠标停在卡片上会浮出描述；项目里卡片只有 `title`（浏览器的原生 tooltip），没有原版那种浮层。
 - 改：
