@@ -42,6 +42,7 @@ window.addEventListener('DOMContentLoaded', async () => {
       love.graphics.newImage = love.graphics.newImage or function(path, opts) return { getDimensions=function() return 128, 128 end, path=path } end
       -- newFont(path, size) → 返回 stub font（text.lua 用 getWidth/getHeight）
       love.graphics.newFont = love.graphics.newFont or function(path, size) return { getWidth=function(self, s) return #(tostring(s or '')) * (size or 12) * 0.5 end, getHeight=function() return (size or 12) end } end
+      love.graphics.polygon = love.graphics.polygon or function() end
       -- LÖVE 的 utf8 扩展（text.lua 用 utf8.chars）—— 原版在 functions/misc_functions.lua 里定义，这里复刻
       utf8 = utf8 or {}
       utf8.pattern = utf8.pattern or '[%z\\1-\\127\\194-\\244][\\128-\\191]*'
@@ -68,7 +69,19 @@ window.addEventListener('DOMContentLoaded', async () => {
         STAGE_OBJECT_INTERRUPT = false,
         DEBUG = false,
         ROOM = { T = { x = 0, y = 0, w = 14, h = 7, r = 0 } },
-        C = { GOLD = {1,0.8,0.3,1}, WHITE = {1,1,1,1}, RED = {0.96,0.33,0.33,1} },
+        C = {
+          GOLD = {1,0.8,0.3,1}, WHITE = {1,1,1,1}, RED = {0.96,0.33,0.33,1},
+          CLEAR = {0,0,0,0}, BLACK = {0.22,0.26,0.27,1}, L_BLACK = {0.31,0.39,0.40,1},
+          GREY = {0.37,0.45,0.47,1}, GREEN = {0.29,0.76,0.57,1}, ORANGE = {0.99,0.64,0,1},
+          BLUE = {0,0.62,1,1}, PURPLE = {0.53,0.40,0.65,1}, JOKER_GREY = {0.75,0.78,0.84,1},
+          UI = {
+            TEXT_LIGHT = {1,1,1,1}, TEXT_DARK = {0.31,0.39,0.40,1}, TEXT_INACTIVE = {0.53,0.53,0.53,0.6},
+            BACKGROUND_LIGHT = {0.72,0.85,0.85,1}, BACKGROUND_WHITE = {1,1,1,1}, BACKGROUND_DARK = {0.48,0.62,0.62,1},
+            BACKGROUND_INACTIVE = {0.4,0.4,0.4,1}, OUTLINE_LIGHT = {0.85,0.85,0.85,1}, OUTLINE_DARK = {0.48,0.62,0.62,1},
+            OUTLINE_LIGHT_TRANS = {0.85,0.85,0.85,0.4}, TRANSPARENT_LIGHT = {0.93,0.93,0.93,0.13},
+            TRANSPARENT_DARK = {0.13,0.13,0.13,0.13}, HOVER = {0,0,0,0.33},
+          },
+        },
         MOVEABLES = {},
         FRAMES = { MOVE = 0 },
         exp_times = { xy = 0, scale = 0, r = 0, max_vel = 10 },
@@ -81,8 +94,10 @@ window.addEventListener('DOMContentLoaded', async () => {
         ANIMATION_FPS = 15,
         SHADERS = {}, SHADERS_LOADED = false,
         ANIMATIONS = {}, vortex_time = 0,
+        UIT = { T=1, B=2, C=3, R=4, O=5, ROOT=7, S=8, I=9, padding=0 },
+        I = { NODE = {}, MOVEABLE = {}, SPRITE = {}, UIBOX = {} },
         LANG = { font = {
-          FONTSCALE = 0.12, TEXT_HEIGHT_SCALE = 0.7, TEXT_OFFSET = { x = 0, y = -35 },
+          FONTSCALE = 0.12, TEXT_HEIGHT_SCALE = 0.7, TEXT_OFFSET = { x = 0, y = -35 }, squish = 1, DESCSCALE = 1.1,
           FONT = { getWidth=function(_, s) return #(tostring(s or '')) * 6 end, getHeight=function() return 12 end },
         } },
       }
@@ -95,6 +110,7 @@ window.addEventListener('DOMContentLoaded', async () => {
     await loadLua('sprite.lua');
     await loadLua('animatedsprite.lua');
     await loadLua('text.lua');
+    await loadLua('ui.lua');
 
     // ④ 构造一个 Node 验证
     const probe = fengari.load(`
@@ -161,7 +177,24 @@ window.addEventListener('DOMContentLoaded', async () => {
     `, '=textprobe.lua');
     tprobe();
 
-    out.textContent = '原版 engine/object.lua + event.lua + node.lua + moveable.lua + sprite.lua + animatedsprite.lua + text.lua 加载成功 · Node{ID=' + window.__POC_NODE_ID__
+    // ⑨ 构造一个 UIBox 验证（UI 树）
+    const uprobe = fengari.load(`
+      local u = UIBox({
+        T = { x = 2, y = 2, w = 4, h = 2 },
+        definition = { n = G.UIT.R, config = { align = 'cm', padding = 0.05 }, nodes = {
+          { n = G.UIT.T, config = { text = 'hello', scale = 0.4 } },
+        } },
+        config = { align = 'cm' },
+      })
+      js.global.__POC_UIBOX_IS_UIBOX__ = u:is(UIBox)
+      js.global.__POC_UIBOX_IS_MOVEABLE__ = u:is(Moveable)
+      js.global.__POC_UIBOX_T_W__ = u.T.w
+      js.global.__POC_UIBOX_COUNT__ = #G.I.UIBOX
+      return u.T.w
+    `, '=uiboxprobe.lua');
+    uprobe();
+
+    out.textContent = '原版 engine/object.lua + event.lua + node.lua + moveable.lua + sprite.lua + animatedsprite.lua + text.lua + ui.lua 加载成功 · Node{ID=' + window.__POC_NODE_ID__
       + ', T.x=' + window.__POC_NODE_X__ + ', is(Node)=' + window.__POC_NODE_IS_NODE__
       + '} · Moveable{T=(' + window.__POC_MOVABLE_X__ + ',' + window.__POC_MOVABLE_Y__ + ',' + window.__POC_MOVABLE_W__ + ')'
       + ', VT.x=' + window.__POC_MOVABLE_VT_X__ + ', is(Moveable)=' + window.__POC_MOVABLE_IS_MOVABLE__
@@ -171,7 +204,8 @@ window.addEventListener('DOMContentLoaded', async () => {
       + ', scale.x=' + window.__POC_SPRITE_SCALE_X__ + ', sprite_pos.x=' + window.__POC_SPRITE_SPRITE_POS_X__ + ', G.I.SPRITE=' + window.__POC_SPRITE_COUNT__ + '}'
       + ' · AnimatedSprite{is(AnimatedSprite)=' + window.__POC_ANIM_IS_ANIM__ + ', is(Sprite)=' + window.__POC_ANIM_IS_SPRITE__
       + ', frames=' + window.__POC_ANIM_FRAMES__ + ', current=' + window.__POC_ANIM_CURRENT__ + ', G.ANIMATIONS=' + window.__POC_ANIM_COUNT__ + '}'
-      + ' · DynaText{is(DynaText)=' + window.__POC_TEXT_IS_TEXT__ + ', is(Moveable)=' + window.__POC_TEXT_IS_MOVEABLE__ + ', strings=' + window.__POC_TEXT_STRINGS__ + '} · Lua 5.3';
+      + ' · DynaText{is(DynaText)=' + window.__POC_TEXT_IS_TEXT__ + ', is(Moveable)=' + window.__POC_TEXT_IS_MOVEABLE__ + ', strings=' + window.__POC_TEXT_STRINGS__ + '}'
+      + ' · UIBox{is(UIBox)=' + window.__POC_UIBOX_IS_UIBOX__ + ', is(Moveable)=' + window.__POC_UIBOX_IS_MOVEABLE__ + ', T.w=' + window.__POC_UIBOX_T_W__ + ', G.I.UIBOX=' + window.__POC_UIBOX_COUNT__ + '} · Lua 5.3';
     out.className = 'ok';
   } catch (e) {
     out.textContent = 'ERR: ' + (e && e.message || e);

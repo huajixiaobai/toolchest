@@ -449,6 +449,18 @@ node bundle.js
 
 ## 九、更新记录
 
+**第一百九十六轮（原版 UI 树系统进 VM —— 加载 `engine/ui.lua`，构造出 UIBox（完整 UI 树初始化链跑通））**
+- 继续 prepare 链：加载 `engine/ui.lua`（45KB，原版 UI 的树形系统 UIBox/UIElement）。
+- 改（`.work/game-poc/`）：
+  - 复制 `.work/love/engine/ui.lua` → `.work/game-poc/ui.lua`
+  - stub 补：`love.graphics.polygon`、`G.UIT`（T/B/C/R/O/ROOT/S/I/padding）、`G.I.UIBOX`、
+    `G.LANG.font` 的 `squish` / `DESCSCALE`、`G.C` 的 UI 颜色（`G.C.UI.TEXT_LIGHT/TEXT_DARK/BACKGROUND_DARK/OUTLINE_LIGHT/…`、`CLEAR`/`BLACK`/`L_BLACK`/`GREY`/`GREEN`/`ORANGE`/`BLUE`/`PURPLE`/`JOKER_GREY`）
+  - 加载顺序：… → text → **ui** → `UIBox({ T={x=2,y=2,w=4,h=2}, definition={n=G.UIT.R, config={align='cm'}, nodes={{n=G.UIT.T, config={text='hello', scale=0.4}}}}, config={align='cm'} })`
+  - 踩的坑：`ui.lua:143` 要 `G.LANG.font.squish`；`:415` 要 `G.C.UI.*` 颜色（第一次没给全 → 报错，按原版 `globals.lua` 补齐）
+- **验证**（CDP headless Chrome）：`#luaout` = **「… + ui.lua 加载成功 · UIBox{is(UIBox)=true, is(Moveable)=true, T.w=0.120571…, G.I.UIBOX=1} · Lua 5.3」**
+  （`set_parent_child` / `calculate_xywh` / `set_wh` / `set_alignments` / `initialize_VT` 整条链都跑通），无 console 错 ✅
+- 下一步：`engine/particles.lua` / `engine/controller.lua` → `functions/misc_functions.lua` → `card.lua` / `cardarea.lua` / `blind.lua` → `game.lua`。
+
 **第一百九十五轮（原版文字系统进 VM —— 加载 `engine/text.lua`，造出 DynaText + 补 `utf8.chars`）**
 - 继续 prepare 链：加载 `engine/text.lua`（15KB，原版文字排版 DynaText，继承 Moveable）。
 - 改（`.work/game-poc/`）：
