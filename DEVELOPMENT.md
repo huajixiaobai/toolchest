@@ -449,6 +449,17 @@ node bundle.js
 
 ## 九、更新记录
 
+**第一百九十一轮（原版节点/变换系统进 VM —— 最小 `love.graphics` stub + 加载 `engine/node.lua`，造出 Node）**
+- 继续沿 `main.lua` 的 require 链：这轮加载 `engine/node.lua`（原版所有可见对象的基类，15.7KB，用到 9 个 `love.graphics` 调用）。
+- 改（`.work/game-poc/`）：
+  - 复制 `.work/love/engine/node.lua` → `.work/game-poc/node.lua`
+  - `index.html` 里加了**最小 `love` / `G` stub**：
+    - `love.graphics` 的 `push/pop/print/rectangle/rotate/scale/setColor/setLineWidth/translate` 都做成空函数
+    - `G` 给上 node.lua `:init` 需要的字段：`SETTINGS` / `TIMERS` / `TILESCALE` / `TILESIZE` / `I.NODE` / `STAGE_OBJECTS` / `STAGE` / `STAGE_OBJECT_INTERRUPT` / `DEBUG` / `ROOM` / `C.GOLD`
+  - 加载顺序：`object.lua` → stub → `event.lua` → `node.lua` → `Node{T={x=3,y=4,w=2,h=2}}`
+- **验证**（CDP headless Chrome）：`#luaout` = **「原版 engine/object.lua + event.lua + node.lua 加载成功 · Node{ID=1, T.x=3, T.w=2, is(Node)=true, is(Object)=true, states.visible=true} · Lua 5.3」**，无 console 错 ✅
+- 下一步：往 require 链再走（`engine/moveable.lua` → `engine/sprite.lua` → …），stub `love.graphics` 的真实现（Canvas2D / WebGL）。
+
 **第一百九十轮（原版事件引擎进 VM —— 加载 `engine/event.lua` + 最小 `G` stub，造出 Event）**
 - 上轮加载了 `engine/object.lua`；这轮沿 `main.lua` 的 require 链往下走：
   - 把 `.work/love/engine/event.lua`（原版事件引擎，7KB）复制进 `.work/game-poc/event.lua`

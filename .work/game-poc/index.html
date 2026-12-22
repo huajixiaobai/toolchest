@@ -15,7 +15,7 @@
 <body>
 <div id="msg">
   <h2 style="margin:0 0 6px;font-size:16px">Balatro 网页版 · 原版 Lua 运行时 POC</h2>
-  <p style="margin:0;color:#5f7377">验证：浏览器里用 <code>fengari</code>（Lua 5.3）加载原版 <code>engine/object.lua</code> 与 <code>engine/event.lua</code>。</p>
+  <p style="margin:0;color:#5f7377">验证：浏览器里用 <code>fengari</code>（Lua 5.3）加载原版 <code>engine/object.lua</code> → <code>event.lua</code> → <code>node.lua</code>。</p>
   <div id="luaout">等待 Lua…</div>
 </div>
 <script src="_fengari/package/dist/fengari-web.js" defer></script>
@@ -23,33 +23,54 @@
 window.addEventListener('DOMContentLoaded', async () => {
   const out = document.getElementById('luaout');
   try {
-    const loadLua = async (file) => {
-      const res = await fetch(file);
-      const src = await res.text();
-      const fn = fengari.load(src, '=' + file);
-      fn();
-    };
+    const runLua = (src, name) => { const fn = fengari.load(src, '=' + name); return fn(); };
+    const loadLua = async (file) => { const res = await fetch(file); runLua(await res.text(), file); };
+
     // ① 原版 OOP 基类
     await loadLua('object.lua');
-    // ② 原版 event 引擎需要 G.SETTINGS / G.TIMERS —— 先给它一个最小 stub（后面再换真 globals.lua）
-    fengari.load(`
-      G = { SETTINGS = { paused = false }, TIMERS = { REAL = 0, TOTAL = 0, MOVE = 0 } }
-    `, '=gstub.lua')();
-    // ③ 原版事件引擎
+
+    // ② 最小 love / G stub（先能跑引擎层；后面逐步换成真 love 的实现）
+    runLua(`
+      love = love or {}
+      love.graphics = love.graphics or {}
+      for _, fn in ipairs({'push','pop','print','rectangle','rotate','scale','setColor','setLineWidth','translate'}) do
+        love.graphics[fn] = love.graphics[fn] or function() end
+      end
+      G = {
+        SETTINGS = { paused = false },
+        TIMERS = { REAL = 0, TOTAL = 0, MOVE = 0 },
+        TILESCALE = 0.495, TILESIZE = 70,
+        I = { NODE = {} },
+        STAGE_OBJECTS = { [1] = {} },
+        STAGE = 1,
+        STAGE_OBJECT_INTERRUPT = false,
+        DEBUG = false,
+        ROOM = { T = { x = 0, y = 0, w = 14, h = 7, r = 0 } },
+        C = { GOLD = {1,0.8,0.3,1} },
+      }
+    `, '=love_stub.lua');
+
+    // ③ 原版事件引擎 + 节点系统
     await loadLua('event.lua');
-    // ④ 验证 Event 类可用：Event 有 init / update / ease 等
+    await loadLua('node.lua');
+
+    // ④ 构造一个 Node 验证
     const probe = fengari.load(`
-      local e = Event({ trigger = 'immediate', func = function() return true end })
-      js.global.__POC_EVENT_IS_EVENT__ = e:is(Event)
-      js.global.__POC_EVENT_BLOCKING__ = e.blocking
-      js.global.__POC_EVENT_TRIGGER__ = e.trigger
-      js.global.__POC_EVENT_COMPLETE__ = e.complete
-      return e:is(Event)
-    `, '=eventprobe.lua');
+      local n = Node({ T = { x = 3, y = 4, w = 2, h = 2 } })
+      js.global.__POC_NODE_ID__ = n.ID
+      js.global.__POC_NODE_X__ = n.T.x
+      js.global.__POC_NODE_W__ = n.T.w
+      js.global.__POC_NODE_IS_NODE__ = n:is(Node)
+      js.global.__POC_NODE_IS_OBJECT__ = n:is(Object)
+      js.global.__POC_NODE_STATES__ = n.states.visible
+      return n.ID
+    `, '=nodeprobe.lua');
     probe();
-    out.textContent = '原版 engine/object.lua + engine/event.lua 加载成功 · Event{is(Event)=' + window.__POC_EVENT_IS_EVENT__
-      + ', blocking=' + window.__POC_EVENT_BLOCKING__ + ', trigger=' + window.__POC_EVENT_TRIGGER__
-      + ', complete=' + window.__POC_EVENT_COMPLETE__ + '} · Lua 5.3';
+
+    out.textContent = '原版 engine/object.lua + event.lua + node.lua 加载成功 · Node{ID=' + window.__POC_NODE_ID__
+      + ', T.x=' + window.__POC_NODE_X__ + ', T.w=' + window.__POC_NODE_W__
+      + ', is(Node)=' + window.__POC_NODE_IS_NODE__ + ', is(Object)=' + window.__POC_NODE_IS_OBJECT__
+      + ', states.visible=' + window.__POC_NODE_STATES__ + '} · Lua 5.3';
     out.className = 'ok';
   } catch (e) {
     out.textContent = 'ERR: ' + (e && e.message || e);
