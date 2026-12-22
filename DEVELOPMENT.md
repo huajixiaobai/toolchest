@@ -449,6 +449,19 @@ node bundle.js
 
 ## 九、更新记录
 
+**第一百八十七轮（新目标：删掉「🎮 原版试玩」+ 纠正交互位置 —— 网格卡片不再做悬停/按压交互）**
+- 用户反馈：① 交互效果做错方向了——**不该在图鉴网格上做交互**（悬停倾斜 / 悬停描述 tooltip / 按压反馈），交互应放在**点开右侧详细页之后**；
+  ② 「原版试玩」这个小试玩没必要，删掉；③ 真正要的是**完整原版游戏的网页版**（原版 exe 的源码/资源已导入，要能玩完整游戏）。
+- 本轮（新目标第 1 轮）：
+  - **删掉「原版试玩」**：`app.js` 里整段 `PLAY`/`playBlindAmount`/`playFreshDeck`/`playBlindMeta`/`playNewRound`/`playScore`/`playRender`/`playClose`/`playOpen`（197 行）、
+    `buildStatus` 里的 `#playBtn`；`app.css` 里 `.playlast.scbump` / `@keyframes playfloat` / `.playfloat` / `.playhint` / `#status #playBtn{order:-1}`；
+    `cdp.js` 的 `playable` 场景
+  - **去掉图鉴网格 `.cell` 的交互**：`app.js` 删 `cellHoverSchedule/Show/Hide` + grid 上的 `mousemove` tilt 与 `mouseover/mouseout` 监听；
+    `app.css` 删 `.cell:hover` 的 `rotateX/rotateY` tilt、`.cell:active`、`.cellhover`、`.grid` 的 `perspective`、`hover:none` 里的 `.cell:hover`；
+    保留 `.cell:hover{border-color;box-shadow}`（125 轮的原版描边）与 `:focus-visible`（键盘可达）
+  - 改前快照 `snapshot-186b`；改后 `snapshot-187`
+- **回归**：`codex` / `jokers` / `mobile` / `scoreState` / `search` 全 ✅；`check-site` 28/28、Lua 语义 10/10。
+
 **第一百八十六轮（收尾：把「原版试玩」整条链路固化进 `.work/verify/cdp.js` 的 `playable` 场景）**
 - 这 27 轮（160–185）给「原版试玩」加了很多东西（发牌/出牌算分/弃牌/小丑/盲注/Ante/排序/提示…），
   但**一直没有一条能一键回归的场景** —— 每轮都是临时探针，跑完就删了。

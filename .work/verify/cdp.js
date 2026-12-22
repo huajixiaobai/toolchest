@@ -160,26 +160,6 @@ const SCENARIOS = {
      r.sidebarCats=document.querySelectorAll('.cat').length;
      r.canvas=__V.blank();
      return r })()`,
-  playable: `(async()=>{
-     await __V.wait(1200);
-     const r = { view: 'playable' };
-     const pb = document.getElementById('playBtn');
-     r.hasBtn = !!pb; if (!pb) return r;
-     pb.click(); await __V.wait(500);
-     const root = document.getElementById('scPlay');
-     r.opened = !!root; if (!root) return r;
-     r.cards = root.querySelectorAll('.sctile.scc').length;
-     r.jokers = root.querySelectorAll('.sctile.scj').length;
-     r.info = (root.querySelector('#playInfo')||{}).textContent;
-     // 选 2 张牌出牌
-     const tiles = [].slice.call(root.querySelectorAll('.sctile.scc'));
-     if (tiles.length >= 2) { tiles[0].click(); tiles[1].click(); await __V.wait(100); root.querySelector('#playHand').click(); await __V.wait(300); }
-     r.played = !!root.querySelector('.playlast');
-     r.infoAfter = (root.querySelector('#playInfo')||{}).textContent;
-     r.hint = !!root.querySelector('.playhint');
-     r.sortBtn = !!root.querySelector('#playSort');
-     r.errors = __V.errors.length;
-     return r })()`,
   jokers: `(async()=>{
      await __V.wait(1200);
      await __V.click('.cat','小丑牌',2200);

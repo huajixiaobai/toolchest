@@ -119,7 +119,7 @@ select.tbtn{padding:5px 6px}
 .chip b{color:var(--fg)}
 
 /* ---------- grid ---------- */
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:10px;perspective:900px}   /* 第 159 轮：给 .cell:hover 的 rotateX/rotateY 一点立体感 */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:10px}
 /* 第 139 轮：`.grid.small` / `.grid.large` 删了 —— 它们只被死状态 `S.view` 使用（从来没有 UI 设置 S.view）。 */
 .cell{
   /* 第 126 轮（gpt-6.3-astra：「按职责分层、删旧视觉声明」）：旧 background 渐变删了（背景由 原版样式层 的 .cell 提供）；
@@ -966,15 +966,7 @@ body{background:
 .gdialog .gtitle{font-weight:700;color:#fff;text-shadow:var(--g-txt)}
 
 /* ---- 卡位：游戏的卡牌手感（悬停抬起 + 点击 juice + 选中上浮） ---- */
-.cell,.sctile{transition:transform .12s,box-shadow .12s,filter .12s}
-/* 第 159 轮（gpt-6.3-astra：对照原版 card.lua 的 tilt_var「悬停随指针」）：保留原有抬起，
-   再按指针在卡内的位置做一点点 3D 倾斜（--tilt-x / --tilt-y 由 JS 写在 .cell 上，单位 deg，±6）。
-   grid 上给 perspective 让 rotateX/rotateY 有立体感；触控设备没有 hover，所以自然不生效。 */
-.cell:hover{transform:translateY(-9px) scale(1.03) rotateX(var(--tilt-x,0deg)) rotateY(var(--tilt-y,0deg))}
-/* 第 165 轮（gpt-6.3-astra：对照原版「按下的一瞬间卡会缩一下」+ 项目按钮的 .btn:active 反馈）：图鉴卡片没有 :active，
-   点下去没手感。补一个按压缩小（和 .btn:active 的 scale(.985) 一致），hovers 的抬起/倾斜也一起收掉。 */
-.cell:active{transform:translateY(-5px) scale(.985) rotateX(var(--tilt-x,0deg)) rotateY(var(--tilt-y,0deg))}
-/* 第 126 轮：旧的 `.cell.on{box-shadow:0 0 0 3px var(--c-red),0 8px 18px #0009}` 已删 ——
+.cell,.sctile{transition:transform .12s,box-shadow .12s,filter .12s}/* 第 126 轮：旧的 `.cell.on{box-shadow:0 0 0 3px var(--c-red),0 8px 18px #0009}` 已删 ——
    它被下面「收尾补丁」的 `.cell.on{box-shadow:0 0 0 2px var(--c-red),0 6px 0 rgba(0,0,0,.3)}` 完全覆盖（死声明）。 */
 .cell canvas{filter:drop-shadow(0 4px 0 rgba(0,0,0,.3))}
 .cell.on canvas{filter:drop-shadow(0 4px 0 rgba(0,0,0,.3)) drop-shadow(0 0 6px #fe5f5588)}
@@ -1169,28 +1161,13 @@ table.data tbody tr:focus-visible, table.data th:focus-visible{outline:2px solid
   0%{transform:scale(1)} 30%{transform:scale(1.28)} 55%{transform:scale(.94)} 75%{transform:scale(1.06)} 100%{transform:scale(1)}
 }
 .scbump{animation:scbump .32s ease-out;display:inline-block}
-@media (prefers-reduced-motion: reduce){.scbump{animation:none}}
-/* 第 173 轮：.playlast 加了 scbump —— 它是块级居中行，别被 .scbump 的 inline-block 改成收缩宽度 */
-.playlast.scbump{display:block}
-/* 第 158 轮（gpt-6.3-astra：对照原版 ui.lua `config.juice` / `juice_up` 的「元素出现时弹一下」+「弹窗过渡」）：
+@media (prefers-reduced-motion: reduce){.scbump{animation:none}}/* 第 158 轮（gpt-6.3-astra：对照原版 ui.lua `config.juice` / `juice_up` 的「元素出现时弹一下」+「弹窗过渡」）：
    弹窗（.scpick 遮罩 + .scpickpanel 面板）出现时的过渡 —— 遮罩淡入 + 面板缩放回弹。 */
 @keyframes scmaskIn{from{opacity:0}to{opacity:1}}
 @keyframes scpanelIn{0%{opacity:0;transform:scale(.9)} 60%{opacity:1;transform:scale(1.03)} 100%{opacity:1;transform:scale(1)}}
 .scpick{animation:scmaskIn .16s ease-out}
 .scpick>.scpickpanel{animation:scpanelIn .22s ease-out}
-@media (prefers-reduced-motion: reduce){.scpick,.scpick>.scpickpanel{animation:none}}
-/* 第 163 轮（gpt-6.3-astra：对照原版悬停揭示）—— 图鉴卡片悬停 ~350ms 后浮出描述/元信息的 tooltip
-   （复用 .scpicktip 那套浅色卡面样式，用 fixed 定位贴在被悬停的卡片旁边，不依赖 panel） */
-.cellhover{
-  display:none;position:fixed;z-index:420;max-width:290px;pointer-events:none;
-  background:var(--c-jgrey);border-radius:8px;padding:3px;box-shadow:0 6px 0 rgba(0,0,0,.3)
-}
-.cellhover>.scpicktipname{background:#7a9e9f;border-radius:6px 6px 0 0;padding:4px 8px;font-size:12.5px;font-weight:700;color:#fff;text-shadow:var(--g-txt)}
-.cellhover>.ln{background:#f4f6f7;color:#4f6367;font-size:11.5px;line-height:1.5;padding:3px 8px;margin:0}
-.cellhover>.ln:last-of-type{border-radius:0 0 6px 6px}
-.cellhover .x,.cellhover .ph{color:#4f6367;font-weight:700}
-.cellhover>.scpicktipmeta{background:#f4f6f7;border-radius:0 0 6px 6px;padding:3px 8px;font-size:10.5px;color:#6d7f83}
-/* 第 164 轮（gpt-6.3-astra：对照原版 card.lua「翻面」—— pinch.x 把宽度缩到 0 时换面）：
+@media (prefers-reduced-motion: reduce){.scpick,.scpick>.scpickpanel{animation:none}}/* 第 164 轮（gpt-6.3-astra：对照原版 card.lua「翻面」—— pinch.x 把宽度缩到 0 时换面）：
    合成台点「翻到牌背」时，预览卡横向压扁到 0 再展开（换面在中点发生，见 app.js 的 setTimeout(180)） */
 @keyframes gflip{0%{transform:scaleX(1)} 50%{transform:scaleX(0)} 100%{transform:scaleX(1)}}
 .gflip{animation:gflip .36s ease-in-out}
@@ -1204,25 +1181,13 @@ table.data tbody tr:focus-visible, table.data th:focus-visible{outline:2px solid
 .mki:active,.scline:active,.sclog summary:active,.mlsect>summary:active{background-image:linear-gradient(var(--c-hover),var(--c-hover))}
 .sclog summary:hover{background-image:linear-gradient(var(--c-hover),var(--c-hover))}   /* 172 轮：折叠头也给个 hover 叠层（按下=同上） */
 .atabody .wrap:hover{filter:brightness(.8)}
-.atabody .wrap:active{filter:brightness(.65)}
-/* 第 179 轮（对照原版 common_events.lua 的 ease_dollars —— attention_text 浮出「+$N」）：
-   试玩里过关拿到 dollar 奖励时，在弹窗顶部浮出「+$3」的金色小字（淡入 + 上浮 + 淡出） */
-@keyframes playfloat{
-  0%{opacity:0;transform:translate(-50%,6px) scale(.8)} 18%{opacity:1;transform:translate(-50%,0) scale(1)}
-  70%{opacity:1;transform:translate(-50%,-14px) scale(1)} 100%{opacity:0;transform:translate(-50%,-26px) scale(.95)}
-}
-.playfloat{position:fixed;z-index:430;pointer-events:none;left:50%;top:18%;transform:translate(-50%,0);
-  font-size:22px;font-weight:800;color:var(--c-money);text-shadow:0 2px 0 rgba(0,0,0,.5);
-  animation:playfloat 1.1s ease-out both}
-@media (prefers-reduced-motion: reduce){.playfloat{animation:none;opacity:0}}
-/* 第 181 轮（手机适配 / 触控）：粗指针设备没有真正的「悬停」—— 点一下之后 :hover 会粘住（卡片一直抬着、格子一直放大）。
+.atabody .wrap:active{filter:brightness(.65)}/* 第 181 轮（手机适配 / 触控）：粗指针设备没有真正的「悬停」—— 点一下之后 :hover 会粘住（卡片一直抬着、格子一直放大）。
    在 @media (hover:none) 里把这些 hover 的几何变换还原成常态（保留 :active 按压反馈，那是点按时的真实反馈）。
    · .cell:hover 的抬起+倾斜 → 还原
    · .sctile:hover 的放大 → 还原（.sel 的抬起属于选中态，保留）
    · .mkcell:hover 的放大 → 还原
    · .scpkcell:hover 的抬起 → 还原 */
 @media (hover:none){
-  .cell:hover{transform:none}
   .sctile:hover{transform:translateY(var(--ay,0px)) rotate(var(--ar,0deg))}
   .sctile.sel:hover,.sctile.on:hover{transform:translateY(calc(var(--ay,0px) - 19px)) rotate(var(--ar,0deg))}
   .scrail.wide .sctile:hover{transform:none !important}
@@ -1230,10 +1195,3 @@ table.data tbody tr:focus-visible, table.data th:focus-visible{outline:2px solid
   .mkcell:hover{transform:none}
   .scpkcell:hover{transform:none}
 }
-/* 第 184 轮（手机适配）：状态栏底部横向滚动 —— 「🎮 原版试玩」按钮在最后（x≈523 > 视口 390）要横划才看得到。
-   手机上用 order:-1 把它排到状态栏最左边（第一个），一眼能看到、直接能点。 */
-@media(max-width:700px){
-  #status #playBtn{order:-1;margin-left:0}
-}
-/* 第 185 轮（手机适配）：试玩弹窗里的常驻操作提示（手机没有 hover，title 提示看不到） */
-.playhint{text-align:center;font-size:11px;color:var(--fg3);padding:6px 8px 2px;line-height:1.5}
