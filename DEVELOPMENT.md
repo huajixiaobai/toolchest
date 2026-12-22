@@ -449,6 +449,15 @@ node bundle.js
 
 ## 九、更新记录
 
+**第一百七十一轮（「原版试玩」出牌后显示「上一手牌型 · 筹码 × 倍率 = 得分」）**
+- `playScore()` 其实一直返回 `r.hand`（牌型）和 chips/mult/score，但界面**只用了 score** —— 原版出牌时会告诉你「打出了什么牌型」。
+- 改：
+  - `playHand`：`PLAY.lastResult = { handName: handCN(r.hand), chips: r.chips, mult: r.mult, score: r.score }`（`handCN` 是现成的牌型本地化名）
+  - `playRender`：有 `lastResult` 就在最上面插一行 `.playlast`：`上一手：高牌 · 26 × 1 = 26`
+- **验证**（CDP）：打开试玩 → 选 2 张牌 → 出牌 → `.playlast` = 「上一手：高牌 · 26 × 1 = 26」；
+  info 同步为「得分 26 · 出牌 3 / 弃牌 3」✅
+- 回归：`codex` / `scoreState` / `mobile` 全 ✅；`check-site` 28/28。
+
 **第一百七十轮（maker 网格 `.mkcell` 补 `:active` 按压反馈 —— 同一套「点击手感」收口）**
 - 165 轮补 `.cell`、169 轮补 `.sctile`；这轮是 maker 网格里的 `.mkcell`：它有 hover 放大 `scale(1.12)`，但**按下去没有变化**。
 - 改：`.mkcell:active{transform:scale(1.03)}`（按下去比 hover 小一点 = 压下去的感觉，和 `.btn:active` 的 0.985 一脉相承）

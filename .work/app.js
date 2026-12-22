@@ -9234,6 +9234,14 @@ function playRender (root) {
     }
   }
   body.innerHTML = '';
+  /* 第 171 轮（原版出牌提示）：显示上一手打出的牌型 + 筹码×倍率=得分 */
+  if (PLAY.lastResult) {
+    const lr = document.createElement('div');
+    lr.className = 'playlast';
+    lr.style.cssText = 'text-align:center;font-size:12px;color:var(--fg2);padding:4px 6px 0';
+    lr.textContent = '上一手：' + (PLAY.lastResult.handName || '') + ' · ' + Math.round(PLAY.lastResult.chips) + ' × ' + (+PLAY.lastResult.mult.toFixed(2)) + ' = ' + Math.floor(PLAY.lastResult.score);
+    body.appendChild(lr);
+  }
   /* 第 161 轮：小丑牌参战 —— 先显示这局的小丑（scoreJokerCanvas 画卡图 + 名字角标），说明它们会影响这一手算分 */
   if (PLAY.jokers && PLAY.jokers.length) {
     const jrow = document.createElement('div');
@@ -9279,6 +9287,8 @@ function playOpen () {
     if (!cards.length) { toast('先点几张牌再出牌'); return; }
     if (cards.length > 5) { toast('一次最多出 5 张牌'); return; }
     const r = playScore(cards);
+    /* 第 171 轮：把最后一手的结果（牌型 / 筹码 × 倍率 = 得分）记下来，界面上显示出来（原版出牌会告诉你「打出了什么牌型」） */
+    PLAY.lastResult = { handName: handCN(r.hand), chips: r.chips, mult: r.mult, score: r.score };
     PLAY.score += r.score;
     PLAY.hands -= 1;
     PLAY.hand = PLAY.hand.filter((_, i) => !PLAY.sel.has(i));
