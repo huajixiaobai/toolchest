@@ -449,6 +449,16 @@ node bundle.js
 
 ## 九、更新记录
 
+**第一百八十六轮（收尾：把「原版试玩」整条链路固化进 `.work/verify/cdp.js` 的 `playable` 场景）**
+- 这 27 轮（160–185）给「原版试玩」加了很多东西（发牌/出牌算分/弃牌/小丑/盲注/Ante/排序/提示…），
+  但**一直没有一条能一键回归的场景** —— 每轮都是临时探针，跑完就删了。
+- 改：在 `.work/verify/cdp.js` 的 `SCENARIOS` 里新增 `playable` 场景（跟 `codex`/`jokers` 同级）：
+  点 `#playBtn` → 弹窗打开 → 断言 8 张手牌 / 2 张小丑 / `#playInfo` 字段 / 选 2 张出牌 → `.playlast` 出现 / `.playhint` 存在 /
+  `#playSort` 存在 / `errors:0`
+- **验证**：`node .work/verify/cdp.js playable` → ✅
+  `{"hasBtn":true,"opened":true,"cards":8,"jokers":2,"info":"Ante 1 · 小盲注（×1） 目标 300 · 得分 0 · 出牌 4 / 弃牌 3 · 牌堆 44 · $0","played":true,"infoAfter":"… 得分 24 … 牌堆 42 …","hint":true,"sortBtn":true,"errors":0}`
+- 回归：`codex` / `mobile` / `scoreState` 全 ✅；`check-site` 28/28、Lua 语义 10/10。
+
 **第一百八十五轮（手机适配：试玩弹窗加常驻操作提示 —— 手机没有 hover，title 提示看不到）**
 - 试玩里的操作全靠 `title`（「点一下选中/取消」「点一下换一张小丑」等）—— **手机上 title 不显示**，新玩家不知道要点牌再点出牌。
 - 改：`playRender` 尾部加一行 `.playhint`（小号灰字，常驻）：
