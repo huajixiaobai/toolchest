@@ -449,6 +449,15 @@ node bundle.js
 
 ## 九、更新记录
 
+**第一百九十九轮（原版牌组/标签进 VM —— 加载 `back.lua` + `tag.lua`，构造出 Back / Tag）**
+- 继续 prepare 链：加载 `back.lua`（12.6KB，Deck/牌组）与 `tag.lua`（25KB，Tag/标签）。
+- 改（`.work/game-poc/`）：
+  - 复制 `.work/love/back.lua`、`.work/love/tag.lua` → POC
+  - stub 补：`copy_table`（原版深拷贝，逐字复刻）、最小 `localize`（返回名字）、`G.P_CENTERS.b_red`、`G.P_TAGS.tag_joker` / `G.tag_undiscovered`、`G.CHALLENGES`、`G.GAME = { tag_tally = 0 }`
+  - 加载顺序：… → controller → **back** → **tag** → `Back()` / `Tag('tag_joker')`
+- **验证**（CDP headless Chrome）：`#luaout` = **「… + back.lua + tag.lua 加载成功 · Back{is(Back)=true, name=Red Deck} · Tag{is(Tag)=true, name=Joker Tag} · Lua 5.3」**，无 console 错 ✅
+- 下一步：`functions/misc_functions.lua`（73KB，`localize` / `copy_table` / `pseudorandom` 等全套）→ `functions/state_events.lua` / `UI_definitions.lua` → `card.lua` / `cardarea.lua` / `blind.lua` → `game.lua`。
+
 **第一百九十八轮（原版输入控制器进 VM —— 加载 `engine/controller.lua`，构造出 Controller）**
 - 继续 prepare 链：加载 `engine/controller.lua`（60KB，原版输入控制器 Controller：点击/拖拽/悬停/键盘/手柄/光标）。
 - 改（`.work/game-poc/`）：
