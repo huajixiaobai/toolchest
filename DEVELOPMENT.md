@@ -449,6 +449,12 @@ node bundle.js
 
 ## 九、更新记录
 
+**第一百五十五轮（收尾：清掉 `.tbtn.on`/`.cat.on` 旧绿死声明 + `#status .homebtn:hover` 旧绿 → 原版色）**
+- `.tbtn.on{background:#12352b}`、`.cat.on{background:#16232c}` —— 被后面 `.tbtn.on,.cat.on{background-color:var(--c-red)}`（第 120 轮）覆盖 → 删掉死声明（保留 border/color/font 等仍生效的属性）。
+- `#status .homebtn:hover{...background:#12352b}` → `background:var(--c-lblack)`（旧绿 → 原版色）。
+- 说明：`.mkcell.on`（maker 网格选中的绿描边 + 绿光）与 `#toast`（成功提示的绿底）保留 —— 前者带自身光晕、后者是状态语义，未硬改。
+- 回归：`codex` / `jokers` / `forge` / `modMaker` 全 ✅；`check-site` 28/28。
+
 **第一百五十四轮（GPT 的「UI 收口 / 选中态统一」：残留旧绿色 `#12352b` 选中态 → 原版选中红 `--c-red`）**
 - 扫旧调色板残留时发现 3 处「on 选中态」还是旧绿色 `#12352b`（而 `.tbtn.on` / `.cat.on` 在 120 轮已改成原版红）：
   - `.forgenav .nv.on`（合成台导航胶囊）

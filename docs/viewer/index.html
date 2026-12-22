@@ -77,7 +77,8 @@ button,input,select{-webkit-tap-highlight-color:transparent}
   padding:5px 10px;transition:.15s;white-space:nowrap
 }
 .tbtn:hover{border-color:var(--accent);color:var(--fg)}
-.tbtn.on{background:#12352b;border-color:var(--accent);color:var(--accent)}
+/* 第 155 轮：.tbtn.on 的旧 background #12352b 删了 —— 被后面 `.tbtn.on,.cat.on{background-color:var(--c-red)}` 覆盖（死声明） */
+.tbtn.on{border-color:var(--accent)}
 select.tbtn{padding:5px 6px}
 .slider{display:flex;align-items:center;gap:6px;background:var(--c-lblack);border:0;border-radius:var(--g-r);padding:3px 9px}   /* 第 132 轮（gpt-6.3-astra）：旧 #1b2530 深蓝黑 → 原版色 var(--c-lblack) */
 
@@ -105,7 +106,7 @@ select.tbtn{padding:5px 6px}
   border-left:3px solid transparent;color:var(--fg2);transition:.12s;user-select:none
 }
 .cat:hover{background-image:linear-gradient(var(--c-hover),var(--c-hover));color:var(--fg)}   /* 第 141 轮：旧 #1a242e → 原版悬停叠层 */
-.cat.on{background:#16232c;border-left-color:var(--accent);color:var(--accent);font-weight:600}
+.cat.on{border-left-color:var(--accent);font-weight:600}   /* 第 155 轮：旧 background #16232c 删（被 918 行 --c-red 覆盖，死声明） */
 .cat .cnt{margin-left:auto;color:var(--fg3);font-size:11px;font-variant-numeric:tabular-nums}
 .cat.on .cnt{color:var(--accent)}
 .cat .k{font-size:14px;width:18px;text-align:center;opacity:.85}
@@ -725,7 +726,7 @@ table.data td.id{font-family:var(--mono);font-size:11.5px;color:var(--fg2)}
   color:var(--fg2);text-decoration:none;border:1px solid var(--line);border-radius:6px;
   padding:1px 8px;font-size:10.5px;background:#131c24;flex:0 0 auto
 }
-#status .homebtn:hover{color:var(--accent);border-color:var(--accent);background:#12352b}
+#status .homebtn:hover{color:var(--accent);border-color:var(--accent);background:var(--c-lblack)}   /* 第 155 轮：旧 #12352b 绿 → 原版色 */
 #toast{
   position:fixed;bottom:40px;left:50%;transform:translateX(-50%) translateY(20px);opacity:0;pointer-events:none;
   background:#12352b;border:1px solid var(--accent);color:var(--accent);padding:9px 18px;border-radius:20px;
