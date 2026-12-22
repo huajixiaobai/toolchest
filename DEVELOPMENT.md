@@ -449,6 +449,15 @@ node bundle.js
 
 ## 九、更新记录
 
+**第一百六十一轮（「原版试玩」加小丑牌参战 —— 每局随机 2 张小丑，出牌时真的参与算分）**
+- 上轮的最小试玩没把小丑算进去（`playScore` 里 `SC.jokers = []`），而小丑是 Balatro 的核心。
+- 改：
+  - `PLAY` 加 `jokers: []`；`playNewRound()` 从 `ITEMS` 的 Joker 里随机挑 2 张，用 `jokerFromItem(it)` 转成小丑对象（原版 `jokerFromItem`，和得分计算器同一套）
+  - `playScore(cards)` 里 `SC.jokers = PLAY.jokers || []`（以前写死 `[]`）→ 原版 `scoreCompute` 的小丑规则就能生效
+  - `playRender` 在牌行上方加一行小丑（`scoreJokerCanvas(j,1)` + `spriteTile` + `scbadge` 名字角标）
+- **验证**（CDP）：打开试玩 → 弹窗里 **2 个 `.sctile.scj` 小丑**（如 卫星 / 第六感）+ **8 张手牌** ✅
+- 回归：`scoreState` / `scoreCalc` / `scorePickOpen` / `codex` / `mobile` 全 ✅；`check-site` 28/28。
+
 **第一百六十轮（新功能：网页最下方「🎮 原版试玩」—— 最小可玩的原版 Balatro）**
 - 目标里要的「原游戏的网页运行版」—— 先落一个**最小可玩**的版本：把「发 8 张手牌 → 选牌出牌 → 用原版算分引擎算分 → 弃牌换牌 → 计分/回合」做成一个可从页面最下方状态栏打开的弹窗。
   复用了项目已经写好的：52 张牌数据、`scoreCardCanvas` / `spriteTile` 的卡图、`scDetectHandDetail` 的牌型判定、`scoreCompute` 的原版算分引擎。

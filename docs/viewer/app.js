@@ -1,4 +1,4 @@
-window.__APP_BUILD__ = "faf02f85";
+window.__APP_BUILD__ = "40c438d5";
 /* ============================================================================
  * Compile the game's own shaders — vanilla and mod — for WebGL.
  *
@@ -9826,7 +9826,7 @@ function mkApplyCloneFrom (id) {
  * （scoreCompute / scDetectHandDetail）算分；可以弃牌换牌、计回合分。挂在状态栏最下方「🎮 原版试玩」。
  * 用的是 .scpick 那套弹窗（自带第 158 轮的弹入动画）；手机上就是底部弹出的全宽面板。
  * ==========================================================================*/
-const PLAY = { hand: [], deck: [], sel: new Set(), score: 0, round: 1, hands: 4, discards: 3, over: false };
+const PLAY = { hand: [], deck: [], sel: new Set(), score: 0, round: 1, hands: 4, discards: 3, over: false, jokers: [] };
 const PLAY_CARD_LABEL = (c) => (c.rank === '10' ? '10' : c.rank) + (SUIT_SYM[c.suit] || '') + (c.enh && BY_ID[c.enh] ? ' ' + (BY_ID[c.enh].name || '') : '');
 function playFreshDeck () {
   const suits = ['S', 'H', 'D', 'C'];
@@ -9841,12 +9841,17 @@ function playNewRound () {
   PLAY.hand = PLAY.deck.splice(0, 8);
   PLAY.sel = new Set();
   PLAY.hands = 4; PLAY.discards = 3; PLAY.over = false;
+  /* 第 161 轮：给这局随机 2 张小丑（原版的核心——小丑参战）。用原版的 jokerFromItem 造出小丑对象。 */
+  const pool = ITEMS.filter((i) => i.cat === 'Joker' && i.config !== undefined);
+  const pick = [];
+  for (let k = 0; k < 2 && pool.length; k++) { const i = Math.floor(Math.random() * pool.length); pick.push(pool.splice(i, 1)[0]) }
+  PLAY.jokers = pick.map((it) => jokerFromItem(it)).filter(Boolean);
 }
 /** 借 SC 的原版算分引擎算一手：保存/恢复 SC 状态，别搅乱得分计算器 */
 function playScore (cards) {
   const keep = { played: SC.played, hand: SC.hand, handMode: SC.handMode, jokers: SC.jokers, level: SC.level, env: SC.env };
   try {
-    SC.played = cards; SC.handMode = 'auto'; SC.jokers = []; SC.level = 1;
+    SC.played = cards; SC.handMode = 'auto'; SC.jokers = PLAY.jokers || []; SC.level = 1;
     scSyncHand();
     const r = scoreCompute();
     return { hand: r.hand, chips: r.chips, mult: r.mult, score: r.score };
@@ -9861,6 +9866,19 @@ function playRender (root) {
   const info = panel.querySelector('#playInfo');
   if (info) info.textContent = '回合 ' + PLAY.round + '　·　得分 ' + PLAY.score + '　·　出牌 ' + PLAY.hands + ' / 弃牌 ' + PLAY.discards;
   body.innerHTML = '';
+  /* 第 161 轮：小丑牌参战 —— 先显示这局的小丑（scoreJokerCanvas 画卡图 + 名字角标），说明它们会影响这一手算分 */
+  if (PLAY.jokers && PLAY.jokers.length) {
+    const jrow = document.createElement('div');
+    jrow.className = 'scrail wide';
+    jrow.style.cssText = 'display:flex;flex-wrap:wrap;justify-content:center;gap:6px;padding:8px 2px 0';
+    PLAY.jokers.forEach((j) => {
+      const jt = spriteTile(scoreJokerCanvas(j, 1), 'scj', scJokerName(j) + ' · 小丑（会参与这手算分）');
+      jt.style.marginRight = '0';
+      const b = document.createElement('i'); b.className = 'scbadge'; b.textContent = scJokerName(j); jt.appendChild(b);
+      jrow.appendChild(jt);
+    });
+    body.appendChild(jrow);
+  }
   const row = document.createElement('div');
   row.className = 'scrail wide';
   row.style.cssText = 'display:flex;flex-wrap:wrap;justify-content:center;gap:6px;padding:10px 2px';
