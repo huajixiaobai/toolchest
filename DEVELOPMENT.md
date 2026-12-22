@@ -449,6 +449,14 @@ node bundle.js
 
 ## 九、更新记录
 
+**第二百零五轮（原版测试工具进 VM —— 加载 `functions/test_functions.lua`（8KB））**
+- 继续 prepare 链：加载 `functions/test_functions.lua`（8KB：`live_test` / `do_action` / `graphics_stress` / `aprint` / `play_video`）。
+- 改（`.work/game-poc/`）：复制 `.work/love/functions/test_functions.lua` → POC；加载顺序 … → button_callbacks → **test_functions**
+  （`.work/game-poc` 19 个文件 / 1.5MB）
+- **验证**（CDP headless Chrome）：`#luaout` = **「… + test_functions.lua 加载成功 · test_functions{live_test=true, do_action=true, graphics_stress=true, aprint=true} · Lua 5.3」**，无 console 错 ✅
+- **functions/ 全部 6 个文件都进 VM 了**（misc_functions / UI_definitions / state_events / common_events / button_callbacks / test_functions）。
+- 下一步：最大的几个 —— `card.lua`（242KB）/ `game.lua`（237KB）/ `cardarea.lua`（32KB）/ `blind.lua`（27KB）/ `globals.lua` / `challenges.lua` / `main.lua`。
+
 **第二百零四轮（原版按钮回调进 VM —— 加载 `functions/button_callbacks.lua`（117KB，G.FUNCS 现在共 178 个函数））**
 - 继续 prepare 链：加载 `functions/button_callbacks.lua`（117KB，顶层给 `G.FUNCS.xxx = function ...` 赋值 133 个按钮回调：
   `sort_hand_value` / `sort_hand_suit` / `can_buy` / `blueprint_compat` / `tut_next` / `can_open` …）。
