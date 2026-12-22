@@ -449,6 +449,14 @@ node bundle.js
 
 ## 九、更新记录
 
+**第二百零四轮（原版按钮回调进 VM —— 加载 `functions/button_callbacks.lua`（117KB，G.FUNCS 现在共 178 个函数））**
+- 继续 prepare 链：加载 `functions/button_callbacks.lua`（117KB，顶层给 `G.FUNCS.xxx = function ...` 赋值 133 个按钮回调：
+  `sort_hand_value` / `sort_hand_suit` / `can_buy` / `blueprint_compat` / `tut_next` / `can_open` …）。
+- 改（`.work/game-poc/`）：复制 `.work/love/functions/button_callbacks.lua` → POC；加载顺序 … → UI_definitions → **button_callbacks**
+  （`.work/game-poc` 总计 **1.5MB** 原版 Lua，18 个文件）
+- **验证**（CDP headless Chrome）：`#luaout` = **「… + button_callbacks.lua 加载成功 · button_callbacks{sort_hand_value=true, sort_hand_suit=true, can_buy=true, blueprint=true, funcCount=178} · Lua 5.3」**，无 console 错 ✅
+- 下一步：`functions/test_functions.lua` → `card.lua`（242KB）/ `cardarea.lua` / `blind.lua` → `game.lua`（237KB）/ `globals.lua` / `challenges.lua` / `main.lua`。
+
 **第二百零三轮（原版 UI 定义进 VM —— 加载 `functions/UI_definitions.lua`（350KB，G.UIDEF 34 个函数））**
 - 继续 prepare 链：加载 `functions/UI_definitions.lua`（350KB：`G.UIDEF` 的 34 个 UI 定义函数，
   `card_h_popup` / `use_and_sell_buttons` / `speech_bubble` / `create_UIBox_*` 等）。顶层只做 `G.UIDEF = {}` 然后逐个 `function G.UIDEF.xxx`。
