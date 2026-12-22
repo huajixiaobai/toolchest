@@ -85,6 +85,10 @@ window.addEventListener('DOMContentLoaded', async () => {
       -- boot_timer（misc_functions.lua:105）用到
       love.graphics.setNewFont = love.graphics.setNewFont or function(path, size) return { getWidth=function(_, s) return #(tostring(s or '')) * 6 end, getHeight=function() return 12 end } end
       love.graphics.setCanvas = love.graphics.setCanvas or function() end
+      -- 原版 main.lua:384 的 love.resize 里 G.CANVAS = love.graphics.newCanvas(...)（game.lua:2948 的 draw 读 G.CANVAS）
+      love.graphics.newCanvas = love.graphics.newCanvas or function(w, h)
+        return { setFilter = function() end, getPixelHeight = function() return h or 720 end, getPixelWidth = function() return w or 1280 end, getDimensions = function() return w or 1280, h or 720 end }
+      end
       love.graphics.clear = love.graphics.clear or function() end
       love.graphics.setDefaultFilter = love.graphics.setDefaultFilter or function() end
       love.graphics.setLineStyle = love.graphics.setLineStyle or function() end
@@ -93,6 +97,7 @@ window.addEventListener('DOMContentLoaded', async () => {
       love.graphics.getHeight = love.graphics.getHeight or function() return 720 end
       love.event = love.event or { quit = function() end }
       -- 原版 main.lua:324 的 love.resize 会设 G.ROOM_ORIG / G.WINDOWTRANS.real_window_w/h（update_canvas_juice 读它们）
+      -- 以及 G.CANVAS = love.graphics.newCanvas(...)（main.lua:384，game.lua:2948 的 draw 读）
       love.resize = love.resize or function(w, h)
         if G then
           G.WINDOWTRANS = G.WINDOWTRANS or {}
@@ -100,6 +105,9 @@ window.addEventListener('DOMContentLoaded', async () => {
           G.WINDOWTRANS.real_window_h = h
           if G.ROOM then
             G.ROOM_ORIG = { x = G.ROOM.T.x, y = G.ROOM.T.y, r = G.ROOM.T.r or 0 }
+          end
+          if love.graphics and love.graphics.newCanvas then
+            G.CANVAS = love.graphics.newCanvas((w or 1280) * (G.CANV_SCALE or 1), (h or 720) * (G.CANV_SCALE or 1))
           end
         end
       end
@@ -245,6 +253,8 @@ window.addEventListener('DOMContentLoaded', async () => {
       G.FRAMES = G.FRAMES or { MOVE = 0 }
       G.exp_times = G.exp_times or { xy = 0, scale = 0, r = 0, max_vel = 10 }
       G.SHADERS = G.SHADERS or {}
+      -- sprite.lua:85 的 G.SHADERS[_shader]:send(...) 需要 shader 存在 → 给个兜底 metatable
+      setmetatable(G.SHADERS, { __index = function() return { send = function() end } end })
       G.ROOM = G.ROOM or { T = { x = 0, y = 0, w = 14, h = 7, r = 0 } }
       G.STAGE = G.STAGE or 1
       G.STAGE_OBJECTS = G.STAGE_OBJECTS or { [1] = {} }
@@ -572,6 +582,10 @@ window.addEventListener('DOMContentLoaded', async () => {
     `, '=suprobe.lua');
     suprobe();
 
+    // start_up 里的 `self.SHADERS = {}`（game.lua:127）会冲掉之前装的 metatable → 重新装一个兜底
+    // （sprite.lua:85 的 G.SHADERS['dissolve']:send(...) 需要 shader 存在）
+    runLua(`setmetatable(G.SHADERS, { __index = function() return { send = function() end } end })`, '=shaders_meta.lua');
+
     // ㉗ 试跑 Game:start_run({}) —— 第 214 轮曾整体挂死，本轮修了 math.randomseed 的小数 seed 问题（get_next_voucher_key 的 while）
     const srprobe = fengari.load(`
       G.SETTINGS.tutorial_complete = true
@@ -590,6 +604,15 @@ window.addEventListener('DOMContentLoaded', async () => {
       return ok
     `, '=upprobe.lua');
     upprobe();
+
+    // ㉙ 试跑 Game:draw() —— 看第一个拦路
+    const dwprobe = fengari.load(`
+      local ok, err = pcall(function() G:draw() end)
+      js.global.__POC_DRAW_OK__ = ok
+      js.global.__POC_DRAW_ERR__ = tostring(err or '')
+      return ok
+    `, '=dwprobe.lua');
+    dwprobe();
 
     out.textContent = '原版 main.lua 顺序（object→string_packer→controller→back→tag→event→node→moveable→sprite→animatedsprite→misc_functions→game→globals→ui→UI_definitions→state_events→common_events→button_callbacks→test_functions→card→cardarea→blind→card_character→particles→text→challenges）加载成功 · Node{ID=' + window.__POC_NODE_ID__
       + ', T.x=' + window.__POC_NODE_X__ + ', is(Node)=' + window.__POC_NODE_IS_NODE__
@@ -625,7 +648,8 @@ window.addEventListener('DOMContentLoaded', async () => {
       + ' · string_packer{STR_PACK=' + window.__POC_SP_PACK__ + ', STR_UNPACK=' + window.__POC_SP_UNPACK__ + ', get_compressed=' + window.__POC_SP_GETC__ + ', compress_and_save=' + window.__POC_SP_CASAVE__ + ', roundtrip=' + window.__POC_SP_ROUNDTRIP__ + '}'
       + ' · start_up{ok=' + window.__POC_STARTUP_OK__ + ', err=' + window.__POC_STARTUP_ERR__ + '}'
       + ' · start_run{ok=' + window.__POC_STARTRUN_OK__ + ', err=' + window.__POC_STARTRUN_ERR__ + '}'
-      + ' · update{ok=' + window.__POC_UPDATE_OK__ + ', err=' + window.__POC_UPDATE_ERR__ + '} · Lua 5.3';
+      + ' · update{ok=' + window.__POC_UPDATE_OK__ + ', err=' + window.__POC_UPDATE_ERR__ + '}'
+      + ' · draw{ok=' + window.__POC_DRAW_OK__ + ', err=' + window.__POC_DRAW_ERR__ + '} · Lua 5.3';
     out.className = 'ok';
   } catch (e) {
     out.textContent = 'ERR: ' + (e && e.message || e);

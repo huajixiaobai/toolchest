@@ -449,6 +449,18 @@ node bundle.js
 
 ## 九、更新记录
 
+**第二百一十七轮（`Game:draw()` 第一帧跑通 —— `start_up` → `start_run` → `update` → `draw` 一帧全流程通）**
+- 加 `pcall(G:draw())` 探测，逐个补 stub：
+  - `sprite.lua:85` 的 `G.SHADERS['dissolve']:send(...)` —— `start_up` 里 `self.SHADERS = {}`（game.lua:127）把之前装的 metatable 冲掉 →
+    在 `start_up` 之后**重新装** `setmetatable(G.SHADERS, { __index = → {send=function() end} })`
+  - `game.lua:2948` 的 `G.CANVAS` 为 nil —— 原版在 `main.lua:384` 的 `love.resize` 里 `G.CANVAS = love.graphics.newCanvas(...)` →
+    给 `love.graphics.newCanvas` 加 stub（返回带 `setFilter`/`getPixelHeight` 的对象），并让 `love.resize` stub 设 `G.CANVAS`
+- **验证**（CDP headless Chrome）：`#luaout` 尾部 = **「… · draw{ok=true, err=} · Lua 5.3」**，
+  同时 `start_up{ok=true}`、`start_run{ok=true}`、`update{ok=true}` ✅，无 console 错
+- **里程碑（本目标 30 轮的收尾）**：原版 `main.lua` 的 `love.load`（start_up）→ 开局（start_run）→ `love.update` → `love.draw` 一帧全透明地跑通了
+  （170+ 个原版 Lua 文件 / 27 个文件 / 2.2MB 都加载进 fengari Lua 5.3 VM）。
+  还差的是**真渲染**（love.graphics 们目前是 stub，画面还是黑的）与多帧循环 / 事件管理器的推进。
+
 **第二百一十六轮（`Game:update(dt)` 第一帧跑通 —— `start_up` + `start_run` + `update` 三段全 ok）**
 - 在 POC 里加 `pcall(G:update(1/60))` 探测，逐个补 stub：
   - `collectgarbage`（fengari 里 `lua_gc not implemented`）→ `nuGC`（misc_functions.lua:645）调它 → 给空 stub
