@@ -1164,6 +1164,13 @@ table.data tbody tr:focus-visible, table.data th:focus-visible{outline:2px solid
 }
 .scbump{animation:scbump .32s ease-out;display:inline-block}
 @media (prefers-reduced-motion: reduce){.scbump{animation:none}}
+/* 第 158 轮（gpt-6.3-astra：对照原版 ui.lua `config.juice` / `juice_up` 的「元素出现时弹一下」+「弹窗过渡」）：
+   弹窗（.scpick 遮罩 + .scpickpanel 面板）出现时的过渡 —— 遮罩淡入 + 面板缩放回弹。 */
+@keyframes scmaskIn{from{opacity:0}to{opacity:1}}
+@keyframes scpanelIn{0%{opacity:0;transform:scale(.9)} 60%{opacity:1;transform:scale(1.03)} 100%{opacity:1;transform:scale(1)}}
+.scpick{animation:scmaskIn .16s ease-out}
+.scpick>.scpickpanel{animation:scpanelIn .22s ease-out}
+@media (prefers-reduced-motion: reduce){.scpick,.scpick>.scpickpanel{animation:none}}
 /* Start screen for the web build. Uses the same palette as the viewer.
    ── 布局要点（踩过坑，别改回去）─────────────────────────────────────────
    #boot 是 fixed 满屏的滚动容器。**不能用 align-items:center**：卡片比屏幕高时，

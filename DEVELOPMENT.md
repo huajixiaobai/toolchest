@@ -449,6 +449,17 @@ node bundle.js
 
 ## 九、更新记录
 
+**第一百五十八轮（对照原版 `ui.lua` 的 `config.juice` —— 弹窗出现时的过渡动画）**
+- 原版：`engine/ui.lua` 里 `config.juice` 让任意 UI 元素（ROOT/T/O/B/C/R）在出现/更新时 `juice_up()`（弹一下）；弹窗/对话框出现有缩放感。
+- 项目：弹窗（`.scpick` 遮罩 + `.scpickpanel` 面板 —— 选牌弹窗 / 装备面板 / scPanel 编辑弹窗 都是这个结构）出现时是瞬间弹出，没有过渡。
+- 改（纯 CSS）：
+  - `@keyframes scmaskIn`（遮罩 opacity 0→1，.16s）
+  - `@keyframes scpanelIn`（面板 scale .9 → 1.03 → 1，.22s ease-out）
+  - `.scpick{animation:scmaskIn .16s ease-out}` + `.scpick>.scpickpanel{animation:scpanelIn .22s ease-out}`
+  - 带 `prefers-reduced-motion: reduce` 关闭
+- **验证**（CDP）：打开得分页 → 点「加牌」弹窗 → `getComputedStyle(.scpick).animationName === 'scmaskIn'`、`.scpickpanel` → `'scpanelIn'` ✅
+- 回归：`scorePickOpen` / `scorePickScrollMobile`（移动端）/ `scoreState` / `scoreCalc` / `codex` 全 ✅；`check-site` 28/28。
+
 **第一百五十七轮（对照原版 `common_events.lua:ease_chips` 的 `chip_UI:juice_up()` —— 计分时筹码/倍率数字弹一下）**
 - 原版：得分变化时 `ease_chips` 里调 `chip_UI:juice_up()`（筹码数字的 UI 元素弹跳）。
 - 项目：得分计算器的筹码/倍率/得分 数字（`.scpchips` / `.scpmult` / `.scpscore`）在步进/改变时没有任何反馈。
