@@ -9262,7 +9262,7 @@ function playRender (root) {
     const t = spriteTile(scoreCardCanvas(c, 1), 'scc' + (PLAY.sel.has(i) ? ' sel' : ''), PLAY_CARD_LABEL(c) + '（点一下选中/取消）');
     t.style.marginRight = '0';
     t.style.cursor = 'pointer';
-    t.onclick = (e) => { if (e && e.preventDefault) e.preventDefault(); if (PLAY.over) return; if (PLAY.sel.has(i)) PLAY.sel.delete(i); else PLAY.sel.add(i); playRender(root); };
+    t.onclick = (e) => { if (e && e.preventDefault) e.preventDefault(); if (PLAY.over) return; if (PLAY.sel.has(i)) PLAY.sel.delete(i); else PLAY.sel.add(i); t.classList.toggle('sel', PLAY.sel.has(i)); const cv = t.querySelector('canvas'); if (cv) { cv.classList.remove('juice'); void cv.offsetWidth; cv.classList.add('juice'); } };   /* 第 175 轮：点牌只切换选中 + 卡图 juice 弹一下（原版 card:juice_up；动画挂 canvas 上，不覆盖 .sel 的抬起 transform），不再整页重建 */
     row.appendChild(t);
   });
   body.appendChild(row);

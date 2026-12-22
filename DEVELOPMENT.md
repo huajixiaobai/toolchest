@@ -449,6 +449,14 @@ node bundle.js
 
 ## 九、更新记录
 
+**第一百七十五轮（「原版试玩」点牌 = 本地切换选中 + 卡图 juice 弹一下，不再整页重建）**
+- 原版 `card:juice_up()`：点选一张牌时卡会弹一下。项目试玩里点牌的 onclick 是 `playRender(root)` 整页重建 → 没有任何弹跳，
+  每次点还重建整个手牌 DOM。
+- 改：点牌只在本地切换选中：`PLAY.sel` + `t.classList.toggle('sel', …)`；给 **tile 内的 canvas** 加 `.juice`（复用 `gjuice` 关键帧，
+  remove→reflow→add 重触发）—— 挂 canvas 上是为了不覆盖 `.sel` 的 `translateY(-19px)` 抬起 transform。**不再调 `playRender(root)`**。
+- **验证**（CDP）：打开试玩 → 点第一张牌 → tile `sel:true`、canvas `juice` 类 + `animationName=gjuice`、手牌仍是 8 个（没重建）✅
+- 回归：`codex` / `scoreState` / `mobile` 全 ✅；`check-site` 28/28。
+
 **第一百七十四轮（手机适配：弹窗底部按钮 `.scpanelfoot .btn` 触控尺寸 28px → 44px）**
 - 手机端媒体查询（`@media(max-width:700px)`）里放大了 `.scmodap .scpk`（34px）、`.scplay .btn`（40px）等，
   但 **`.scpanelfoot` 里的 `.btn` 仍是 28px** —— 试玩的「出牌 / 弃牌 / 新的一局」、选牌弹窗的按钮在手机上点不准。
