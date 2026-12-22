@@ -119,6 +119,7 @@ window.addEventListener('DOMContentLoaded', async () => {
         tag_undiscovered = { name = '?????', pos = { x = 0, y = 0 }, config = {} },
         CHALLENGES = {},
         GAME = { tag_tally = 0 },
+        localization = { misc = { dictionary = {} }, descriptions = { Other = {}, Back = {} }, tutorial_parsed = {}, quips_parsed = {} },
         LANG = { font = {
           FONTSCALE = 0.12, TEXT_HEIGHT_SCALE = 0.7, TEXT_OFFSET = { x = 0, y = -35 }, squish = 1, DESCSCALE = 1.1,
           FONT = { getWidth=function(_, s) return #(tostring(s or '')) * 6 end, getHeight=function() return 12 end },
@@ -138,6 +139,7 @@ window.addEventListener('DOMContentLoaded', async () => {
     await loadLua('controller.lua');
     await loadLua('back.lua');
     await loadLua('tag.lua');
+    await loadLua('misc_functions.lua');
 
     // ④ 构造一个 Node 验证
     const probe = fengari.load(`
@@ -257,7 +259,20 @@ window.addEventListener('DOMContentLoaded', async () => {
     `, '=btprobe.lua');
     btprobe();
 
-    out.textContent = '原版 engine/object.lua + event.lua + node.lua + moveable.lua + sprite.lua + animatedsprite.lua + text.lua + ui.lua + particles.lua + controller.lua + back.lua + tag.lua 加载成功 · Node{ID=' + window.__POC_NODE_ID__
+    // ⑬ 验证 misc_functions.lua 加载（get_starting_params / copy_table 等）
+    const miscprobe = fengari.load(`
+      local sp = get_starting_params()
+      js.global.__POC_MISC_HAS_PARAMS__ = sp and sp.hand_size or -1
+      js.global.__POC_MISC_HAS_COPY__ = type(copy_table) == 'function'
+      local c = copy_table({ a = { b = 1 } })
+      js.global.__POC_MISC_COPY_DEEP__ = (c.a.b == 1 and c.a ~= nil)
+      local fmt = number_format(12345)
+      js.global.__POC_MISC_FMT__ = tostring(fmt)
+      return sp.hand_size
+    `, '=miscprobe.lua');
+    miscprobe();
+
+    out.textContent = '原版 engine/object.lua + event.lua + node.lua + moveable.lua + sprite.lua + animatedsprite.lua + text.lua + ui.lua + particles.lua + controller.lua + back.lua + tag.lua + misc_functions.lua 加载成功 · Node{ID=' + window.__POC_NODE_ID__
       + ', T.x=' + window.__POC_NODE_X__ + ', is(Node)=' + window.__POC_NODE_IS_NODE__
       + '} · Moveable{T=(' + window.__POC_MOVABLE_X__ + ',' + window.__POC_MOVABLE_Y__ + ',' + window.__POC_MOVABLE_W__ + ')'
       + ', VT.x=' + window.__POC_MOVABLE_VT_X__ + ', is(Moveable)=' + window.__POC_MOVABLE_IS_MOVABLE__
@@ -272,7 +287,8 @@ window.addEventListener('DOMContentLoaded', async () => {
       + ' · Particles{is(Particles)=' + window.__POC_PART_IS_PART__ + ', is(Moveable)=' + window.__POC_PART_IS_MOVEABLE__ + ', timer=' + window.__POC_PART_TIMER__ + ', lifespan=' + window.__POC_PART_LIFESPAN__ + '}'
       + ' · Controller{is(Controller)=' + window.__POC_CTRL_IS_CTRL__ + ', is(Object)=' + window.__POC_CTRL_IS_OBJECT__ + ', cursor.x=' + window.__POC_CTRL_CURSOR_X__ + ', HID.pointer=' + window.__POC_CTRL_HID__ + '}'
       + ' · Back{is(Back)=' + window.__POC_BACK_IS_BACK__ + ', name=' + window.__POC_BACK_NAME__ + '}'
-      + ' · Tag{is(Tag)=' + window.__POC_TAG_IS_TAG__ + ', name=' + window.__POC_TAG_NAME__ + '} · Lua 5.3';
+      + ' · Tag{is(Tag)=' + window.__POC_TAG_IS_TAG__ + ', name=' + window.__POC_TAG_NAME__ + '}'
+      + ' · misc_functions{hand_size=' + window.__POC_MISC_HAS_PARAMS__ + ', copy_table=' + window.__POC_MISC_HAS_COPY__ + ', deep=' + window.__POC_MISC_COPY_DEEP__ + '} · Lua 5.3';
     out.className = 'ok';
   } catch (e) {
     out.textContent = 'ERR: ' + (e && e.message || e);

@@ -449,6 +449,18 @@ node bundle.js
 
 ## 九、更新记录
 
+**第二百轮（原版工具库进 VM —— 加载 `functions/misc_functions.lua`（73KB））**
+- 继续 prepare 链：加载 `functions/misc_functions.lua`（73KB，原版工具函数：`localize` / `copy_table` / `number_format` / `get_starting_params` / utf8 扩展…）。
+- 改（`.work/game-poc/`）：
+  - 复制 `.work/love/functions/misc_functions.lua` → `.work/game-poc/misc_functions.lua`
+  - 加载 `misc_functions.lua` 后它会重新定义 `localize` / `copy_table`（覆盖之前的 stub）→ 需要 `G.localization` 存在
+    （`misc.dictionary` / `descriptions` / `tutorial_parsed` / `quips_parsed`）→ stub 补 `G.localization`
+  - 小坑：新写的 probe 变量 `mprobe` 和 moveable 的 `mprobe` 重名 → JS 报 "Identifier 'mprobe' has already been declared"（改名为 `miscprobe`）
+- **验证**（CDP headless Chrome）：`#luaout` = **「… + misc_functions.lua 加载成功 · misc_functions{hand_size=8, copy_table=true, deep=true} · Lua 5.3」**，
+  另外 `number_format(12345) = "12,345"` ✅，无 console 错
+- 进度：engine 层（object/event/node/moveable/sprite/animatedsprite/text/ui/particles/controller）已全部进 VM，现在进入 `functions/`。
+- 下一步：`functions/state_events.lua` / `functions/UI_definitions.lua` / `functions/common_events.lua` → `card.lua` / `cardarea.lua` / `blind.lua` → `game.lua`。
+
 **第一百九十九轮（原版牌组/标签进 VM —— 加载 `back.lua` + `tag.lua`，构造出 Back / Tag）**
 - 继续 prepare 链：加载 `back.lua`（12.6KB，Deck/牌组）与 `tag.lua`（25KB，Tag/标签）。
 - 改（`.work/game-poc/`）：
