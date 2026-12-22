@@ -965,6 +965,9 @@ body{background:
    再按指针在卡内的位置做一点点 3D 倾斜（--tilt-x / --tilt-y 由 JS 写在 .cell 上，单位 deg，±6）。
    grid 上给 perspective 让 rotateX/rotateY 有立体感；触控设备没有 hover，所以自然不生效。 */
 .cell:hover{transform:translateY(-9px) scale(1.03) rotateX(var(--tilt-x,0deg)) rotateY(var(--tilt-y,0deg))}
+/* 第 165 轮（gpt-6.3-astra：对照原版「按下的一瞬间卡会缩一下」+ 项目按钮的 .btn:active 反馈）：图鉴卡片没有 :active，
+   点下去没手感。补一个按压缩小（和 .btn:active 的 scale(.985) 一致），hovers 的抬起/倾斜也一起收掉。 */
+.cell:active{transform:translateY(-5px) scale(.985) rotateX(var(--tilt-x,0deg)) rotateY(var(--tilt-y,0deg))}
 /* 第 126 轮：旧的 `.cell.on{box-shadow:0 0 0 3px var(--c-red),0 8px 18px #0009}` 已删 ——
    它被下面「收尾补丁」的 `.cell.on{box-shadow:0 0 0 2px var(--c-red),0 6px 0 rgba(0,0,0,.3)}` 完全覆盖（死声明）。 */
 .cell canvas{filter:drop-shadow(0 4px 0 rgba(0,0,0,.3))}

@@ -449,6 +449,15 @@ node bundle.js
 
 ## 九、更新记录
 
+**第一百六十五轮（GPT 的「点击手感」：图鉴卡片 `.cell` 没有 `:active` 按压反馈）**
+- 项目里按钮（`.btn` / `.tbtn` / `.cat` / `.pick` / `.scpk` / `.forgenav .nv`）都有 `:active{transform:scale(.985)}`，
+  但**图鉴卡片 `.cell` 没有** —— 点下去没手感（选中后的上浮 `.cell.on` 是另一回事）。
+- 改：`.cell:active{transform:translateY(-5px) scale(.985) rotateX(var(--tilt-x,0deg)) rotateY(var(--tilt-y,0deg))}`
+  （比 hover 的 `translateY(-9px) scale(1.03)` 更小 = 压下去的感觉，保留 159 轮的 tilt 变量；和 `.btn:active` 的 0.985 一致）
+- **验证**（CDP 真实 `Input.dispatchMouseEvent` mousePressed）：
+  按下时 computed transform 是 `matrix3d(...0.985..., -5, ...)`；松开后回到 `matrix(1,0,0,1,0,0)` ✅
+- 回归：`codex` / `jokers` / `mobile` 全 ✅；`check-site` 28/28。
+
 **第一百六十四轮（对照原版 `card.lua:Card:flip` —— 合成台「翻到牌背」加翻面动画）**
 - 原版 `Card:flip()`：`self.pinch.x = true` 把宽度缩到 0，在宽度 ≤ 0 时把 `sprite_facing` 从正面换成背面（或反过来），再展开。
 - 项目：合成台有「翻到牌背 / 显示正面」切换（`S.forge.showFront`），但切换是**瞬间换图**，没有翻面过程。
