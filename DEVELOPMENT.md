@@ -449,6 +449,14 @@ node bundle.js
 
 ## 九、更新记录
 
+**第一百七十二轮（点击手感收口 ②：`.mki` / `.scline` / 折叠头 / 图集贴图格子补 hover+active）**
+- 扫了一遍所有 `cursor:pointer` 的元素，把「有 hover 但按下没反馈」和「连 hover 都没有」的补上：
+  - `.mki:active`、`.scline:active`、`.sclog summary:active / :hover`、`.mlsect>summary:active` → hover 叠层
+  - `.atabody .wrap`（图集贴图格子）：只有 `:focus-visible` → 补 `:hover{filter:brightness(.8)}`、`:active{filter:brightness(.65)}`
+- **验证**（CDP 真实 mousePressed）：maker 页 `.mki` 按下时 `backgroundImage` 从 `none` → `linear-gradient(rgba(0,0,0,0.333)…)`；
+  图集 `.atahead` 展开后 `.atabody .wrap` 出现（`wrap:true`）✅
+- 回归：`codex` / `atlas` / `hands` / `mkTypes` / `mobile` 全 ✅；`check-site` 28/28。
+
 **第一百七十一轮（「原版试玩」出牌后显示「上一手牌型 · 筹码 × 倍率 = 得分」）**
 - `playScore()` 其实一直返回 `r.hand`（牌型）和 chips/mult/score，但界面**只用了 score** —— 原版出牌时会告诉你「打出了什么牌型」。
 - 改：

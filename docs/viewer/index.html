@@ -1199,6 +1199,16 @@ table.data tbody tr:focus-visible, table.data th:focus-visible{outline:2px solid
 @keyframes gflip{0%{transform:scaleX(1)} 50%{transform:scaleX(0)} 100%{transform:scaleX(1)}}
 .gflip{animation:gflip .36s ease-in-out}
 @media (prefers-reduced-motion: reduce){.gflip{animation:none}}
+/* 第 172 轮（gpt-6.3-astra：点击手感收口）—— 上一批 .cell / .sctile / .mkcell 补了 :active；
+   这里把剩下几个有 hover 却按下去没反馈的可点击元素补上，并给图集贴图格子补 hover：
+   - .mki（maker 列表项）：有 hover 叠层，没 :active
+   - .scline（得分账目行）：有 hover，没 :active
+   - .sclog summary / .mlsect summary（折叠头）：没 :active
+   - .atabody .wrap（图集贴图格子）：只有 focus-visible，连 hover 都没有 */
+.mki:active,.scline:active,.sclog summary:active,.mlsect>summary:active{background-image:linear-gradient(var(--c-hover),var(--c-hover))}
+.sclog summary:hover{background-image:linear-gradient(var(--c-hover),var(--c-hover))}   /* 172 轮：折叠头也给个 hover 叠层（按下=同上） */
+.atabody .wrap:hover{filter:brightness(.8)}
+.atabody .wrap:active{filter:brightness(.65)}
 /* Start screen for the web build. Uses the same palette as the viewer.
    ── 布局要点（踩过坑，别改回去）─────────────────────────────────────────
    #boot 是 fixed 满屏的滚动容器。**不能用 align-items:center**：卡片比屏幕高时，
