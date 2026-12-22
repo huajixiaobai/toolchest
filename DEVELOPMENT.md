@@ -449,6 +449,13 @@ node bundle.js
 
 ## 九、更新记录
 
+**第二百零八轮（原版 Card 类进 VM —— 加载 `card.lua`（242KB，最大的一个文件））**
+- 加载 `card.lua`（242KB，`Card = Moveable:extend()`，原版卡牌类：`set_ability` / `set_base` / `set_sprites` / `set_edition` / `set_seal` …）。
+- 改（`.work/game-poc/`）：复制 `.work/love/card.lua` → POC；加载顺序按 main.lua：… → test_functions → **card** → cardarea → blind → particles → text
+  （`.work/game-poc` 24 个文件 / 2.1MB 原版 Lua；全 POC 到目前 22 个原版 lua）
+- **验证**（CDP headless Chrome）：`#luaout` = **「… · Card{Card=table, isMoveable=true, set_ability=true, set_base=true, set_sprites=true} · Lua 5.3」**，无 console 错 ✅
+- 下一步：`card_character.lua` / `challenges.lua` / `localization/*` 的加载 —— 然后才有机会真正「开一局」。
+
 **第二百零七轮（原版 Game 类 + globals 进 VM —— 加载 `game.lua` + `globals.lua`，并把加载顺序对齐 `main.lua`）**
 - 加载 `game.lua`（237KB，`Game = Object:extend()`）+ `globals.lua`（16KB，`G = Game()` → `Game:init` → `set_globals`）。
 - **踩的坑 / 关键发现**：`globals.lua` 的 `G = Game()` 会**换掉**之前的 `G`，而 `set_globals` 里的 `self.FUNCS = {}` 会**清掉**之前 `state_events` / `UI_definitions` / `button_callbacks` 写进 `G.FUNCS` 的 178 个函数 →
