@@ -40,6 +40,24 @@ window.addEventListener('DOMContentLoaded', async () => {
       love.graphics.newQuad = love.graphics.newQuad or function(x,y,w,h,sw,sh) return { x=x, y=y, w=w, h=h, getViewport=function() return x, y, w, h end } end
       -- newImage(path, opts) → 返回 stub image（Sprite 用 :getDimensions()）
       love.graphics.newImage = love.graphics.newImage or function(path, opts) return { getDimensions=function() return 128, 128 end, path=path } end
+      -- newFont(path, size) → 返回 stub font（text.lua 用 getWidth/getHeight）
+      love.graphics.newFont = love.graphics.newFont or function(path, size) return { getWidth=function(self, s) return #(tostring(s or '')) * (size or 12) * 0.5 end, getHeight=function() return (size or 12) end } end
+      -- LÖVE 的 utf8 扩展（text.lua 用 utf8.chars）—— 原版在 functions/misc_functions.lua 里定义，这里复刻
+      utf8 = utf8 or {}
+      utf8.pattern = utf8.pattern or '[%z\\1-\\127\\194-\\244][\\128-\\191]*'
+      utf8.map = utf8.map or function(s, f, no_subs)
+        local i = 0
+        if no_subs then
+          for b, e in s:gmatch('()' .. utf8.pattern .. '()') do i = i + 1; local c = e - b; f(i, c, b) end
+        else
+          for b, c in s:gmatch('()(' .. utf8.pattern .. ')') do i = i + 1; f(i, c, b) end
+        end
+      end
+      utf8.chars = utf8.chars or function(s, no_subs)
+        return coroutine.wrap(function() return utf8.map(s, coroutine.yield, no_subs) end)
+      end
+      -- newText(font, str) → 返回 stub Text 对象
+      love.graphics.newText = love.graphics.newText or function(font, str) return { getWidth=function() return #(tostring(str or '')) * 6 end, getHeight=function() return 12 end, setString=function() end, getString=function() return str end } end
       G = {
         SETTINGS = { paused = false, reduced_motion = false },
         TIMERS = { REAL = 0, TOTAL = 0, MOVE = 0 },
@@ -50,7 +68,7 @@ window.addEventListener('DOMContentLoaded', async () => {
         STAGE_OBJECT_INTERRUPT = false,
         DEBUG = false,
         ROOM = { T = { x = 0, y = 0, w = 14, h = 7, r = 0 } },
-        C = { GOLD = {1,0.8,0.3,1}, WHITE = {1,1,1,1} },
+        C = { GOLD = {1,0.8,0.3,1}, WHITE = {1,1,1,1}, RED = {0.96,0.33,0.33,1} },
         MOVEABLES = {},
         FRAMES = { MOVE = 0 },
         exp_times = { xy = 0, scale = 0, r = 0, max_vel = 10 },
@@ -63,15 +81,20 @@ window.addEventListener('DOMContentLoaded', async () => {
         ANIMATION_FPS = 15,
         SHADERS = {}, SHADERS_LOADED = false,
         ANIMATIONS = {}, vortex_time = 0,
+        LANG = { font = {
+          FONTSCALE = 0.12, TEXT_HEIGHT_SCALE = 0.7, TEXT_OFFSET = { x = 0, y = -35 },
+          FONT = { getWidth=function(_, s) return #(tostring(s or '')) * 6 end, getHeight=function() return 12 end },
+        } },
       }
     `, '=love_stub.lua');
 
-    // ③ 原版事件引擎 + 节点系统 + 可移动对象 + 精灵 + 动画精灵
+    // ③ 原版事件引擎 + 节点系统 + 可移动对象 + 精灵 + 动画精灵 + 文字
     await loadLua('event.lua');
     await loadLua('node.lua');
     await loadLua('moveable.lua');
     await loadLua('sprite.lua');
     await loadLua('animatedsprite.lua');
+    await loadLua('text.lua');
 
     // ④ 构造一个 Node 验证
     const probe = fengari.load(`
@@ -128,7 +151,17 @@ window.addEventListener('DOMContentLoaded', async () => {
     `, '=animprobe.lua');
     aprobe();
 
-    out.textContent = '原版 engine/object.lua + event.lua + node.lua + moveable.lua + sprite.lua + animatedsprite.lua 加载成功 · Node{ID=' + window.__POC_NODE_ID__
+    // ⑧ 构造一个 DynaText 验证（文字系统）
+    const tprobe = fengari.load(`
+      local t = DynaText({ string = 'Hello Balatro', scale = 1, colours = { G.C.RED } })
+      js.global.__POC_TEXT_IS_TEXT__ = t:is(DynaText)
+      js.global.__POC_TEXT_IS_MOVEABLE__ = t:is(Moveable)
+      js.global.__POC_TEXT_STRINGS__ = #t.strings
+      return #t.strings
+    `, '=textprobe.lua');
+    tprobe();
+
+    out.textContent = '原版 engine/object.lua + event.lua + node.lua + moveable.lua + sprite.lua + animatedsprite.lua + text.lua 加载成功 · Node{ID=' + window.__POC_NODE_ID__
       + ', T.x=' + window.__POC_NODE_X__ + ', is(Node)=' + window.__POC_NODE_IS_NODE__
       + '} · Moveable{T=(' + window.__POC_MOVABLE_X__ + ',' + window.__POC_MOVABLE_Y__ + ',' + window.__POC_MOVABLE_W__ + ')'
       + ', VT.x=' + window.__POC_MOVABLE_VT_X__ + ', is(Moveable)=' + window.__POC_MOVABLE_IS_MOVABLE__
@@ -137,7 +170,8 @@ window.addEventListener('DOMContentLoaded', async () => {
       + ' · Sprite{is(Sprite)=' + window.__POC_SPRITE_IS_SPRITE__ + ', is(Moveable)=' + window.__POC_SPRITE_IS_MOVEABLE__
       + ', scale.x=' + window.__POC_SPRITE_SCALE_X__ + ', sprite_pos.x=' + window.__POC_SPRITE_SPRITE_POS_X__ + ', G.I.SPRITE=' + window.__POC_SPRITE_COUNT__ + '}'
       + ' · AnimatedSprite{is(AnimatedSprite)=' + window.__POC_ANIM_IS_ANIM__ + ', is(Sprite)=' + window.__POC_ANIM_IS_SPRITE__
-      + ', frames=' + window.__POC_ANIM_FRAMES__ + ', current=' + window.__POC_ANIM_CURRENT__ + ', G.ANIMATIONS=' + window.__POC_ANIM_COUNT__ + '} · Lua 5.3';
+      + ', frames=' + window.__POC_ANIM_FRAMES__ + ', current=' + window.__POC_ANIM_CURRENT__ + ', G.ANIMATIONS=' + window.__POC_ANIM_COUNT__ + '}'
+      + ' · DynaText{is(DynaText)=' + window.__POC_TEXT_IS_TEXT__ + ', is(Moveable)=' + window.__POC_TEXT_IS_MOVEABLE__ + ', strings=' + window.__POC_TEXT_STRINGS__ + '} · Lua 5.3';
     out.className = 'ok';
   } catch (e) {
     out.textContent = 'ERR: ' + (e && e.message || e);

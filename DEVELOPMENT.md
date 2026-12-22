@@ -449,6 +449,17 @@ node bundle.js
 
 ## 九、更新记录
 
+**第一百九十五轮（原版文字系统进 VM —— 加载 `engine/text.lua`，造出 DynaText + 补 `utf8.chars`）**
+- 继续 prepare 链：加载 `engine/text.lua`（15KB，原版文字排版 DynaText，继承 Moveable）。
+- 改（`.work/game-poc/`）：
+  - 复制 `.work/love/engine/text.lua` → `.work/game-poc/text.lua`
+  - `love.graphics` stub 补 `newFont` / `newText`；`G.LANG.font` stub 给上 `FONTSCALE` / `TEXT_HEIGHT_SCALE` / `TEXT_OFFSET` / `FONT`（getWidth/getHeight）；`G.C.RED` 补上
+  - **text.lua 用 `utf8.chars()`**（LÖVE 的 utf8 扩展，原版在 `functions/misc_functions.lua:1666` 定义）→ 在 POC stub 里复刻 `utf8.map` / `utf8.chars`
+  - 踩的坑：`utf8.pattern` 的 Lua 模式串含 `\1-\127` 等 → 直接写进 JS 模板字面量会报 **"Octal escape sequences are not allowed in template strings"**（JS 语法错 → 整个 script 挂掉）→ 把反斜杠写成 `\\`
+  - 加载顺序：object → stub → event → node → moveable → sprite → animatedsprite → **text** → `DynaText({string='Hello Balatro', scale=1, colours={G.C.RED}})`
+- **验证**（CDP headless Chrome）：`#luaout` = **「… + text.lua 加载成功 · DynaText{is(DynaText)=true, is(Moveable)=true, strings=1} · Lua 5.3」**，无 console 错 ✅
+- 下一步：`engine/ui.lua`（UI 树 → 需要 love.graphics 的字体/绘制真实现）→ 之后是 `card.lua` / `game.lua` 等等大件。
+
 **第一百九十四轮（原版动画精灵进 VM —— 加载 `engine/animatedsprite.lua`，造出 AnimatedSprite（frames 21））**
 - 继续 prepare 链：加载 `engine/animatedsprite.lua`（3.2KB，继承 Sprite，带 `animation.frames` / `current_animation`）。
 - 改（`.work/game-poc/`）：
