@@ -40,19 +40,23 @@ window.addEventListener('DOMContentLoaded', async () => {
         SETTINGS = { paused = false },
         TIMERS = { REAL = 0, TOTAL = 0, MOVE = 0 },
         TILESCALE = 0.495, TILESIZE = 70,
-        I = { NODE = {} },
+        I = { NODE = {}, MOVEABLE = {} },
         STAGE_OBJECTS = { [1] = {} },
         STAGE = 1,
         STAGE_OBJECT_INTERRUPT = false,
         DEBUG = false,
         ROOM = { T = { x = 0, y = 0, w = 14, h = 7, r = 0 } },
         C = { GOLD = {1,0.8,0.3,1} },
+        MOVEABLES = {},
+        FRAMES = { MOVE = 0 },
+        exp_times = { xy = 0, scale = 0, r = 0, max_vel = 10 },
       }
     `, '=love_stub.lua');
 
-    // ③ 原版事件引擎 + 节点系统
+    // ③ 原版事件引擎 + 节点系统 + 可移动对象
     await loadLua('event.lua');
     await loadLua('node.lua');
+    await loadLua('moveable.lua');
 
     // ④ 构造一个 Node 验证
     const probe = fengari.load(`
@@ -67,10 +71,28 @@ window.addEventListener('DOMContentLoaded', async () => {
     `, '=nodeprobe.lua');
     probe();
 
-    out.textContent = '原版 engine/object.lua + event.lua + node.lua 加载成功 · Node{ID=' + window.__POC_NODE_ID__
-      + ', T.x=' + window.__POC_NODE_X__ + ', T.w=' + window.__POC_NODE_W__
-      + ', is(Node)=' + window.__POC_NODE_IS_NODE__ + ', is(Object)=' + window.__POC_NODE_IS_OBJECT__
-      + ', states.visible=' + window.__POC_NODE_STATES__ + '} · Lua 5.3';
+    // ⑤ 构造一个 Moveable 验证（有 VT / velocity / role / pinch 等）
+    const mprobe = fengari.load(`
+      local m = Moveable(1, 2, 3, 4)
+      js.global.__POC_MOVABLE_X__ = m.T.x
+      js.global.__POC_MOVABLE_Y__ = m.T.y
+      js.global.__POC_MOVABLE_W__ = m.T.w
+      js.global.__POC_MOVABLE_VT_X__ = m.VT.x
+      js.global.__POC_MOVABLE_IS_MOVABLE__ = m:is(Moveable)
+      js.global.__POC_MOVABLE_IS_NODE__ = m:is(Node)
+      js.global.__POC_MOVABLE_ROLE__ = m.role.role_type
+      js.global.__POC_MOVABLE_PINCH_X__ = m.pinch.x
+      js.global.__POC_MOVABLE_COUNT__ = #G.MOVEABLES
+      return m.T.x
+    `, '=moveableprobe.lua');
+    mprobe();
+
+    out.textContent = '原版 engine/object.lua + event.lua + node.lua + moveable.lua 加载成功 · Node{ID=' + window.__POC_NODE_ID__
+      + ', T.x=' + window.__POC_NODE_X__ + ', is(Node)=' + window.__POC_NODE_IS_NODE__
+      + '} · Moveable{T=(' + window.__POC_MOVABLE_X__ + ',' + window.__POC_MOVABLE_Y__ + ',' + window.__POC_MOVABLE_W__ + ')'
+      + ', VT.x=' + window.__POC_MOVABLE_VT_X__ + ', is(Moveable)=' + window.__POC_MOVABLE_IS_MOVABLE__
+      + ', is(Node)=' + window.__POC_MOVABLE_IS_NODE__ + ', role=' + window.__POC_MOVABLE_ROLE__
+      + ', pinch.x=' + window.__POC_MOVABLE_PINCH_X__ + ', G.MOVEABLES=' + window.__POC_MOVABLE_COUNT__ + '} · Lua 5.3';
     out.className = 'ok';
   } catch (e) {
     out.textContent = 'ERR: ' + (e && e.message || e);

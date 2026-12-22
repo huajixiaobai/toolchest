@@ -449,6 +449,16 @@ node bundle.js
 
 ## 九、更新记录
 
+**第一百九十二轮（原版可移动对象系统进 VM —— 加载 `engine/moveable.lua`，造出 Moveable（含 VT/velocity/role/pinch））**
+- 继续 prepare 链：加载 `engine/moveable.lua`（20.5KB，原版所有会动的对象基类：T / VT 缓动、velocity、role、pinch 等）。
+- 改（`.work/game-poc/`）：
+  - 复制 `.work/love/engine/moveable.lua` → `.work/game-poc/moveable.lua`
+  - `love` / `G` stub 扩充：`G.MOVEABLES = {}`、`G.I.MOVEABLE = {}`、`G.FRAMES = { MOVE = 0 }`、`G.exp_times = {...}`
+    （moveable:init 会 `table.insert(G.MOVEABLES, self)` / `table.insert(G.I.MOVEABLE, self)`）
+  - 加载顺序：`object.lua` → stub → `event.lua` → `node.lua` → `moveable.lua` → `Moveable(1,2,3,4)`
+- **验证**（CDP headless Chrome）：`#luaout` = **「… + moveable.lua 加载成功 · Moveable{T=(1,2,3), VT.x=1, is(Moveable)=true, is(Node)=true, role=Major, pinch.x=false, G.MOVEABLES=1} · Lua 5.3」**，无 console 错 ✅
+- 下一步：`engine/sprite.lua`（需要 love.graphics.newImage/newQuad 等）→ 把 love.graphics 的真实现（Canvas2D）补上。
+
 **第一百九十一轮（原版节点/变换系统进 VM —— 最小 `love.graphics` stub + 加载 `engine/node.lua`，造出 Node）**
 - 继续沿 `main.lua` 的 require 链：这轮加载 `engine/node.lua`（原版所有可见对象的基类，15.7KB，用到 9 个 `love.graphics` 调用）。
 - 改（`.work/game-poc/`）：
