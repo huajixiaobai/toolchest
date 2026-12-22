@@ -449,6 +449,14 @@ node bundle.js
 
 ## 九、更新记录
 
+**第一百五十二轮（GPT 的「键盘可达性」再续：图集贴图格子区 `.wrap` 是 div 只绑 onclick，补 tabindex/role + Enter/Space）**
+- `buildAtlasBody` 的贴图区 `.wrap`（鼠标移过看格子信息、点一下用 `info.dataset.first` 选中使用者）是 `<div>` 只绑 `onclick` —— Tab 聚焦不了。
+- 修：`wrap` 加 `tabIndex=0`、`role=button`、`aria-label`、`onkeydown`（Enter/Space → `wrap.onclick()`）；
+  CSS 加 `.atabody .wrap:focus-visible{outline:2px solid var(--accent);outline-offset:2px}`。
+- **验证**（CDP）：atlas 页展开后 `.wrap` → `tabIndex:0`、`role:"button"`、`.focus()` 成功 ✅
+- **说明**：`.wrap` 的「格子信息」目前只由 `onmousemove` 更新，键盘下没有格子遍历（这是新功能不是修复，留给后续）。
+- 回归：`atlas` / `codex` / `jokers` / `forge` 全 ✅；`check-site` 28/28、Lua 语义 10/10。
+
 **第一百五十一轮（「语言回退统一」收尾：`handCN` 改走统一的 `localized()`）**
 - 扫 `[S.lang]` 的直接访问点：`handCN` 还手写着两段 `if (h.i18n[...])` 回退（125 轮统一过语义、但没换用助手）。
 - 改：`handCN` → `localized(h.i18n) || h.name || ''`（与 `nm()` 用同一个助手）。

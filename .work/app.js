@@ -3114,6 +3114,12 @@ function buildAtlasBody (body, file, a, meta) {
       if (users.length) info.dataset.first = users[0].id; else delete info.dataset.first;
     };
     wrap.onclick = () => { if (info.dataset.first) selectItem(info.dataset.first, true); };
+    /* 第 152 轮（gpt-6.3-astra 的「键盘可达性」）：图集贴图格子区 `.wrap` 是 div 只绑 onclick ——
+       Tab 聚焦不了。补 tabindex/role + Enter/Space（有选中格子信息时才有效）。 */
+    wrap.tabIndex = 0;
+    wrap.setAttribute('role', 'button');
+    wrap.setAttribute('aria-label', '图集贴图（点格子看使用者）');
+    wrap.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); wrap.onclick(); } };
   }
   body.appendChild(wrap);
   body.appendChild(info);
