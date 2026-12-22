@@ -146,6 +146,8 @@ window.addEventListener('DOMContentLoaded', async () => {
     await loadLua('UI_definitions.lua');
     await loadLua('button_callbacks.lua');
     await loadLua('test_functions.lua');
+    await loadLua('cardarea.lua');
+    await loadLua('blind.lua');
 
     // ④ 构造一个 Node 验证
     const probe = fengari.load(`
@@ -334,7 +336,17 @@ window.addEventListener('DOMContentLoaded', async () => {
     `, '=tfprobe.lua');
     tfprobe();
 
-    out.textContent = '原版 engine/object.lua + event.lua + node.lua + moveable.lua + sprite.lua + animatedsprite.lua + text.lua + ui.lua + particles.lua + controller.lua + back.lua + tag.lua + misc_functions.lua + common_events.lua + state_events.lua + UI_definitions.lua + button_callbacks.lua + test_functions.lua 加载成功 · Node{ID=' + window.__POC_NODE_ID__
+    // ⑲ 验证 cardarea.lua + blind.lua 加载
+    const caprobe = fengari.load(`
+      js.global.__POC_CARDAREA_TYPE__ = type(CardArea)
+      js.global.__POC_BLIND_TYPE__ = type(Blind)
+      js.global.__POC_CARDAREA_IS_MOVEABLE__ = (type(CardArea) == 'table') and (CardArea.super == Moveable)
+      js.global.__POC_BLIND_IS_MOVEABLE__ = (type(Blind) == 'table') and (Blind.super == Moveable)
+      return true
+    `, '=caprobe.lua');
+    caprobe();
+
+    out.textContent = '原版 engine/object.lua + event.lua + node.lua + moveable.lua + sprite.lua + animatedsprite.lua + text.lua + ui.lua + particles.lua + controller.lua + back.lua + tag.lua + misc_functions.lua + common_events.lua + state_events.lua + UI_definitions.lua + button_callbacks.lua + test_functions.lua + cardarea.lua + blind.lua 加载成功 · Node{ID=' + window.__POC_NODE_ID__
       + ', T.x=' + window.__POC_NODE_X__ + ', is(Node)=' + window.__POC_NODE_IS_NODE__
       + '} · Moveable{T=(' + window.__POC_MOVABLE_X__ + ',' + window.__POC_MOVABLE_Y__ + ',' + window.__POC_MOVABLE_W__ + ')'
       + ', VT.x=' + window.__POC_MOVABLE_VT_X__ + ', is(Moveable)=' + window.__POC_MOVABLE_IS_MOVABLE__
@@ -355,7 +367,9 @@ window.addEventListener('DOMContentLoaded', async () => {
       + ' · state_events{play_cards=' + window.__POC_SE_PLAY_CARDS__ + ', evaluate_play=' + window.__POC_SE_EVALUATE_PLAY__ + ', new_round=' + window.__POC_SE_NEW_ROUND__ + ', end_round=' + window.__POC_SE_END_ROUND__ + '}'
       + ' · UI_definitions{card_h_popup=' + window.__POC_UID_CARD_H_POPUP__ + ', use_and_sell=' + window.__POC_UID_USE_SELL__ + ', speech=' + window.__POC_UID_SPEECH__ + ', funcCount=' + window.__POC_UID_COUNT__ + '}'
       + ' · button_callbacks{sort_hand_value=' + window.__POC_BTN_SORT_VALUE__ + ', sort_hand_suit=' + window.__POC_BTN_SORT_SUIT__ + ', can_buy=' + window.__POC_BTN_CAN_BUY__ + ', blueprint=' + window.__POC_BTN_BLUEPRINT__ + ', funcCount=' + window.__POC_BTN_COUNT__ + '}'
-      + ' · test_functions{live_test=' + window.__POC_TF_LIVE_TEST__ + ', do_action=' + window.__POC_TF_DO_ACTION__ + ', graphics_stress=' + window.__POC_TF_GRAPHICS__ + ', aprint=' + window.__POC_TF_APRINT__ + '} · Lua 5.3';
+      + ' · test_functions{live_test=' + window.__POC_TF_LIVE_TEST__ + ', do_action=' + window.__POC_TF_DO_ACTION__ + ', graphics_stress=' + window.__POC_TF_GRAPHICS__ + ', aprint=' + window.__POC_TF_APRINT__ + '}'
+      + ' · cardarea{CardArea=' + window.__POC_CARDAREA_TYPE__ + ', isMoveable=' + window.__POC_CARDAREA_IS_MOVEABLE__ + '}'
+      + ' · blind{Blind=' + window.__POC_BLIND_TYPE__ + ', isMoveable=' + window.__POC_BLIND_IS_MOVEABLE__ + '} · Lua 5.3';
     out.className = 'ok';
   } catch (e) {
     out.textContent = 'ERR: ' + (e && e.message || e);

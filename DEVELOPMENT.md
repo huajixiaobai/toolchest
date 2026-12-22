@@ -449,6 +449,13 @@ node bundle.js
 
 ## 九、更新记录
 
+**第二百零六轮（原版卡牌区/盲注进 VM —— 加载 `cardarea.lua`（32KB）+ `blind.lua`（27KB））**
+- 继续 prepare 链：加载 `cardarea.lua`（32KB，`CardArea = Moveable:extend()`，手牌区/牌堆）与 `blind.lua`（27KB，`Blind = Moveable:extend()`）。
+- 改（`.work/game-poc/`）：复制 `.work/love/cardarea.lua`、`.work/love/blind.lua` → POC；
+  加载顺序 … → test_functions → **cardarea** → **blind**（`.work/game-poc` 21 个文件 / 1.6MB）
+- **验证**（CDP headless Chrome）：`#luaout` = **「… + cardarea.lua + blind.lua 加载成功 · cardarea{CardArea=table, isMoveable=true} · blind{Blind=table, isMoveable=true} · Lua 5.3」**，无 console 错 ✅
+- 下一步：`card.lua`（242KB）/ `game.lua`（237KB）/ `globals.lua` / `challenges.lua` / `main.lua`。
+
 **第二百零五轮（原版测试工具进 VM —— 加载 `functions/test_functions.lua`（8KB））**
 - 继续 prepare 链：加载 `functions/test_functions.lua`（8KB：`live_test` / `do_action` / `graphics_stress` / `aprint` / `play_video`）。
 - 改（`.work/game-poc/`）：复制 `.work/love/functions/test_functions.lua` → POC；加载顺序 … → button_callbacks → **test_functions**
