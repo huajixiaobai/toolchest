@@ -449,6 +449,15 @@ node bundle.js
 
 ## 九、更新记录
 
+**第一百七十六轮（手机适配：底部弹窗 `.scpanelfoot` 补 safe-area-inset-bottom + 验证试玩弹窗手机不溢出）**
+- 上一轮把手机弹窗底部按钮放大到 44px；这轮发现底部全宽弹窗的 `.scpanelfoot` **紧贴屏幕底**，
+  iPhone 的 home indicator 会压住最后一排按钮 —— 项目里只有侧栏加了 `env(safe-area-inset-bottom)`（779/780 行），弹窗没有。
+- 改：`@media(max-width:700px)` 里加 `.scpanelfoot{padding-bottom:calc(10px + env(safe-area-inset-bottom))}`
+- **验证**（CDP `Emulation.setDeviceMetricsOverride` 390×844）：
+  - 试玩弹窗内容**没有横向溢出**：`scrollW == clientW == 382`、`overflowX:false`、`htmlScrollW == innerW == 390`、8 张牌都在 ✅
+  - `.scpanelfoot` computed `paddingBottom = 10px`（桌面 env=0），并且 `safe-area-inset-bottom` 规则命中（`safeRule:true`）✅
+- 回归：`mobile` / `scorePickScrollMobile` / `codex` 全 ✅；`check-site` 28/28。
+
 **第一百七十五轮（「原版试玩」点牌 = 本地切换选中 + 卡图 juice 弹一下，不再整页重建）**
 - 原版 `card:juice_up()`：点选一张牌时卡会弹一下。项目试玩里点牌的 onclick 是 `playRender(root)` 整页重建 → 没有任何弹跳，
   每次点还重建整个手牌 DOM。
