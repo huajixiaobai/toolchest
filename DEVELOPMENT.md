@@ -449,6 +449,17 @@ node bundle.js
 
 ## 九、更新记录
 
+**第二百一十六轮（`Game:update(dt)` 第一帧跑通 —— `start_up` + `start_run` + `update` 三段全 ok）**
+- 在 POC 里加 `pcall(G:update(1/60))` 探测，逐个补 stub：
+  - `collectgarbage`（fengari 里 `lua_gc not implemented`）→ `nuGC`（misc_functions.lua:645）调它 → 给空 stub
+    （`collectgarbage` 返回 0，不抛错）
+  - `love.resize(1280,720)` 的 stub 补上：设 `G.WINDOWTRANS.real_window_w/h` 与 `G.ROOM_ORIG`
+    （原版 main.lua:324 的 love.resize 会设这两个；缺了 `update_canvas_juice` 会报 `field 'real_window_w'` / `ROOM_ORIG` nil）
+- **验证**（CDP headless Chrome）：`#luaout` 尾部 = **「… · update{ok=true, err=} · Lua 5.3」**，
+  同时 `start_up{ok=true} / start_run{ok=true}` ✅，无 console 错
+- 现在三段都通了：**`start_up` → `start_run` → `update`（1 帧）**。
+- 下一步：`G:draw()`（要 love.graphics 的真实现 → WebGL/canvas 渲染），或者多帧 update + 事件管理器（`G.E_MANAGER:update`）。
+
 **第二百一十五轮（找到并修掉 `start_run` 挂死的根因：fengari 的 `math.randomseed(小数)` 失效 → `get_next_voucher_key` 的 `while center == 'UNAVAILABLE'` 死循环）→ `start_run` 跑通 ✅**
 - 定位方法：在 POC 的 `game.lua` 副本里给 `start_run` 插 `js.global.console:log('[SR] …')` 检查点，一路看到日志停在 `get_new_boss` 之后 →
   二分到 `self.GAME.current_round.voucher = … or get_next_voucher_key()`（`common_events.lua:1901`）
