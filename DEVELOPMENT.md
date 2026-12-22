@@ -449,6 +449,18 @@ node bundle.js
 
 ## 九、更新记录
 
+**第一百六十六轮（「原版试玩」吃进原版盲注结构：每个 Ante 小盲 → 大盲 → BOSS，目标分 = get_blind_amount × mult）**
+- 原版 `game.lua:263` 的 `P_BLINDS`：`bl_small mult=1`、`bl_big mult=1.5`、BOSS 大多 `mult=2`（个别的 4）；
+  `blind.lua:107` 的算法是 `chips = get_blind_amount(ante) * blind.mult * ante_scaling`。
+- 上轮试玩只有一个目标 300（等价小盲）；现在按原版结构分 3 关：
+  - `PLAY.stage`（0/1/2）+ `PLAY.blindName` / `PLAY.blindMult`
+  - 新增 `playBlindMeta(stage)`：小盲/大盲取图鉴里的 `bl_small` / `bl_big` 条目（本地化名 + mult），BOSS 从 `ITEMS` 的 `Blind`（`raw.boss`）里随机一张，用它自己的 mult
+  - `playNewRound()`：`blindTarget = round(get_blind_amount(ante) * blindMult)`（小盲 300 / 大盲 450 / BOSS 600…）
+  - 过关：`stage < 2 → stage+1`，否则 `stage=0, ante+1`；toast 提示「进入 Ante N 小盲 / 大盲 / BOSS 盲」
+  - `#playInfo`：`Ante 1 · 小盲注（×1）　目标 300　·　得分 0 · 出牌 4 / 弃牌 3`；「新的一局」重置 stage
+- **验证**（CDP）：打开试玩 → `Ante 1 · 小盲注（×1）　目标 300　·　得分 0` ✅（名字来自图鉴条目、mult 来自 `raw.mult`）
+- 回归：`scoreState` / `scoreCalc` / `codex` / `mobile` 全 ✅；`check-site` 28/28。
+
 **第一百六十五轮（GPT 的「点击手感」：图鉴卡片 `.cell` 没有 `:active` 按压反馈）**
 - 项目里按钮（`.btn` / `.tbtn` / `.cat` / `.pick` / `.scpk` / `.forgenav .nv`）都有 `:active{transform:scale(.985)}`，
   但**图鉴卡片 `.cell` 没有** —— 点下去没手感（选中后的上浮 `.cell.on` 是另一回事）。
