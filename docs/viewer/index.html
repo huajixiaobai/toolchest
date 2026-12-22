@@ -1247,6 +1247,8 @@ table.data tbody tr:focus-visible, table.data th:focus-visible{outline:2px solid
 @media(max-width:700px){
   #status #playBtn{order:-1;margin-left:0}
 }
+/* 第 185 轮（手机适配）：试玩弹窗里的常驻操作提示（手机没有 hover，title 提示看不到） */
+.playhint{text-align:center;font-size:11px;color:var(--fg3);padding:6px 8px 2px;line-height:1.5}
 /* Start screen for the web build. Uses the same palette as the viewer.
    ── 布局要点（踩过坑，别改回去）─────────────────────────────────────────
    #boot 是 fixed 满屏的滚动容器。**不能用 align-items:center**：卡片比屏幕高时，

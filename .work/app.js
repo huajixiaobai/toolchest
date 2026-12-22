@@ -9281,6 +9281,8 @@ function playRender (root) {
   });
   body.appendChild(row);
   if (PLAY.over) body.appendChild(emptyNote('这局打完了 —— 得分 ' + PLAY.score + '。点「新的一局」再来。'));
+  /* 第 185 轮（手机适配）：手机上 title 悬停提示看不到（没有 hover）—— 在弹窗里放一行常驻的操作提示 */
+  { const h = document.createElement('div'); h.className = 'playhint'; h.textContent = '点牌选中 → 点「出牌」算分 · 点小丑换一张 · 点「排序」整理手牌 · 弃牌不算分'; body.appendChild(h); }
 }
 function playClose () { const r = document.getElementById('scPlay'); if (r) r.remove(); }
 function playOpen () {
