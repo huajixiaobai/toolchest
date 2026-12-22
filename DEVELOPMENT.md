@@ -449,6 +449,14 @@ node bundle.js
 
 ## 九、更新记录
 
+**第二百零一轮（原版公共事件进 VM —— 加载 `functions/common_events.lua`（130KB））**
+- 继续 prepare 链：加载 `functions/common_events.lua`（130KB，原版公共事件：`ease_chips` / `ease_dollars` / `delay` / `add_joker` / `draw_card` …）。
+- 改（`.work/game-poc/`）：复制 `.work/love/functions/common_events.lua` → POC；加进加载顺序（misc_functions 之后）；
+  它只在函数体内用到 `love.filesystem.remove`（POC 里没这 API，但没被调用所以不影响加载）
+- **验证**（CDP headless Chrome）：`#luaout` = **「… + common_events.lua 加载成功 · common_events{ease_chips=true, delay=true, ease_dollars=true, delay_ok=true} · Lua 5.3」**
+  （函数都存在，且 `delay(0.5)` 调用成功）✅，无 console 错
+- 下一步：`functions/state_events.lua` / `functions/UI_definitions.lua` / `functions/button_callbacks.lua` → `card.lua` / `cardarea.lua` / `blind.lua` → `game.lua`。
+
 **第二百轮（原版工具库进 VM —— 加载 `functions/misc_functions.lua`（73KB））**
 - 继续 prepare 链：加载 `functions/misc_functions.lua`（73KB，原版工具函数：`localize` / `copy_table` / `number_format` / `get_starting_params` / utf8 扩展…）。
 - 改（`.work/game-poc/`）：
