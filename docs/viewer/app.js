@@ -1,4 +1,4 @@
-window.__APP_BUILD__ = "f46287c5";
+window.__APP_BUILD__ = "2b94bc1a";
 /* ============================================================================
  * Compile the game's own shaders — vanilla and mod — for WebGL.
  *
@@ -2770,6 +2770,39 @@ function cellEl (it) {
   return el;
 }
 
+/* 第 163 轮：图鉴卡片的「悬停揭示」tooltip（对照原版 hover 浮出描述；延迟 350ms 避免快速扫过闪烁） */
+let CELLHOVER_T = null;
+function cellHoverSchedule (it, cell) {
+  clearTimeout(CELLHOVER_T);
+  CELLHOVER_T = setTimeout(() => cellHoverShow(it, cell), 350);
+}
+function cellHoverShow (it, cell) {
+  let tip = document.getElementById('cellHoverTip');
+  if (!tip) {
+    tip = document.createElement('div'); tip.id = 'cellHoverTip'; tip.className = 'cellhover';
+    document.body.appendChild(tip);
+  }
+  const lines = (it.text && localized(it.text)) || [];
+  const meta = [categoryLabel(it.cat), it.rarity ? RARITY[it.rarity] : null, it.cost != null ? '$' + it.cost : null, it.source ? 'MOD' : null].filter(Boolean).join(' · ');
+  tip.innerHTML = '<div class="scpicktipname">' + esc(nm(it)) + '</div>' +
+    (lines.length ? lines.map((l) => '<div class="ln">' + markup(l) + '</div>').join('') : '<div class="ln" style="opacity:.6">—</div>') +
+    '<div class="scpicktipmeta">' + esc(meta) + (it.source ? '　' + esc(it.id) : '') + '</div>';
+  tip.style.display = 'block';
+  const cr = cell.getBoundingClientRect();
+  const tw = tip.offsetWidth, th = tip.offsetHeight;
+  let left = cr.left + cr.width / 2 - tw / 2;
+  left = Math.max(6, Math.min(window.innerWidth - tw - 6, left));
+  let top = cr.bottom + 8;
+  if (top + th > window.innerHeight - 6) top = cr.top - th - 8;
+  tip.style.left = Math.round(left) + 'px';
+  tip.style.top = Math.round(Math.max(6, top)) + 'px';
+}
+function cellHoverHide (cancelTimer) {
+  if (cancelTimer) { clearTimeout(CELLHOVER_T); CELLHOVER_T = null; }
+  const tip = document.getElementById('cellHoverTip');
+  if (tip) tip.style.display = 'none';
+}
+
 /* ------------------------------------------------------------- sidebar */
 const CATS = [
   ['all', '全部', '✦'], ['Joker', '小丑牌', '♣'], ['Tarot', '塔罗牌', '✧'], ['Planet', '星球牌', '◉'],
@@ -2893,6 +2926,9 @@ function viewCodex (root) {
     grid.addEventListener('mouseleave', () => {
       grid.querySelectorAll('.cell').forEach((c) => { c.style.removeProperty('--tilt-x'); c.style.removeProperty('--tilt-y') });
     });
+    /* 第 163 轮：悬停揭示（对照原版 hover 浮出描述）—— 在卡片上停 350ms 才显示，移开就收起 */
+    grid.addEventListener('mouseover', (e) => { const cell = e.target.closest ? e.target.closest('.cell') : null; if (!cell) return; const it = BY_ID[cell.dataset.id]; if (it) { cellHoverHide(true); cellHoverSchedule(it, cell); } });
+    grid.addEventListener('mouseout', (e) => { const rt = e.relatedTarget; if (!rt || !rt.closest || !rt.closest('.cell')) cellHoverHide(true); });
   }
   root.appendChild(grid);
 }

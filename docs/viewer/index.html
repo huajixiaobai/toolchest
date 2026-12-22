@@ -1174,6 +1174,17 @@ table.data tbody tr:focus-visible, table.data th:focus-visible{outline:2px solid
 .scpick{animation:scmaskIn .16s ease-out}
 .scpick>.scpickpanel{animation:scpanelIn .22s ease-out}
 @media (prefers-reduced-motion: reduce){.scpick,.scpick>.scpickpanel{animation:none}}
+/* 第 163 轮（gpt-6.3-astra：对照原版悬停揭示）—— 图鉴卡片悬停 ~350ms 后浮出描述/元信息的 tooltip
+   （复用 .scpicktip 那套浅色卡面样式，用 fixed 定位贴在被悬停的卡片旁边，不依赖 panel） */
+.cellhover{
+  display:none;position:fixed;z-index:420;max-width:290px;pointer-events:none;
+  background:var(--c-jgrey);border-radius:8px;padding:3px;box-shadow:0 6px 0 rgba(0,0,0,.3)
+}
+.cellhover>.scpicktipname{background:#7a9e9f;border-radius:6px 6px 0 0;padding:4px 8px;font-size:12.5px;font-weight:700;color:#fff;text-shadow:var(--g-txt)}
+.cellhover>.ln{background:#f4f6f7;color:#4f6367;font-size:11.5px;line-height:1.5;padding:3px 8px;margin:0}
+.cellhover>.ln:last-of-type{border-radius:0 0 6px 6px}
+.cellhover .x,.cellhover .ph{color:#4f6367;font-weight:700}
+.cellhover>.scpicktipmeta{background:#f4f6f7;border-radius:0 0 6px 6px;padding:3px 8px;font-size:10.5px;color:#6d7f83}
 /* Start screen for the web build. Uses the same palette as the viewer.
    ── 布局要点（踩过坑，别改回去）─────────────────────────────────────────
    #boot 是 fixed 满屏的滚动容器。**不能用 align-items:center**：卡片比屏幕高时，

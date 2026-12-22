@@ -449,6 +449,19 @@ node bundle.js
 
 ## 九、更新记录
 
+**第一百六十三轮（GPT 的「悬停揭示」—— 图鉴卡片悬停 ~350ms 后浮出描述/元信息 tooltip）**
+- 原版里鼠标停在卡片上会浮出描述；项目里卡片只有 `title`（浏览器的原生 tooltip），没有原版那种浮层。
+- 改：
+  - 新增全局 `cellHoverSchedule / cellHoverShow / cellHoverHide`（延迟 350ms 显示，避免快速扫过闪烁）
+  - tooltip 用 `.cellhover`（复用 `.scpicktip` 的浅色卡面样式：名字条 + 描述行 + 元信息），`position:fixed` 贴在卡片旁边，
+    自动选上下位置（底部放不下就放上方），横向夹在视口内
+  - `viewCodex` 的 grid 上挂 `mouseover`/`mouseout` 委托：进入 `.cell` 调度显示、离开就隐藏；换到另一张卡片先隐藏旧的
+- **验证**（CDP）：`mouseover` 一张 `.cell` → 500ms 后 `#cellHoverTip` `display:block`（显示「Assassin's Creed · 黑桃J — 联动牌面」）；
+  `mouseout` 后 `display:none` ✅
+- 小插曲：第一次插入时踩了 `String.prototype.replace` 的 `$'` 替换模式（`'$' + it.cost` 被当成「匹配后内容」）→ 用 `() => helper` 替换回调修好；
+  还有文件是 CRLF 换行导致 anchor 不匹配 → anchor 改成 `\r\n`。
+- 回归：`codex` / `jokers` / `search` / `mobile` 全 ✅；`check-site` 28/28。
+
 **第一百六十二轮（「原版试玩」加 Ante / 盲注目标分 —— 按原版 `get_blind_amount` 公式过关晋级）**
 - 原版 `functions/misc_functions.lua` 的 `get_blind_amount(ante)`：scaling==1 那套表
   `{300, 800, 2000, 5000, 11000, 20000, 35000, 50000}`，ante>8 用公式 `a*(b+(k*c)^d)^c`（a=50000,b=1.6,c=ante-8,d=1+0.2*(ante-8),k=0.75）。
