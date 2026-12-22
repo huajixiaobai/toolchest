@@ -192,8 +192,10 @@ window.addEventListener('DOMContentLoaded', async () => {
     await loadLua('card.lua');
     await loadLua('cardarea.lua');
     await loadLua('blind.lua');
+    await loadLua('card_character.lua');
     await loadLua('particles.lua');
     await loadLua('text.lua');
+    await loadLua('challenges.lua');
 
     // ④ 构造一个 Node 验证
     const probe = fengari.load(`
@@ -418,7 +420,18 @@ window.addEventListener('DOMContentLoaded', async () => {
     `, '=cardprobe.lua');
     cardprobe();
 
-    out.textContent = '原版 main.lua 顺序（object→controller→back→tag→event→node→moveable→sprite→animatedsprite→misc_functions→game→globals→ui→UI_definitions→state_events→common_events→button_callbacks→test_functions→card→cardarea→blind→particles→text）加载成功 · Node{ID=' + window.__POC_NODE_ID__
+    // ㉒ 验证 card_character.lua + challenges.lua
+    const ccprobe = fengari.load(`
+      js.global.__POC_CC_TYPE__ = type(Card_Character)
+      js.global.__POC_CC_IS_MOVEABLE__ = (type(Card_Character) == 'table') and (Card_Character.super == Moveable)
+      local c = 0
+      for k, v in pairs(G.CHALLENGES or {}) do c = c + 1 end
+      js.global.__POC_CHALLENGE_COUNT__ = c
+      return c
+    `, '=ccprobe.lua');
+    ccprobe();
+
+    out.textContent = '原版 main.lua 顺序（object→controller→back→tag→event→node→moveable→sprite→animatedsprite→misc_functions→game→globals→ui→UI_definitions→state_events→common_events→button_callbacks→test_functions→card→cardarea→blind→card_character→particles→text→challenges）加载成功 · Node{ID=' + window.__POC_NODE_ID__
       + ', T.x=' + window.__POC_NODE_X__ + ', is(Node)=' + window.__POC_NODE_IS_NODE__
       + '} · Moveable{T=(' + window.__POC_MOVABLE_X__ + ',' + window.__POC_MOVABLE_Y__ + ',' + window.__POC_MOVABLE_W__ + ')'
       + ', VT.x=' + window.__POC_MOVABLE_VT_X__ + ', is(Moveable)=' + window.__POC_MOVABLE_IS_MOVABLE__
@@ -444,7 +457,9 @@ window.addEventListener('DOMContentLoaded', async () => {
       + ' · blind{Blind=' + window.__POC_BLIND_TYPE__ + ', isMoveable=' + window.__POC_BLIND_IS_MOVEABLE__ + '}'
       + ' · Game{VERSION=' + window.__POC_GAME_VERSION__ + ', is(Game)=' + window.__POC_GAME_IS_GAME__ + ', C=' + window.__POC_GAME_HAS_C__ + ', UIT=' + window.__POC_GAME_HAS_UIT__
       + ', FUNCS=' + window.__POC_GAME_HAS_FUNCS__ + ', SETTINGS=' + window.__POC_GAME_SETTINGS__ + ', TIMERS=' + window.__POC_GAME_TIMERS__ + ', G.FUNCS=' + window.__POC_GAME_FUNCS_COUNT__ + '}'
-      + ' · Card{Card=' + window.__POC_CARD_TYPE__ + ', isMoveable=' + window.__POC_CARD_IS_MOVEABLE__ + ', set_ability=' + window.__POC_CARD_HAS_SET_ABILITY__ + ', set_base=' + window.__POC_CARD_HAS_SET_BASE__ + ', set_sprites=' + window.__POC_CARD_HAS_SET_SPRITES__ + '} · Lua 5.3';
+      + ' · Card{Card=' + window.__POC_CARD_TYPE__ + ', isMoveable=' + window.__POC_CARD_IS_MOVEABLE__ + ', set_ability=' + window.__POC_CARD_HAS_SET_ABILITY__ + ', set_base=' + window.__POC_CARD_HAS_SET_BASE__ + ', set_sprites=' + window.__POC_CARD_HAS_SET_SPRITES__ + '}'
+      + ' · Card_Character{isMoveable=' + window.__POC_CC_IS_MOVEABLE__ + '}'
+      + ' · challenges{G.CHALLENGES=' + window.__POC_CHALLENGE_COUNT__ + '} · Lua 5.3';
     out.className = 'ok';
   } catch (e) {
     out.textContent = 'ERR: ' + (e && e.message || e);

@@ -449,6 +449,16 @@ node bundle.js
 
 ## 九、更新记录
 
+**第二百零九轮（原版 Card_Character + challenges 进 VM —— 加载 `card_character.lua`（5KB）+ `challenges.lua`（24KB，20 个挑战））**
+- 加载 `card_character.lua`（5KB，`Card_Character = Moveable:extend()`）+ `challenges.lua`（24KB，顶层一句 `G.CHALLENGES = { ... }`，20 个挑战）。
+- 改（`.work/game-poc/`）：
+  - 复制 `.work/love/card_character.lua`、`.work/love/challenges.lua` → POC
+  - 按原版 main.lua 顺序：… → blind → **card_character** → particles → text → **challenges**
+  - 顺手修了上轮输出文字里漏写的 `card_character`（现在顺序串与 main.lua 完全一致）
+  - `.work/game-poc` 26 个文件 / 2.1MB
+- **验证**（CDP headless Chrome）：`#luaout` = **「… · Card_Character{isMoveable=true} · challenges{G.CHALLENGES=20} · Lua 5.3」**，无 console 错 ✅
+- 下一步：`localization/*`（15 个语言文件）→ 之后才能真正 `main.lua` 级 `start_up` / `new_run`。
+
 **第二百零八轮（原版 Card 类进 VM —— 加载 `card.lua`（242KB，最大的一个文件））**
 - 加载 `card.lua`（242KB，`Card = Moveable:extend()`，原版卡牌类：`set_ability` / `set_base` / `set_sprites` / `set_edition` / `set_seal` …）。
 - 改（`.work/game-poc/`）：复制 `.work/love/card.lua` → POC；加载顺序按 main.lua：… → test_functions → **card** → cardarea → blind → particles → text
