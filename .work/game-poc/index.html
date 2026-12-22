@@ -463,6 +463,17 @@ window.addEventListener('DOMContentLoaded', async () => {
     `, '=locprobe.lua');
     locprobe();
 
+    // ㉔ 真调用原版 localize()（有了 G.localization 后应该返回真文本）
+    const lcprobe = fengari.load(`
+      js.global.__POC_LC_BACK__ = localize('b_back')
+      js.global.__POC_LC_REDNAME__ = localize({ type = 'name_text', set = 'Back', key = 'b_red' })
+      js.global.__POC_LC_PLAY__ = localize('b_play_hand')
+      local ok, err = pcall(function() return localize({ type = 'descriptions', set = 'Back', key = 'b_red', vars = {} }) end)
+      js.global.__POC_LC_DESC_OK__ = ok
+      return ok
+    `, '=lcprobe.lua');
+    lcprobe();
+
     out.textContent = '原版 main.lua 顺序（object→controller→back→tag→event→node→moveable→sprite→animatedsprite→misc_functions→game→globals→ui→UI_definitions→state_events→common_events→button_callbacks→test_functions→card→cardarea→blind→card_character→particles→text→challenges）加载成功 · Node{ID=' + window.__POC_NODE_ID__
       + ', T.x=' + window.__POC_NODE_X__ + ', is(Node)=' + window.__POC_NODE_IS_NODE__
       + '} · Moveable{T=(' + window.__POC_MOVABLE_X__ + ',' + window.__POC_MOVABLE_Y__ + ',' + window.__POC_MOVABLE_W__ + ')'
@@ -492,7 +503,8 @@ window.addEventListener('DOMContentLoaded', async () => {
       + ' · Card{Card=' + window.__POC_CARD_TYPE__ + ', isMoveable=' + window.__POC_CARD_IS_MOVEABLE__ + ', set_ability=' + window.__POC_CARD_HAS_SET_ABILITY__ + ', set_base=' + window.__POC_CARD_HAS_SET_BASE__ + ', set_sprites=' + window.__POC_CARD_HAS_SET_SPRITES__ + '}'
       + ' · Card_Character{isMoveable=' + window.__POC_CC_IS_MOVEABLE__ + '}'
       + ' · challenges{G.CHALLENGES=' + window.__POC_CHALLENGE_COUNT__ + '}'
-      + ' · localization{isTable=' + window.__POC_LOC_IS_TABLE__ + ', sets=' + window.__POC_LOC_DESC_SETS__ + ', descItems=' + window.__POC_LOC_DESC_ITEMS__ + ', miscItems=' + window.__POC_LOC_MISC_ITEMS__ + ', sample=' + window.__POC_LOC_SAMPLE__ + '} · Lua 5.3';
+      + ' · localization{isTable=' + window.__POC_LOC_IS_TABLE__ + ', sets=' + window.__POC_LOC_DESC_SETS__ + ', descItems=' + window.__POC_LOC_DESC_ITEMS__ + ', miscItems=' + window.__POC_LOC_MISC_ITEMS__ + ', sample=' + window.__POC_LOC_SAMPLE__ + '}'
+      + ' · localize(b_back)=' + window.__POC_LC_BACK__ + ', name_text=' + window.__POC_LC_REDNAME__ + ', b_play_hand=' + window.__POC_LC_PLAY__ + ', descriptions_ok=' + window.__POC_LC_DESC_OK__ + ' · Lua 5.3';
     out.className = 'ok';
   } catch (e) {
     out.textContent = 'ERR: ' + (e && e.message || e);

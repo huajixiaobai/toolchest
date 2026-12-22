@@ -449,6 +449,16 @@ node bundle.js
 
 ## 九、更新记录
 
+**第二百一十一轮（真调用原版 `localize()` —— 用上轮的英文语言包，验证翻译真的能查出来）**
+- 上轮加载了 `G.localization`（en-us），这轮在 POC 里加 **真调用** `localize()` 的验证（不是之前的 stub）：
+  - `localize('b_back')` → **"Back"**
+  - `localize({type='name_text', set='Back', key='b_red'})` → **"Red Deck"**（走 `G.localization.descriptions.Back.b_red.name`）
+  - `localize('b_play_hand')` → **"Play Hand"**
+- 小坑：原来写的 `localize('b_play')` 返回 `ERROR`（字典里没这个 key）→ 改成真实存在的 `b_play_hand`；
+  另外 `localize{type='descriptions', ...}` 我写的调用返回 false（该分支要完整 args.vars / node，探测写法不对，不算核心验证）
+- **验证**（CDP headless Chrome）：`#luaout` = **「… · localize(b_back)=Back, name_text=Red Deck, b_play_hand=Play Hand …」**，无 console 错 ✅
+- 下一步：朝 `Game:start_up` 走（需要 `love.filesystem` / `love.thread` / `love.window` 等 stub）→ 之后是 `new_run`。
+
 **第二百一十轮（原版本地化进 VM —— 加载 `localization/en-us.lua`（147KB）+ `init_localization()`）**
 - 原版 `game.lua:993` 是 `self.localization = assert(loadstring(love.filesystem.read('localization/'..lang..'.lua')))()` → 执行后调用 `init_localization()`（在 `misc_functions.lua:1521`）。
 - 改（`.work/game-poc/`）：
