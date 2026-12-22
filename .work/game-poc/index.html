@@ -57,16 +57,21 @@ window.addEventListener('DOMContentLoaded', async () => {
         ASSET_ATLAS = {
           centers = { name = 'centers', px = 71, py = 95, image = { getDimensions = function() return 128, 128 end } },
         },
+        ANIMATION_ATLAS = {
+          blind_chips = { name = 'blind_chips', px = 34, py = 34, frames = 21, image = { getDimensions = function() return 128, 128 end } },
+        },
+        ANIMATION_FPS = 15,
         SHADERS = {}, SHADERS_LOADED = false,
         ANIMATIONS = {}, vortex_time = 0,
       }
     `, '=love_stub.lua');
 
-    // ③ 原版事件引擎 + 节点系统 + 可移动对象 + 精灵
+    // ③ 原版事件引擎 + 节点系统 + 可移动对象 + 精灵 + 动画精灵
     await loadLua('event.lua');
     await loadLua('node.lua');
     await loadLua('moveable.lua');
     await loadLua('sprite.lua');
+    await loadLua('animatedsprite.lua');
 
     // ④ 构造一个 Node 验证
     const probe = fengari.load(`
@@ -110,14 +115,29 @@ window.addEventListener('DOMContentLoaded', async () => {
     `, '=spriteprobe.lua');
     sprobe();
 
-    out.textContent = '原版 engine/object.lua + event.lua + node.lua + moveable.lua + sprite.lua 加载成功 · Node{ID=' + window.__POC_NODE_ID__
+    // ⑦ 构造一个 AnimatedSprite 验证（atlas.frames + animation）
+    const aprobe = fengari.load(`
+      local aatlas = { name = 'blind_chips', px = 34, py = 34, frames = 21, image = { getDimensions = function() return 128, 128 end } }
+      local a = AnimatedSprite(0, 0, 34, 34, aatlas, { x = 0, y = 0 })
+      js.global.__POC_ANIM_IS_ANIM__ = a:is(AnimatedSprite)
+      js.global.__POC_ANIM_IS_SPRITE__ = a:is(Sprite)
+      js.global.__POC_ANIM_FRAMES__ = a.animation.frames
+      js.global.__POC_ANIM_CURRENT__ = a.current_animation.current
+      js.global.__POC_ANIM_COUNT__ = #G.ANIMATIONS
+      return a.animation.frames
+    `, '=animprobe.lua');
+    aprobe();
+
+    out.textContent = '原版 engine/object.lua + event.lua + node.lua + moveable.lua + sprite.lua + animatedsprite.lua 加载成功 · Node{ID=' + window.__POC_NODE_ID__
       + ', T.x=' + window.__POC_NODE_X__ + ', is(Node)=' + window.__POC_NODE_IS_NODE__
       + '} · Moveable{T=(' + window.__POC_MOVABLE_X__ + ',' + window.__POC_MOVABLE_Y__ + ',' + window.__POC_MOVABLE_W__ + ')'
       + ', VT.x=' + window.__POC_MOVABLE_VT_X__ + ', is(Moveable)=' + window.__POC_MOVABLE_IS_MOVABLE__
       + ', is(Node)=' + window.__POC_MOVABLE_IS_NODE__ + ', role=' + window.__POC_MOVABLE_ROLE__
       + ', pinch.x=' + window.__POC_MOVABLE_PINCH_X__ + ', G.MOVEABLES=' + window.__POC_MOVABLE_COUNT__ + '}'
       + ' · Sprite{is(Sprite)=' + window.__POC_SPRITE_IS_SPRITE__ + ', is(Moveable)=' + window.__POC_SPRITE_IS_MOVEABLE__
-      + ', scale.x=' + window.__POC_SPRITE_SCALE_X__ + ', sprite_pos.x=' + window.__POC_SPRITE_SPRITE_POS_X__ + ', G.I.SPRITE=' + window.__POC_SPRITE_COUNT__ + '} · Lua 5.3';
+      + ', scale.x=' + window.__POC_SPRITE_SCALE_X__ + ', sprite_pos.x=' + window.__POC_SPRITE_SPRITE_POS_X__ + ', G.I.SPRITE=' + window.__POC_SPRITE_COUNT__ + '}'
+      + ' · AnimatedSprite{is(AnimatedSprite)=' + window.__POC_ANIM_IS_ANIM__ + ', is(Sprite)=' + window.__POC_ANIM_IS_SPRITE__
+      + ', frames=' + window.__POC_ANIM_FRAMES__ + ', current=' + window.__POC_ANIM_CURRENT__ + ', G.ANIMATIONS=' + window.__POC_ANIM_COUNT__ + '} · Lua 5.3';
     out.className = 'ok';
   } catch (e) {
     out.textContent = 'ERR: ' + (e && e.message || e);

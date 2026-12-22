@@ -449,6 +449,15 @@ node bundle.js
 
 ## 九、更新记录
 
+**第一百九十四轮（原版动画精灵进 VM —— 加载 `engine/animatedsprite.lua`，造出 AnimatedSprite（frames 21））**
+- 继续 prepare 链：加载 `engine/animatedsprite.lua`（3.2KB，继承 Sprite，带 `animation.frames` / `current_animation`）。
+- 改（`.work/game-poc/`）：
+  - 复制 `.work/love/engine/animatedsprite.lua` → `.work/game-poc/animatedsprite.lua`
+  - `G` stub 补 `ANIMATION_ATLAS.blind_chips`（px=34,py=34,frames=21,image.getDimensions）与 `ANIMATION_FPS = 15`
+  - 加载顺序：object → stub → event → node → moveable → sprite → **animatedsprite** → `AnimatedSprite(0,0,34,34, aatlas, {x=0,y=0})`
+- **验证**（CDP headless Chrome）：`#luaout` = **「… + animatedsprite.lua 加载成功 · AnimatedSprite{is(AnimatedSprite)=true, is(Sprite)=true, frames=21, current=0, G.ANIMATIONS=1} · Lua 5.3」**，无 console 错 ✅
+- 下一步：`engine/text.lua`（文字渲染 → 需要 love.graphics.newFont/print 的真实现）→ `engine/ui.lua`（UI 树 / cardarea 等）。
+
 **第一百九十三轮（原版精灵/Sprite 系统进 VM —— `love.graphics.newQuad/newImage/draw/setShader` stub + 加载 `engine/sprite.lua`）**
 - 继续 prepare 链：加载 `engine/sprite.lua`（8KB，原版所有贴图精灵的基类：atlas + sprite_pos + newQuad）。
 - 改（`.work/game-poc/`）：
