@@ -449,6 +449,16 @@ node bundle.js
 
 ## 九、更新记录
 
+**第一百六十九轮（得分计算器卡位 `.sctile` 补 `:active` 按压反馈 —— 和 165 轮给 `.cell` 补的一样）**
+- 165 轮给图鉴卡片 `.cell` 补了 `:active`；但得分计算器的卡位 `.sctile`（手牌/出牌/小丑）同样**没有按压缩小**——
+  点下去只有选中的抬起（`.sel` / `.on`），按下瞬间没手感。
+- 改：
+  - `.sctile:active{transform:translateY(calc(var(--ay,0px) - 7px)) rotate(var(--ar,0deg)) scale(.97)}`
+  - `.sctile.sel:active,.sctile.on:active{… -19px … scale(.97)}`（选中/高亮时保住抬起高度，只缩）
+- **验证**（CDP 真实 `Input.dispatchMouseEvent` mousePressed）：得分页 8 张手牌，按住时 computed transform
+  `matrix(0.9663, -0.0847, 0.0847, 0.9663, …)`（scale .97 叠上手牌弧形 rotate）✅
+- 回归：`scoreState` / `scoreCalc` / `mobile` / `codex` 全 ✅；`check-site` 28/28。
+
 **第一百六十八轮（「原版试玩」过关奖励 —— 按原版 blind.lua 的 dollars 奖励 + Blind:juice_up 弹跳）**
 - 原版 `blind.lua`：打完盲注有 `dollars` 奖励（`P_BLINDS` 的 `dollars`：小盲 3 / 大盲 4 / BOSS 5），
   且 `Blind:juice_up()` 把盲注的 animatedSprite 弹一下（`juice_up(0.2, 0.2)`）。
