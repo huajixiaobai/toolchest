@@ -449,6 +449,13 @@ node bundle.js
 
 ## 九、更新记录
 
+**第一百七十四轮（手机适配：弹窗底部按钮 `.scpanelfoot .btn` 触控尺寸 28px → 44px）**
+- 手机端媒体查询（`@media(max-width:700px)`）里放大了 `.scmodap .scpk`（34px）、`.scplay .btn`（40px）等，
+  但 **`.scpanelfoot` 里的 `.btn` 仍是 28px** —— 试玩的「出牌 / 弃牌 / 新的一局」、选牌弹窗的按钮在手机上点不准。
+- 改：在 `@media(max-width:700px)` 里加 `.scpanelfoot .btn{min-height:44px;padding:8px 14px;font-size:13px}`（44px 是触控推荐尺寸）
+- **验证**（CDP `Emulation.setDeviceMetricsOverride` 390×844）：打开试玩 → `.scpanelfoot .btn` 3 个按钮高度 **44 / 44 / 44** ✅
+- 回归：`mobile` / `scorePickScrollMobile` / `codex` 全 ✅；`check-site` 28/28。
+
 **第一百七十三轮（「原版试玩」上一手结果也弹一下 —— `.playlast` 复用 `.scbump` 关键帧）**
 - 171 轮出牌后显示的 `.playlast`（上一手牌型 · 筹码 × 倍率 = 得分）是静态文字，没有原版那种「数字一出就弹一下」的反馈。
 - 改：
