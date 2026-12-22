@@ -9343,6 +9343,8 @@ function playOpen () {
     PLAY.hand = PLAY.hand.filter((_, i) => !PLAY.sel.has(i));
     PLAY.sel = new Set();
     while (PLAY.hand.length < 8 && PLAY.deck.length) PLAY.hand.push(PLAY.deck.shift());
+    /* 第 183 轮：弃牌不是「出牌」—— 上一手的结果不该还挂着（原版弃牌后不会显示上一手的牌型） */
+    PLAY.lastResult = null;
     playRender(root);
   };
   playRender(root);

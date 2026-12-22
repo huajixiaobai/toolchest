@@ -449,6 +449,13 @@ node bundle.js
 
 ## 九、更新记录
 
+**第一百八十三轮（「原版试玩」弃牌时清掉上一手结果 —— 弃牌后不该还挂着「上一手：…」）**
+- 171 轮加的 `.playlast`（上一手牌型 · 筹码 × 倍率 = 得分）只在出牌时设置；**弃牌后没清** —— 弃完牌界面上还印着
+  「上一手：高牌 …」，容易让人以为弃牌也算了分（原版弃牌不算分、也不显示牌型）。
+- 改：`#playDiscard` onclick 里 `PLAY.lastResult = null` 再 `playRender(root)`
+- **验证**（CDP）：出牌后 `.playlast` 存在（`afterHand:true`）→ 选一张牌弃牌 → `.playlast` 消失（`afterDiscard:false`）✅
+- 回归：`codex` / `scoreState` / `mobile` 全 ✅；`check-site` 28/28。
+
 **第一百八十二轮（「原版试玩」把当前盲注传给原版算分引擎 —— BOSS 盲注 debuff 才能生效）**
 - 166 轮起试玩按原版分了小盲/大盲/BOSS，但 `playScore` 只传 `SC.jokers`，**没传 `SC.blind`** ——
   原版算分引擎里 BOSS 盲注的削弱（`SC_BLIND_RULES` 的 `The Flint` 基础减半、`The Arm` 等级-1、`debuffAll` 等，
