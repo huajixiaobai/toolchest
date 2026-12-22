@@ -449,6 +449,18 @@ node bundle.js
 
 ## 九、更新记录
 
+**第一百六十八轮（「原版试玩」过关奖励 —— 按原版 blind.lua 的 dollars 奖励 + Blind:juice_up 弹跳）**
+- 原版 `blind.lua`：打完盲注有 `dollars` 奖励（`P_BLINDS` 的 `dollars`：小盲 3 / 大盲 4 / BOSS 5），
+  且 `Blind:juice_up()` 把盲注的 animatedSprite 弹一下（`juice_up(0.2, 0.2)`）。
+- 改：
+  - `playNewRound()`：`PLAY.blindDollars = item.dollars ?? item.raw.dollars ?? 0`
+  - 过关时：`PLAY.dollars += PLAY.blindDollars`；给 `.playblinds` 加 `.juice`（复用 156 轮的 gjuice 弹跳）；toast 显示「过关！ +$3 进入 大盲（目标 450）」
+  - `#playInfo` 尾部加 `· $N`（累计金钱）；「新的一局」重置 dollars
+- **验证**（CDP）：打开试玩 → info = `Ante 1 · 小盲注（×1） 目标 300 · 得分 0 · 出牌 4 / 弃牌 3 · $0`（`hasDollar: true`）✅
+- 插曲：改 info 行时又踩了 `String.replace` 的 `$'` 替换模式（`'　·　$'` 里的 `$'`），且 indexOf 边界算错把文件切坏 → 立刻 `git checkout -- .work/app.js` 恢复，
+  改用 `indexOf` 切片 + `split/join` 的写法重做（脚本里不用 `String.replace`）。
+- 回归：`codex` / `scoreState` / `mobile` 全 ✅；`check-site` 28/28。
+
 **第一百六十七轮（「原版试玩」顶栏加盲注图 —— 现在打的是哪个盲注一眼可见）**
 - 上轮加了盲注名（小盲注 / 大盲注 / BOSS），但只有文字、没图。
 - 改：

@@ -9198,7 +9198,7 @@ function playNewRound () {
   PLAY.hand = PLAY.deck.splice(0, 8);
   PLAY.sel = new Set();
   PLAY.hands = 4; PLAY.discards = 3; PLAY.over = false;
-  { const bm = playBlindMeta(PLAY.stage); PLAY.blindName = bm.name; PLAY.blindMult = bm.mult; PLAY.blindItem = bm.item; }
+  { const bm = playBlindMeta(PLAY.stage); PLAY.blindName = bm.name; PLAY.blindMult = bm.mult; PLAY.blindItem = bm.item; PLAY.blindDollars = (bm.item && (bm.item.dollars != null ? bm.item.dollars : (bm.item.raw && bm.item.raw.dollars))) || 0; }
   PLAY.blindTarget = Math.round(playBlindAmount(PLAY.ante) * PLAY.blindMult);
   PLAY.score = 0;   /* 每一轮（每个 ante 的盲注）的得分从 0 开始算 */
   /* 第 161 轮：给这局随机 2 张小丑（原版的核心——小丑参战）。用原版的 jokerFromItem 造出小丑对象。 */
@@ -9224,7 +9224,7 @@ function playRender (root) {
   if (!panel) return;
   const body = panel.querySelector('.scpanelscroll');
   const info = panel.querySelector('#playInfo');
-  if (info) info.textContent = 'Ante ' + PLAY.ante + ' · ' + (PLAY.blindName || '') + '（×' + (PLAY.blindMult || 1) + '）　目标 ' + PLAY.blindTarget + '　·　得分 ' + PLAY.score + '　·　出牌 ' + PLAY.hands + ' / 弃牌 ' + PLAY.discards;
+  if (info) info.textContent = 'Ante ' + PLAY.ante + ' · ' + (PLAY.blindName || '') + '（×' + (PLAY.blindMult || 1) + '）　目标 ' + PLAY.blindTarget + '　·　得分 ' + PLAY.score + '　·　出牌 ' + PLAY.hands + ' / 弃牌 ' + PLAY.discards + '　·　$' + (PLAY.dollars || 0);
   /* 第 167 轮：盲注图（图鉴里 Blind 的贴图，scBlindArt 画 34px 小图）放到 info 前面，一眼看出现在打的是哪个盲注 */
   { const top = panel.querySelector('.scpicktop'); const oldArt = top && top.querySelector('.playblinds');
     if (top) {
@@ -9272,7 +9272,7 @@ function playOpen () {
   document.body.appendChild(root);
   root.addEventListener('click', (e) => { if (e.target === root) playClose(); });
   root.querySelector('#playClose').onclick = playClose;
-  root.querySelector('#playNew').onclick = () => { PLAY.round = 1; PLAY.score = 0; PLAY.ante = 1; PLAY.wins = 0; PLAY.stage = 0; playNewRound(); playRender(root); };
+  root.querySelector('#playNew').onclick = () => { PLAY.round = 1; PLAY.score = 0; PLAY.ante = 1; PLAY.wins = 0; PLAY.stage = 0; PLAY.dollars = 0; playNewRound(); playRender(root); };
   root.querySelector('#playHand').onclick = () => {
     if (PLAY.over) return;
     const cards = [...PLAY.sel].sort((a, b) => a - b).map((i) => PLAY.hand[i]);
@@ -9287,9 +9287,13 @@ function playOpen () {
     /* 第 162 轮：到了盲注目标分 → 过关，进入下一个 ante（重新发牌）；出牌次数用完还没到 → 这一局失败 */
     if (PLAY.score >= PLAY.blindTarget) {
       PLAY.wins += 1;
+      /* 第 168 轮（原版 blind.lua：打完盲注有 dollars 奖励 + Blind:juice_up 弹一下）：记录奖励并把盲注小图弹一下 */
+      PLAY.dollars = (PLAY.dollars || 0) + (PLAY.blindDollars || 0);
+      const sp0 = root.querySelector('.playblinds'); if (sp0) { sp0.classList.remove('juice'); void sp0.offsetWidth; sp0.classList.add('juice'); }
+      const won = PLAY.blindDollars || 0;
       if (PLAY.stage < 2) PLAY.stage += 1; else { PLAY.stage = 0; PLAY.ante += 1; }
       playNewRound();
-      toast('过关！进入 ' + (PLAY.stage === 0 ? ('Ante ' + PLAY.ante + ' 小盲') : PLAY.stage === 1 ? '大盲' : 'BOSS 盲') + '（目标 ' + PLAY.blindTarget + '）');
+      toast('过关！' + (won ? ' +$' + won : '') + ' 进入 ' + (PLAY.stage === 0 ? ('Ante ' + PLAY.ante + ' 小盲') : PLAY.stage === 1 ? '大盲' : 'BOSS 盲') + '（目标 ' + PLAY.blindTarget + '）');
     } else if (PLAY.hands <= 0) { PLAY.over = true; toast('这局失败：' + PLAY.score + ' / ' + PLAY.blindTarget + ' 分'); }
     playRender(root);
   };
