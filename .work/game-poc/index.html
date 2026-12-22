@@ -28,6 +28,8 @@ window.addEventListener('DOMContentLoaded', async () => {
 
     // ① 原版 OOP 基类
     await loadLua('object.lua');
+    // ①b 原版 string_packer（main.lua 里紧跟 object/bit 之后：STR_PACK / STR_UNPACK / get_compressed / compress_and_save）
+    await loadLua('string_packer.lua');
 
     // ② 最小 love / G stub（先能跑引擎层；后面逐步换成真 love 的实现）
     runLua(`
@@ -45,6 +47,20 @@ window.addEventListener('DOMContentLoaded', async () => {
       love.graphics.polygon = love.graphics.polygon or function() end
       love.mouse = love.mouse or { getPosition=function() return 0, 0 end, isVisible=function() return true end, setVisible=function() end }
       love.system = love.system or { getOS=function() return 'Windows' end, getClipboardText=function() return '' end, setClipboardText=function() end, openURL=function() end }
+      -- engine/string_packer.lua 用到：love.data.compress/decompress + love.filesystem.getInfo/read/write
+      love.data = love.data or {
+        compress = function(fmt, method, data, level) return tostring(data or '') end,
+        decompress = function(fmt, method, data) return tostring(data or '') end,
+      }
+      love.filesystem = love.filesystem or {
+        getInfo = function(path) return nil end,
+        read = function(path) return '' end,
+        write = function(path, data) return true end,
+        remove = function(path) return true end,
+        getDirectoryItems = function(path) return {} end,
+      }
+      -- Lua 5.1/LuaJIT 的 loadstring（原版到处在用，如 string_packer.lua:50、game.lua:993）→ Lua 5.3 里是 load
+      loadstring = loadstring or function(s, name, mode, env) return load(s, name, mode, env) end
       -- 原版 functions/misc_functions.lua 的 copy_table（深拷贝）与 localize（最小 stub：返回名字）
       function copy_table(O)
         if type(O) == 'table' then
@@ -474,7 +490,20 @@ window.addEventListener('DOMContentLoaded', async () => {
     `, '=lcprobe.lua');
     lcprobe();
 
-    out.textContent = '原版 main.lua 顺序（object→controller→back→tag→event→node→moveable→sprite→animatedsprite→misc_functions→game→globals→ui→UI_definitions→state_events→common_events→button_callbacks→test_functions→card→cardarea→blind→card_character→particles→text→challenges）加载成功 · Node{ID=' + window.__POC_NODE_ID__
+    // ㉕ 验证 engine/string_packer.lua（STR_PACK / STR_UNPACK / get_compressed / compress_and_save）
+    const spprobe = fengari.load(`
+      js.global.__POC_SP_PACK__ = type(STR_PACK) == 'function'
+      js.global.__POC_SP_UNPACK__ = type(STR_UNPACK) == 'function'
+      js.global.__POC_SP_GETC__ = type(get_compressed) == 'function'
+      js.global.__POC_SP_CASAVE__ = type(compress_and_save) == 'function'
+      local src = STR_PACK({ a = 1, b = 'hi', c = true })
+      local t = STR_UNPACK(src)
+      js.global.__POC_SP_ROUNDTRIP__ = (t.a == 1 and t.b == 'hi' and t.c == true)
+      return src
+    `, '=spprobe.lua');
+    spprobe();
+
+    out.textContent = '原版 main.lua 顺序（object→string_packer→controller→back→tag→event→node→moveable→sprite→animatedsprite→misc_functions→game→globals→ui→UI_definitions→state_events→common_events→button_callbacks→test_functions→card→cardarea→blind→card_character→particles→text→challenges）加载成功 · Node{ID=' + window.__POC_NODE_ID__
       + ', T.x=' + window.__POC_NODE_X__ + ', is(Node)=' + window.__POC_NODE_IS_NODE__
       + '} · Moveable{T=(' + window.__POC_MOVABLE_X__ + ',' + window.__POC_MOVABLE_Y__ + ',' + window.__POC_MOVABLE_W__ + ')'
       + ', VT.x=' + window.__POC_MOVABLE_VT_X__ + ', is(Moveable)=' + window.__POC_MOVABLE_IS_MOVABLE__
@@ -504,7 +533,8 @@ window.addEventListener('DOMContentLoaded', async () => {
       + ' · Card_Character{isMoveable=' + window.__POC_CC_IS_MOVEABLE__ + '}'
       + ' · challenges{G.CHALLENGES=' + window.__POC_CHALLENGE_COUNT__ + '}'
       + ' · localization{isTable=' + window.__POC_LOC_IS_TABLE__ + ', sets=' + window.__POC_LOC_DESC_SETS__ + ', descItems=' + window.__POC_LOC_DESC_ITEMS__ + ', miscItems=' + window.__POC_LOC_MISC_ITEMS__ + ', sample=' + window.__POC_LOC_SAMPLE__ + '}'
-      + ' · localize(b_back)=' + window.__POC_LC_BACK__ + ', name_text=' + window.__POC_LC_REDNAME__ + ', b_play_hand=' + window.__POC_LC_PLAY__ + ', descriptions_ok=' + window.__POC_LC_DESC_OK__ + ' · Lua 5.3';
+      + ' · localize(b_back)=' + window.__POC_LC_BACK__ + ', name_text=' + window.__POC_LC_REDNAME__ + ', b_play_hand=' + window.__POC_LC_PLAY__ + ', descriptions_ok=' + window.__POC_LC_DESC_OK__
+      + ' · string_packer{STR_PACK=' + window.__POC_SP_PACK__ + ', STR_UNPACK=' + window.__POC_SP_UNPACK__ + ', get_compressed=' + window.__POC_SP_GETC__ + ', compress_and_save=' + window.__POC_SP_CASAVE__ + ', roundtrip=' + window.__POC_SP_ROUNDTRIP__ + '} · Lua 5.3';
     out.className = 'ok';
   } catch (e) {
     out.textContent = 'ERR: ' + (e && e.message || e);

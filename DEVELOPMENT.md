@@ -449,6 +449,17 @@ node bundle.js
 
 ## 九、更新记录
 
+**第二百一十二轮（存档序列化进 VM —— 加载 `engine/string_packer.lua`（STR_PACK/STR_UNPACK/get_compressed/compress_and_save））**
+- 原版 main.lua 第 4 个 require 是 `engine/string_packer`（`get_compressed` / `compress_and_save` / `STR_PACK` / `STR_UNPACK`，存档就靠它）。
+- 改（`.work/game-poc/`）：
+  - 复制 `.work/love/engine/string_packer.lua` → POC，加载顺序：object → **string_packer** → controller → …
+  - stub 补 `love.data.compress/decompress`、`love.filesystem.getInfo/read/write/remove/getDirectoryItems`
+  - **踩坑**：`string_packer.lua:50` 的 `STR_UNPACK` 用了 Lua 5.1 的 `loadstring`（LÖVE 是 LuaJIT）；fengari 是 Lua 5.3 → 报「attempt to call a nil value (global 'loadstring')」→ 补 shim `loadstring = loadstring or function(s, ...) return load(s, ...) end`
+  - （之前记的「string_packer 需要 bit」是错的，实际它用 love.data 压缩，无 bit 依赖）
+- **验证**（CDP headless Chrome）：`#luaout` = **「… · string_packer{STR_PACK=true, STR_UNPACK=true, get_compressed=true, compress_and_save=true, roundtrip=true} · Lua 5.3」**
+  （`STR_PACK({a=1,b='hi',c=true})` → `STR_UNPACK` 往返一致）✅，无 console 错
+- 下一步：朝 `Game:start_up` 走（`love.joystick` / `love.thread` / `love.graphics.newShader` 等 stub）→ 之后是 `new_run`。
+
 **第二百一十一轮（真调用原版 `localize()` —— 用上轮的英文语言包，验证翻译真的能查出来）**
 - 上轮加载了 `G.localization`（en-us），这轮在 POC 里加 **真调用** `localize()` 的验证（不是之前的 stub）：
   - `localize('b_back')` → **"Back"**
