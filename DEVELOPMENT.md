@@ -449,6 +449,14 @@ node bundle.js
 
 ## 九、更新记录
 
+**第一百七十七轮（「原版试玩」显示牌堆剩余 —— 原版 HUD 上能看到 deck 张数）**
+- 原版 HUD 上能直接看到牌堆还剩多少张（`G.deck`）；项目试玩里 `#playInfo` 只有 Ante/盲注/目标/得分/出牌/弃牌/$，
+  **看不到牌堆**。
+- 改：`#playInfo` 尾部加 `牌堆 N`（`PLAY.deck.length`）：
+  `Ante 1 · 小盲注（×1）　目标 300　·　得分 0　·　出牌 4 / 弃牌 3　·　牌堆 44　·　$0`
+- **验证**（CDP）：打开试玩 → 牌堆 44（52 − 8 张手牌）；出 2 张牌后 → `得分 21 · 出牌 3 / 弃牌 3 · 牌堆 42`（正好少 2）✅
+- 回归：`codex` / `scoreState` / `mobile` 全 ✅；`check-site` 28/28。
+
 **第一百七十六轮（手机适配：底部弹窗 `.scpanelfoot` 补 safe-area-inset-bottom + 验证试玩弹窗手机不溢出）**
 - 上一轮把手机弹窗底部按钮放大到 44px；这轮发现底部全宽弹窗的 `.scpanelfoot` **紧贴屏幕底**，
   iPhone 的 home indicator 会压住最后一排按钮 —— 项目里只有侧栏加了 `env(safe-area-inset-bottom)`（779/780 行），弹窗没有。

@@ -1,4 +1,4 @@
-window.__APP_BUILD__ = "fb4e2ca1";
+window.__APP_BUILD__ = "c7316016";
 /* ============================================================================
  * Compile the game's own shaders — vanilla and mod — for WebGL.
  *
@@ -9937,7 +9937,7 @@ function playRender (root) {
   if (!panel) return;
   const body = panel.querySelector('.scpanelscroll');
   const info = panel.querySelector('#playInfo');
-  if (info) info.textContent = 'Ante ' + PLAY.ante + ' · ' + (PLAY.blindName || '') + '（×' + (PLAY.blindMult || 1) + '）　目标 ' + PLAY.blindTarget + '　·　得分 ' + PLAY.score + '　·　出牌 ' + PLAY.hands + ' / 弃牌 ' + PLAY.discards + '　·　$' + (PLAY.dollars || 0);
+  if (info) info.textContent = 'Ante ' + PLAY.ante + ' · ' + (PLAY.blindName || '') + '（×' + (PLAY.blindMult || 1) + '）　目标 ' + PLAY.blindTarget + '　·　得分 ' + PLAY.score + '　·　出牌 ' + PLAY.hands + ' / 弃牌 ' + PLAY.discards + '　·　牌堆 ' + (PLAY.deck ? PLAY.deck.length : 0) + '　·　$' + (PLAY.dollars || 0);
   /* 第 167 轮：盲注图（图鉴里 Blind 的贴图，scBlindArt 画 34px 小图）放到 info 前面，一眼看出现在打的是哪个盲注 */
   { const top = panel.querySelector('.scpicktop'); const oldArt = top && top.querySelector('.playblinds');
     if (top) {
