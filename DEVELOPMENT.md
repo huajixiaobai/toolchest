@@ -449,6 +449,17 @@ node bundle.js
 
 ## 九、更新记录
 
+**第一百五十六轮（新目标开张：对照原版 `moveable.lua:juice_up` 还原互动效果 —— 接上「从来没被用过」的 `.juice` 弹跳）**
+- 新目标：对照原版 Balatro 源码还原「预览 / 互动效果」；网页底部新增「原游戏网页运行版」；全项目手机适配；**大改前先留快照**（`.work/version-snap.js`，git tag `snapshot-<label>` + `_versions\<label>\`）。起步基线快照 `snapshot-155` / 本轮改前 `snapshot-155b` 已打。
+- 让 `gpt-6.3-astra` 看原版 `Moveable:juice_up`（`scale_amt*sin(50.8t)*max(0,(1-t/T)^3)`、`r_amt*sin(40.8t)*…^2`、0.4s）与项目现状后指出：
+  项目 `app.css` 里定义了 `@keyframes gjuice` 和 `.juice`，但 **app.js 从未加过 `.juice` 类** —— 原版的「弹跳手感」其实一直没接线。
+- 改：
+  - `renderDetail` 的详情预览容器 `previewHolder` 加 `id="detailPreview"`（juice 的目标）
+  - `selectItem()` 在 `render()` 之后给 `#detailPreview` 做 `remove('juice') → void offsetWidth → add('juice')`（重触发动画）
+  - `@keyframes gjuice` 换成按原版公式算出的 25 个采样点（0.4s，初始 0.76 起始压扁 + 峰值 1.31 / 11°），`.juice` 改用 `linear`（关键是已采样曲线，再 ease-out 会二次缓动）
+- **验证**（CDP）：点 `.cell` 选中 → `#detailPreview` 出现且 `classList.contains('juice') === true` ✅
+- 回归：`codex` / `jokers` / `search` / `forge` / `data` 全 ✅；`check-site` 28/28、Lua 语义 10/10。
+
 **第一百五十五轮（收尾：清掉 `.tbtn.on`/`.cat.on` 旧绿死声明 + `#status .homebtn:hover` 旧绿 → 原版色）**
 - `.tbtn.on{background:#12352b}`、`.cat.on{background:#16232c}` —— 被后面 `.tbtn.on,.cat.on{background-color:var(--c-red)}`（第 120 轮）覆盖 → 删掉死声明（保留 border/color/font 等仍生效的属性）。
 - `#status .homebtn:hover{...background:#12352b}` → `background:var(--c-lblack)`（旧绿 → 原版色）。

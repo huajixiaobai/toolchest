@@ -1,4 +1,4 @@
-window.__APP_BUILD__ = "d935ec20";
+window.__APP_BUILD__ = "f686ebe9";
 /* ============================================================================
  * Compile the game's own shaders — vanilla and mod — for WebGL.
  *
@@ -4094,6 +4094,12 @@ function selectItem (id, silent) {
   const d = document.getElementById('detail');
   if (d && !silent) d.scrollTop = 0;
   if (isNarrow()) toggleDrawer('detail-open', true); // phones: slide the detail panel in
+  /* 第 156 轮（gpt-6.3-astra 的「原版 juice_up 弹跳」）：详情预览选完牌后弹一下（re-trigger：先移除类 → 强制 reflow → 再加）。
+     `.juice` 的 CSS 关键帧（gjuice）终于接上了 —— 以前它在 app.css 里定义了但从来没被加过类。 */
+  if (!silent) {
+    const pv = document.getElementById('detailPreview');
+    if (pv) { pv.classList.remove('juice'); void pv.offsetWidth; pv.classList.add('juice'); }
+  }
 }
 function renderDetail () {
   const d = document.getElementById('detail');
@@ -4117,6 +4123,7 @@ function renderDetail () {
   const head = document.createElement('div'); head.className = 'dhead';
   const r1 = document.createElement('div'); r1.className = 'row1';
   const previewHolder = document.createElement('div');
+  previewHolder.id = 'detailPreview';   /* 第 156 轮（gpt-6.3-astra）：详情预览的 juice 弹跳目标（.juice 动画挂在它上面） */
   previewHolder.style.cssText = 'flex:0 0 auto;width:110px;touch-action:none';
   const paintPreview = () => {
     const sp = specForItem(it);
