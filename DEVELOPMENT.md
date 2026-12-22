@@ -449,6 +449,20 @@ node bundle.js
 
 ## 九、更新记录
 
+**第二百一十五轮（找到并修掉 `start_run` 挂死的根因：fengari 的 `math.randomseed(小数)` 失效 → `get_next_voucher_key` 的 `while center == 'UNAVAILABLE'` 死循环）→ `start_run` 跑通 ✅**
+- 定位方法：在 POC 的 `game.lua` 副本里给 `start_run` 插 `js.global.console:log('[SR] …')` 检查点，一路看到日志停在 `get_new_boss` 之后 →
+  二分到 `self.GAME.current_round.voucher = … or get_next_voucher_key()`（`common_events.lua:1901`）
+- **根因**：`get_next_voucher_key` 里 `while center == 'UNAVAILABLE' do … pseudorandom_element(_pool, pseudoseed(...)) end`
+  - fengari 的 `math.randomseed(x)` 吃**小数** seed 会失效：不同 seed 调 `math.random(32)` 恒返回 6
+  - `_pool[6]` 正好是 `'UNAVAILABLE'` → 无限循环 → 整页卡死（这就是第 214 轮「整段 start_run 挂死」的原因）
+- 修复（`.work/game-poc/index.html` stub 区）：
+  - `math.randomseed` shim：小数 seed → `floor(x*4294967296) % 4294967296`（整数 seed 实测能变：10/31/20/9/29）
+  - `love.filesystem.getInfo`：对 `resources/` 开头路径返回 `{type='file'}`（让 `set_language` 里 `v.FONT = love.graphics.newFont(...)` 真的设上）
+    —— 修完后紧接着暴露的下一个错：`text.lua:115 attempt to index a nil value (field 'FONT')`（`G.LANG.font.FONT` 为 nil，因为 getInfo 返回 nil 导致 FONT 没设）
+- **验证**（CDP headless Chrome）：`#luaout` 尾部 = **「… · start_run{ok=true, err=} · Lua 5.3」** 🎉，无 console 错；`get_next_voucher_key()` 单独验证返回 `true v_directors_cut`
+- 中间试过：`debug.sethook` 限指令数（拦不住）、`pcall` 分段（prep_stage / init_game_object 单独 OK）—— 最终靠打点定位
+- 下一步：`start_run` 后还要有 `G.GAME`/UI 才能「玩」—— 下一步看 `G.STATE == G.STATES.BLIND_SELECT` 时真实游戏流程要什么。
+
 **第二百一十四轮（`Game:start_run()` 探查 —— 分段通过，整段会挂死（已回退为安全分段验证））**
 - 想试着「开一局」：加 `pcall(G:start_run, {})` 探测 →
   - 第一关：`game.lua:2164` `G.SETTINGS.tutorial_progress.completed_parts`（nil）→ 新存档设 `G.SETTINGS.tutorial_complete = true` 跳过

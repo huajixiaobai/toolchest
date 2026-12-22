@@ -53,7 +53,7 @@ window.addEventListener('DOMContentLoaded', async () => {
         decompress = function(fmt, method, data) return tostring(data or '') end,
       }
       love.filesystem = love.filesystem or {
-        getInfo = function(path) return nil end,
+        getInfo = function(path) return (type(path) == 'string' and path:find('^resources/')) and { type = 'file', size = 0 } or nil end,
         read = function(path) return '' end,
         write = function(path, data) return true end,
         remove = function(path) return true end,
@@ -95,6 +95,17 @@ window.addEventListener('DOMContentLoaded', async () => {
       love.resize = love.resize or function() end
       -- Lua 5.1/LuaJIT 的 loadstring（原版到处在用，如 string_packer.lua:50、game.lua:993）→ Lua 5.3 里是 load
       loadstring = loadstring or function(s, name, mode, env) return load(s, name, mode, env) end
+      -- fengari 的 math.randomseed 吃小数 seed 会失效（math.random 恒定 → pseudorandom_element 的 while 死循环）
+      -- → 把小数 seed 放大成整数（pseudoseed 每次返回不同小数，转成不同整数）
+      do
+        local _orseed = math.randomseed
+        math.randomseed = function(x)
+          if type(x) == 'number' and x ~= math.floor(x) then
+            x = math.floor(x * 4294967296) % 4294967296
+          end
+          return _orseed(x)
+        end
+      end
       -- 原版 functions/misc_functions.lua 的 copy_table（深拷贝）与 localize（最小 stub：返回名字）
       function copy_table(O)
         if type(O) == 'table' then
@@ -546,15 +557,13 @@ window.addEventListener('DOMContentLoaded', async () => {
     `, '=suprobe.lua');
     suprobe();
 
-    // ㉗ 试跑 Game:start_run 的前两段（prep_stage / init_game_object）—— 单独测都通过；
-    //    整个 start_run 会卡住（挂死，见 DEVELOPMENT.md 第 214 轮），所以这里只做安全的分段验证
+    // ㉗ 试跑 Game:start_run({}) —— 第 214 轮曾整体挂死，本轮修了 math.randomseed 的小数 seed 问题（get_next_voucher_key 的 while）
     const srprobe = fengari.load(`
       G.SETTINGS.tutorial_complete = true
-      local ok1, e1 = pcall(function() G:prep_stage(G.STAGES.RUN, G.STATES.BLIND_SELECT) end)
-      local ok2, e2 = pcall(function() local g = G:init_game_object(); js.global.__POC_IGO__ = type(g) end)
-      js.global.__POC_STARTRUN_OK__ = ok1 and ok2
-      js.global.__POC_STARTRUN_ERR__ = tostring(e1 or '') .. tostring(e2 or '')
-      return ok1 and ok2
+      local ok, err = pcall(function() G:start_run({}) end)
+      js.global.__POC_STARTRUN_OK__ = ok
+      js.global.__POC_STARTRUN_ERR__ = tostring(err or '')
+      return ok
     `, '=srprobe.lua');
     srprobe();
 
@@ -591,7 +600,7 @@ window.addEventListener('DOMContentLoaded', async () => {
       + ' · localize(b_back)=' + window.__POC_LC_BACK__ + ', name_text=' + window.__POC_LC_REDNAME__ + ', b_play_hand=' + window.__POC_LC_PLAY__ + ', descriptions_ok=' + window.__POC_LC_DESC_OK__
       + ' · string_packer{STR_PACK=' + window.__POC_SP_PACK__ + ', STR_UNPACK=' + window.__POC_SP_UNPACK__ + ', get_compressed=' + window.__POC_SP_GETC__ + ', compress_and_save=' + window.__POC_SP_CASAVE__ + ', roundtrip=' + window.__POC_SP_ROUNDTRIP__ + '}'
       + ' · start_up{ok=' + window.__POC_STARTUP_OK__ + ', err=' + window.__POC_STARTUP_ERR__ + '}'
-      + ' · start_run_parts(prep_stage+init_game_object){ok=' + window.__POC_STARTRUN_OK__ + ', err=' + window.__POC_STARTRUN_ERR__ + '} · Lua 5.3';
+      + ' · start_run{ok=' + window.__POC_STARTRUN_OK__ + ', err=' + window.__POC_STARTRUN_ERR__ + '} · Lua 5.3';
     out.className = 'ok';
   } catch (e) {
     out.textContent = 'ERR: ' + (e && e.message || e);
