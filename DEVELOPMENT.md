@@ -449,6 +449,16 @@ node bundle.js
 
 ## 九、更新记录
 
+**第一百八十九轮（原版 Lua 源码进 VM —— 在浏览器里加载并跑通 `engine/object.lua`）**
+- 上轮验证了 fengari 能跑 Lua；这轮把**原版代码真的加载进 VM**：
+  - 把 `.work/love/engine/object.lua`（原版 OOP 基类，666 字节纯 Lua）复制进 `.work/game-poc/object.lua`
+  - POC 页面用 `fetch('object.lua')` → `fengari.load(src, '=object.lua')()` 加载 → 再用 `Object:extend()` 建类：
+    `local Thing = Object:extend(); Thing(21):twice() = 42; t:is(Thing)=true; t:is(Object)=true`
+  - 踩的坑（记下来）：① Lua 多返回值给 JS 是 fengari 的特殊对象，取 `r[0]` 是 undefined；② Lua table 返回给 JS 也不是普通对象（`obj.twice` undefined）→
+    改用 `js.global.__POC_TWICE__ = t:twice()` 这种**先把标量写进 JS 全局**的互操作方式（[js.global 是 interop 给的 JS 全局]）
+- **验证**（CDP headless Chrome）：`#luaout` = **「原版 engine/object.lua 加载成功 · Thing(21):twice() = 42 · is(Thing)=true · is(Object)=true · Lua 5.3」**，无 console 错 ✅
+- 下一步：按 `main.lua` 的 require 链继续加载更多原版 lua（engine/event → engine/node → engine/moveable → …），开始 stub `love.*`（`love.graphics`/`love.timer`/`love.event` 等 31 个模块）。
+
 **第一百八十八轮（新目标：Lua 运行时验证 —— 浏览器里用 fengari 跑通了原版 Lua）**
 - 目标：做**能在网页里玩完整原版 Balatro**。项目 `.work/love` 里已有原版 Lua 全量源码（206 文件 18MB：engine/ functions/ localization/ + resources 14.3MB 贴图/着色器/字体）。
 - 让 `gpt-6.3-astra` 看目录结构和 `main.lua` 规划路线，它给的结论：

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Balatro 网页版 · POC（Lua 运行时验证）</title>
+<title>Balatro 网页版 · POC（Lua 运行时 + 原版源码）</title>
 <style>
   :root { color-scheme: dark; }
   html,body { margin:0; height:100%; background:#0d1319; color:#dfe7ee; font:14px/1.5 system-ui,"Microsoft YaHei",sans-serif; }
@@ -14,19 +14,39 @@
 </head>
 <body>
 <div id="msg">
-  <h2 style="margin:0 0 6px;font-size:16px">Balatro 网页版 · Lua 运行时 POC</h2>
-  <p style="margin:0;color:#5f7377">验证：浏览器里用 <code>fengari</code>（Lua 5.3 的 JS VM）跑原版 Lua 脚本。</p>
+  <h2 style="margin:0 0 6px;font-size:16px">Balatro 网页版 · 原版 Lua 运行时 POC</h2>
+  <p style="margin:0;color:#5f7377">验证：浏览器里用 <code>fengari</code>（Lua 5.3）直接加载原版 <code>engine/object.lua</code>。</p>
   <div id="luaout">等待 Lua…</div>
 </div>
 <script src="_fengari/package/dist/fengari-web.js" defer></script>
-<script type="application/lua">
-  local out = js.global.document:getElementById("luaout")
-  local version = _VERSION or "?"
-  local sum = 0
-  for i = 1, 10 do sum = sum + i end
-  out.innerText = "Lua 运行成功: " .. version .. "  ·  1+2+...+10 = " .. sum
-  out.className = "ok"
-  js.global.__POC_LUA__ = { version = version, sum = sum }
+<script defer>
+window.addEventListener('DOMContentLoaded', async () => {
+  const out = document.getElementById('luaout');
+  try {
+    const res = await fetch('object.lua');
+    const src = await res.text();
+    // 用 fengari.load 加载原版 engine/object.lua（它会定义全局 Object）
+    const fn = fengari.load(src, '=object.lua');
+    fn();
+    // 再跑一段 Lua 验证 Object:extend 能用（结果写到 js.global，走 interop）
+    const probe = fengari.load(`
+      local Thing = Object:extend()
+      function Thing:init(n) self.n = n end
+      function Thing:twice() return self.n * 2 end
+      local t = Thing(21)
+      js.global.__POC_TWICE__ = t:twice()\n      js.global.__POC_ISTHING__ = t:is(Thing)\n      js.global.__POC_ISOBJECT__ = t:is(Object)\n      js.global.__POC_VERSION__ = _VERSION
+      return t:twice()
+    `, '=probe.lua');
+    const ret = probe();
+    const o = { twice: window.__POC_TWICE__, isThing: window.__POC_ISTHING__, isObject: window.__POC_ISOBJECT__, version: window.__POC_VERSION__ };
+    out.textContent = '原版 engine/object.lua 加载成功 · Thing(21):twice() = ' + o.twice + ' · is(Thing)=' + o.isThing + ' · is(Object)=' + o.isObject + ' · ' + o.version;
+    out.className = 'ok';
+    window.__POC_PROBE_RET__ = ret;
+  } catch (e) {
+    out.textContent = 'ERR: ' + (e && e.message || e);
+    out.className = 'err';
+  }
+});
 </script>
 </body>
 </html>
