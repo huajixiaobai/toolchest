@@ -449,6 +449,20 @@ node bundle.js
 
 ## 九、更新记录
 
+**第一百八十八轮（新目标：Lua 运行时验证 —— 浏览器里用 fengari 跑通了原版 Lua）**
+- 目标：做**能在网页里玩完整原版 Balatro**。项目 `.work/love` 里已有原版 Lua 全量源码（206 文件 18MB：engine/ functions/ localization/ + resources 14.3MB 贴图/着色器/字体）。
+- 让 `gpt-6.3-astra` 看目录结构和 `main.lua` 规划路线，它给的结论：
+  **首选验证「Lua VM 路线」（Fengari 在浏览器里跑原版 Lua，再 stub 出 love2d 的绘图/输入 API）**；逐文件翻译 JS 不推荐；
+  「LÖVE.js(WASM)」作为后续可选的打包验证方向；第一步先做**运行环境验证**（mini 测试页：love.load/update/draw → 贴图/点击/音频）。
+- 本轮落地（第一步）：
+  - 从 npm 拉 `fengari-web@0.1.4`（Lua 5.3 的 JS VM，浏览器 bundle 211KB）放进 `.work/game-poc/_fengari/`
+  - `.work/game-poc/index.html`：`<script src="...fengari-web.js" defer>` + `<script type="application/lua">` 跑一段 Lua
+  - 踩到的两个坑（都已解决）：① fengari-web 在加载时扫 `<script type="application/lua">`，同步加载时后面脚本还没解析 → 加 `defer`；
+    ② fengari-interop 的 `js` 模块里没有 `document`，要用 `js.global.document`，且调用 JS 方法要用**冒号语法** `document:getElementById(...)`
+    （点号 `.getElementById(...)` 会报 `Illegal invocation`）
+- **验证**（CDP headless Chrome 打开 POC）：`#luaout` 显示 **「Lua 运行成功: Lua 5.3 · 1+2+...+10 = 55」**、无 console 错误 ✅
+- 下一步：按同样的方式把原版 `main.lua` 的依赖链（require 链）跑起来，再 stub love2d API。
+
 **第一百八十七轮（新目标：删掉「🎮 原版试玩」+ 纠正交互位置 —— 网格卡片不再做悬停/按压交互）**
 - 用户反馈：① 交互效果做错方向了——**不该在图鉴网格上做交互**（悬停倾斜 / 悬停描述 tooltip / 按压反馈），交互应放在**点开右侧详细页之后**；
   ② 「原版试玩」这个小试玩没必要，删掉；③ 真正要的是**完整原版游戏的网页版**（原版 exe 的源码/资源已导入，要能玩完整游戏）。
