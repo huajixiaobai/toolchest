@@ -449,6 +449,14 @@ node bundle.js
 
 ## 九、更新记录
 
+**第二百零二轮（原版游戏状态事件进 VM —— 加载 `functions/state_events.lua`（76KB））**
+- 继续 prepare 链：加载 `functions/state_events.lua`（76KB：`win_game` / `end_round` / `new_round` + 一堆 `G.FUNCS.*`）。
+  **它有顶层执行代码**（顶层给 `G.FUNCS.xxx = function ...` 赋值）→ 需要 `G.FUNCS` 表存在。
+- 改（`.work/game-poc/`）：复制 `.work/love/functions/state_events.lua` → POC；stub 补 `G.FUNCS = {}` / `G.STATES = {}`；
+  加载顺序 … → common_events → **state_events**（此时 `.work/game-poc` 总计 1.1MB 原版 Lua）
+- **验证**（CDP headless Chrome）：`#luaout` = **「… + state_events.lua 加载成功 · state_events{play_cards=true, evaluate_play=true, new_round=true, end_round=true} · Lua 5.3」**，无 console 错 ✅
+- 下一步：`functions/UI_definitions.lua` / `button_callbacks.lua` / `test_functions.lua` → `card.lua` / `cardarea.lua` / `blind.lua` → `game.lua` / `globals.lua`。
+
 **第二百零一轮（原版公共事件进 VM —— 加载 `functions/common_events.lua`（130KB））**
 - 继续 prepare 链：加载 `functions/common_events.lua`（130KB，原版公共事件：`ease_chips` / `ease_dollars` / `delay` / `add_joker` / `draw_card` …）。
 - 改（`.work/game-poc/`）：复制 `.work/love/functions/common_events.lua` → POC；加进加载顺序（misc_functions 之后）；
