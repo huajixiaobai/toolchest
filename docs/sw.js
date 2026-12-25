@@ -1,15 +1,13 @@
 /* 素材工具箱 — offline cache for the whole site (homepage + every tool page).
    The cache name carries the build id, so a rebuilt site never serves a stale page. */
-const BUILD = 'd9d95e1338'
+const BUILD = 'vue-preview-1'
 const CACHE = 'toolbox-' + BUILD
 const CORE = [
   "./",
   "index.html",
   "manifest.webmanifest",
   "icon.svg",
-  "viewer/index.html",
-  "viewer/boot.js",
-  "viewer/app.js"
+  "viewer/index.html"
 ]
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(CORE)).then(() => self.skipWaiting()))

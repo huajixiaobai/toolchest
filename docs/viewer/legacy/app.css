@@ -1,0 +1,1454 @@
+/* 第 123 轮（gpt-6.3-astra 主导的「重复设计」审查）：这里原来还有一整套旧主题变量
+   （--bg/--fg/--accent/--radius …），和 §原版样式层 的 :root 重复 —— 17 个变量被后者原样覆盖。
+   只保留这里独有的字体变量；主题色统一由原版样式层的 :root 定义。 */
+:root{
+  --mono:"Cascadia Mono",Consolas,"SF Mono",Menlo,monospace;
+  --sans:"Segoe UI","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{
+  /* 第 125 轮：旧主题的蓝紫径向渐变已删 —— 背景由「原版样式层」的 body{background:…}（深灰绿）统一覆盖；
+     这里不再重复写一套（否则只是被后面覆盖掉的死声明）。 */
+  color:var(--fg); font-family:var(--sans); font-size:13.5px; line-height:1.5;
+  overflow:hidden;
+}
+button,input,select{font-family:inherit;font-size:inherit;color:inherit}
+button{cursor:pointer}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:#2c3844;border-radius:6px;border:2px solid transparent;background-clip:content-box}
+::-webkit-scrollbar-thumb:hover{background:#3d4b59;background-clip:content-box}
+
+#shell{display:flex;flex-direction:column;height:100vh;height:100dvh}
+
+/* ---------- mobile chrome ---------- */
+#backdrop{
+  position:fixed;inset:0;background:#000b;opacity:0;pointer-events:none;transition:opacity .22s;z-index:55
+}
+body.nav-open #backdrop,body.detail-open #backdrop{opacity:1;pointer-events:auto}
+#navToggle{display:none;align-items:center;justify-content:center;width:38px;height:34px;font-size:17px;flex:0 0 auto}
+#detailClose{display:none;position:absolute;top:8px;right:8px;z-index:8;width:34px;height:34px;padding:0;
+  align-items:center;justify-content:center;font-size:16px;border-radius:50%}
+.tablewrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.tablewrap table.data{min-width:640px}
+button,.pick,.cat,.cell{touch-action:manipulation}
+button,input,select{-webkit-tap-highlight-color:transparent}
+
+/* ---------- top bar ---------- */
+#topbar{
+  /* 第 126 轮：旧的 background 渐变 / box-shadow / border-bottom 删了 —— 视觉由原版样式层的
+     `#topbar{background:linear-gradient(180deg,#3d4a4d,#374244)}` + `#topbar,...{box-shadow:0 0 0 2px var(--c-uidark);border:0}` 统一。 */
+  display:flex;align-items:center;gap:12px;padding:8px 14px;flex:0 0 auto;
+  z-index:20; flex-wrap:wrap;
+}
+#logo{display:flex;align-items:center;gap:9px;font-weight:700;letter-spacing:.4px;white-space:nowrap}
+#logo b{color:var(--accent);font-size:15px}
+#logo span{color:var(--fg3);font-size:11px;font-weight:400}
+#searchWrap{flex:1 1 320px;min-width:220px;position:relative;display:flex;align-items:center}
+#search{
+  width:100%;padding:8px 62px 8px 30px;border-radius:20px;border:1px solid var(--line2);
+  background:#0d1319;outline:none;transition:.15s;
+}
+/* 第 124 轮：搜索框里的「跨语言搜索」开关（默认关，只搜当前语言） */
+#i18nBtn{position:absolute;right:28px;background:none;border:0;color:var(--fg3);font-size:13px;padding:2px 6px;border-radius:50%}
+#i18nBtn:hover{color:var(--fg);background:#ffffff12}
+#i18nBtn.on{color:var(--accent);background:#ffffff1a}
+#search:focus{border-color:var(--accent);box-shadow:0 0 0 3px #4bc29222}
+#searchWrap .ico{position:absolute;left:9px;opacity:.5;font-size:13px}
+#clearSearch{position:absolute;right:6px;background:none;border:0;color:var(--fg3);font-size:15px;padding:2px 6px;border-radius:50%}
+#clearSearch:hover{color:var(--fg);background:#ffffff12}
+.tbtools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.tbtn{
+  /* 第 133 轮（gpt-6.3-astra：「删被原版层覆盖的死声明」）：旧 background #1b2530 / border / border-radius / color 删了 ——
+     视觉由原版层 `.btn,.tbtn,...{background:var(--c-lblack);border:0;border-radius:var(--g-r);color:#fff}` 统一。 */
+  padding:5px 10px;transition:.15s;white-space:nowrap
+}
+.tbtn:hover{border-color:var(--accent);color:var(--fg)}
+/* 第 155 轮：.tbtn.on 的旧 background #12352b 删了 —— 被后面 `.tbtn.on,.cat.on{background-color:var(--c-red)}` 覆盖（死声明） */
+.tbtn.on{border-color:var(--accent)}
+select.tbtn{padding:5px 6px}
+.slider{display:flex;align-items:center;gap:6px;background:var(--c-lblack);border:0;border-radius:var(--g-r);padding:3px 9px}   /* 第 132 轮（gpt-6.3-astra）：旧 #1b2530 深蓝黑 → 原版色 var(--c-lblack) */
+
+.slider input[type=range]{width:86px;accent-color:var(--accent)}
+.slider label{color:var(--fg3);font-size:11px;white-space:nowrap}
+
+/* ---------- tabs ---------- */
+#tabs{display:flex;gap:2px;padding:0 14px;background:#131b23;border-bottom:1px solid var(--line);flex:0 0 auto;overflow-x:auto}
+#tabs button{
+  background:none;border:0;border-bottom:2px solid transparent;padding:8px 14px;color:var(--fg3);
+  font-size:13px;white-space:nowrap;transition:.15s
+}
+#tabs button:hover{color:var(--fg2)}
+#tabs button.on{color:var(--accent);border-bottom-color:var(--accent)}
+
+/* ---------- layout ---------- */
+#main{display:flex;flex:1 1 auto;min-height:0}
+#sidebar{
+  width:212px;flex:0 0 auto;background:#121a22;border-right:1px solid var(--line);
+  overflow-y:auto;padding:8px 0 24px
+}
+.catgroup{padding:9px 14px 4px;color:var(--fg3);font-size:10.5px;letter-spacing:1px;text-transform:uppercase}
+.cat{
+  display:flex;align-items:center;gap:8px;padding:6px 12px 6px 14px;cursor:pointer;
+  border-left:3px solid transparent;color:var(--fg2);transition:.12s;user-select:none
+}
+.cat:hover{background-image:linear-gradient(var(--c-hover),var(--c-hover));color:var(--fg)}   /* 第 141 轮：旧 #1a242e → 原版悬停叠层 */
+.cat.on{border-left-color:var(--accent);font-weight:600}   /* 第 155 轮：旧 background #16232c 删（被 918 行 --c-red 覆盖，死声明） */
+.cat .cnt{margin-left:auto;color:var(--fg3);font-size:11px;font-variant-numeric:tabular-nums}
+.cat.on .cnt{color:var(--accent)}
+.cat .k{font-size:14px;width:18px;text-align:center;opacity:.85}
+
+#content{flex:1 1 auto;min-width:0;overflow-y:auto;padding:12px 14px 80px}
+#detail{
+  width:400px;flex:0 0 auto;background:#111922;border-left:1px solid var(--line);
+  overflow-y:auto;padding:0 0 40px;position:relative
+}
+#detail.empty{display:flex;align-items:center;justify-content:center;color:var(--fg3);text-align:center;padding:40px}
+
+/* ---------- list header ---------- */
+.listhead{display:flex;align-items:center;gap:10px;margin:2px 0 12px;flex-wrap:wrap}
+.listhead h2{margin:0;font-size:15px;font-weight:600}
+.listhead .sub{color:var(--fg3);font-size:12px}
+.listhead .spacer{flex:1}
+.chip{
+  /* 第 132 轮（gpt-6.3-astra）：旧 #1b2530 深蓝黑+14px 圆角+描边 → 原版色 var(--c-lblack)、--g-r 圆角、去描边 */
+  display:inline-flex;align-items:center;gap:5px;background:var(--c-lblack);border:0;
+  border-radius:var(--g-r);padding:2px 10px;font-size:11.5px;color:var(--fg2)
+}
+.chip b{color:var(--fg)}
+
+/* ---------- grid ---------- */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:10px}
+/* 第 139 轮：`.grid.small` / `.grid.large` 删了 —— 它们只被死状态 `S.view` 使用（从来没有 UI 设置 S.view）。 */
+.cell{
+  /* 第 126 轮（gpt-6.3-astra：「按职责分层、删旧视觉声明」）：旧 background 渐变删了（背景由 原版样式层 的 .cell 提供）；
+     只留布局/边框。hover 的 transform 由原版层的 .cell:hover 提供（-9px），这里不重复写。 */
+  border:1px solid var(--line);border-radius:var(--radius);
+  padding:8px 8px 7px;text-align:center;cursor:pointer;transition:.14s;position:relative;overflow:hidden
+}
+.cell:hover{border-color:var(--accent);box-shadow:var(--g-shadow)}   /* 第 125 轮：模糊阴影 → 原版硬阴影 */
+.cell.on{border-color:var(--accent);background:var(--c-lblack)}   /* 第 125 轮：暗青底 → 原版色 */
+.cell canvas{display:block;margin:0 auto;image-rendering:pixelated;filter:drop-shadow(0 3px 5px #0008)}
+.cell .nm{margin-top:7px;font-size:12px;color:var(--fg);font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cell .meta{font-size:10.5px;color:var(--fg3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cell .badge{
+  /* 第 130 轮（gpt-6.3-astra 的 UI 对齐建议）：胶囊 9px 圆角 + 细描边 → 原版圆角 var(--g-r)、去描边 */
+  position:absolute;top:5px;left:5px;font-size:9.5px;padding:1px 6px;border-radius:var(--g-r);
+  background:#0d1319cc;border:0;color:var(--fg3)
+}
+.cell .eyebrow{
+  position:absolute;top:5px;right:5px;font-size:9.5px;padding:1px 6px;border-radius:var(--g-r);
+  background:#0d1319cc;border:0
+}
+
+/* ---------- detail panel ---------- */
+.dhead{padding:14px 16px 10px;border-bottom:1px solid var(--line);background:var(--c-black);position:sticky;top:0;z-index:5}   /* 第 125 轮：蓝黑渐变 → 原版纯色 */
+.dhead .row1{display:flex;gap:14px;align-items:flex-start}
+.dhead canvas{image-rendering:pixelated;filter:drop-shadow(0 6px 14px #000a);flex:0 0 auto}
+.dhead h3{margin:0 0 4px;font-size:16px;line-height:1.25}
+.dhead .id{font-family:var(--mono);font-size:11px;color:var(--fg3);word-break:break-all}
+.dhead .tags{display:flex;gap:5px;flex-wrap:wrap;margin-top:7px}
+/* 第 130 轮：胶囊 10px 圆角 + 细描边 → 原版圆角 var(--g-r)、去描边 */
+.tag{font-size:10.5px;padding:1px 8px;border-radius:var(--g-r);border:0;background:#0f161d;color:var(--fg2)}
+.sect{padding:12px 16px;border-bottom:1px solid #1c2731}
+.sect h4{margin:0 0 8px;font-size:11px;letter-spacing:1.1px;text-transform:uppercase;color:var(--fg3)}
+.desc{font-size:13.5px;line-height:1.62}
+.desc .ln{display:block}
+.desc .x{font-weight:700}
+.desc .ph{color:var(--fg3);font-style:italic}
+.names{display:flex;flex-direction:column;gap:3px;font-size:12.5px}
+.names .n{display:flex;gap:8px}
+.names .n i{font-style:normal;color:var(--fg3);width:62px;flex:0 0 auto;font-size:11px}
+table.kv{width:100%;border-collapse:collapse;font-size:12px}
+table.kv td{padding:3px 0;vertical-align:top}
+table.kv td:first-child{color:var(--fg3);width:104px;padding-right:8px;font-size:11.5px}
+table.kv td:last-child{font-family:var(--mono);font-size:11.5px;word-break:break-word}
+.mono{font-family:var(--mono);font-size:11.5px}
+.cfgbox{background:#0c1218;border:1px solid var(--line);border-radius:6px;padding:8px;font-family:var(--mono);font-size:11px;white-space:pre-wrap;word-break:break-word;max-height:230px;overflow:auto;color:#9fd3bb}
+.btns{display:flex;flex-wrap:wrap;gap:6px}
+.btn{
+  /* 第 130 轮（gpt-6.3-astra 的 UI 对齐建议）：加统一最小高度，按钮不因内容差异而高低不一。
+     （min-width 没加 —— 小图标按钮 .mkx 会变宽，风险大。）
+     第 133 轮：旧 `background:#1b2530;border:1px solid var(--line2);border-radius:6px;color:var(--fg2)` 删了 ——
+     被原版层 `.btn,.tbtn,...{background:var(--c-lblack);border:0;border-radius:var(--g-r);color:#fff}` 覆盖，是死声明。 */
+  padding:5px 10px;font-size:11.5px;transition:.14s;
+  min-height:28px
+}
+/* 第 121 轮（用户反馈「所有带其他颜色的都没有反馈」）：这里用 background 简写（以及 .btn.primary:hover），
+   它的优先级比统一的 `.btn:hover{background-image:...}` 高（0,3,0 > 0,2,0）→ 把 hover 的深色叠层
+   background-image 重置成 none。改成 background-color 就不会清掉叠层。 */
+/* 第 125 轮（gpt-6.3-astra 的 UI 对齐建议）：旧层的 `.btn:hover{...border-color:var(--accent);color:var(--fg);background-color:#1d2b34}`
+   和旧 `.btn.primary{...color:var(--accent)}`（蓝底绿字）已删 —— 视觉由「原版样式层」统一：
+   hover 只靠 :is(...):hover{filter:brightness(.75)} + background-image 深色叠层；.btn.primary 由下方
+   `.btn.primary{background-color:var(--c-blue)}` 统一成蓝色、字色由 `.btn.primary,...{color:#fff}` 设。 */
+.hint{color:var(--fg3);font-size:11px;margin-top:6px;line-height:1.5}
+
+/* ---------- forge ---------- */
+.forge{display:grid;grid-template-columns:320px 1fr;gap:18px;align-items:start}
+.forge .preview{position:sticky;top:0;text-align:center;background:#131c24;border:1px solid var(--line);border-radius:10px;padding:14px 12px}
+.forge .preview canvas{image-rendering:pixelated;filter:drop-shadow(0 12px 26px #000b)}
+/* align-items:start 很关键：网格默认把同一行的卡片拉到一样高，于是「牌型」栏收起了内容
+   却还留着一个 400px 高的空框（实测收起后 box 仍是 416px）—— 看起来就像没收起。 */
+.forge .opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(232px,1fr));gap:14px;align-content:start;align-items:start}
+.opt{background:#141d26;border:1px solid var(--line);border-radius:8px;padding:0;overflow:hidden}
+.opt h4{
+  display:flex;align-items:center;gap:8px;margin:0;padding:9px 11px;cursor:pointer;user-select:none;
+  font-size:10.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--fg3);background:#18222c
+}
+.opt h4:hover{color:var(--fg2)}
+.opt h4 .ocur{
+  margin-left:auto;max-width:52%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  font-size:11px;letter-spacing:0;text-transform:none;color:var(--accent)
+}
+.opt h4 .chev{color:var(--fg3);transition:transform .15s;font-size:10px}
+.opt.collapsed h4 .chev{transform:rotate(-90deg)}
+.opt .obody{padding:10px 11px 11px}
+.opt.collapsed .obody{display:none}
+/* the subject picker is the only group with hundreds of entries: scroll it in place */
+#content .opt[data-gkey="base"] .chips{max-height:min(48vh,360px);overflow:auto;overscroll-behavior:contain;padding-right:2px}
+/* 主体格子：固定格宽 + 名字两行定高。以前是 flex 自适应宽度，名字长短不同（红桃2 vs 红桃Queen）
+   就把格子撑成 72~94px 各种宽度，行与行、列与列全对不齐。 */
+#content .opt[data-gkey="base"] .chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:6px}
+#content .opt[data-gkey="base"] .pick{width:100%;min-width:0;height:56px;overflow:hidden;align-items:center}
+#content .opt[data-gkey="base"] .pick canvas{flex:0 0 auto}
+#content .opt[data-gkey="base"] .pick>span{
+  flex:1 1 auto;min-width:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;
+  overflow:hidden;line-height:1.3;word-break:break-word}
+#content .opt[data-gkey="base"] .pick .pickmod{
+  position:absolute;top:-6px;right:-4px;margin:0;box-shadow:0 0 0 1px #131c24}
+.pick .pickmod{
+  font-size:8.5px;font-style:normal;letter-spacing:.4px;padding:0 4px;border-radius:7px;margin-left:2px;
+  background:#2b2140;border:1px solid var(--purple);color:#cbb8ee
+}
+/* jump bar */
+.forgenav{
+  grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap;align-items:center;
+  position:sticky;top:0;z-index:6;padding:6px 0 8px;
+  background:linear-gradient(180deg,var(--bg) 72%,transparent)
+}
+.forgenav .nv{
+  padding:4px 10px;font-size:11.5px;border-radius:99px;border:1px solid var(--line2);
+  background:#141c25;color:var(--fg3);transition:.12s
+}
+.forgenav .nv:hover{border-color:var(--accent);color:var(--fg)}
+.forgenav .nv.on{border-color:var(--accent);color:#fff;background:var(--c-red)}   /* 第 154 轮（gpt-6.3-astra「UI 收口/选中态统一」）：旧 #12352b 绿 → 原版选中红 --c-red（与 .tbtn.on,.cat.on 一致） */
+.forgenav .nv.act{border-style:dashed}
+.forgenav .nvsep{flex:1;min-width:4px}
+/* one-line current combination under the preview */
+.pvnow{
+  margin-top:9px;font-size:11.5px;color:var(--fg2);line-height:1.5;text-align:center;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden
+}
+.pvsummary table{width:100%}
+/* the codex source chip */
+.tbtn.srcchip{border-color:var(--accent);color:#fff;background:var(--c-red)}   /* 第 154 轮：旧 #12352b 绿 → 原版选中红 */
+.tbtn.srcchip .x{opacity:.7;margin-left:2px}
+.chips{display:flex;flex-wrap:wrap;gap:5px}
+.pick{
+  display:flex;align-items:center;gap:6px;background:#18232d;border:1px solid var(--line2);border-radius:6px;
+  padding:3px 8px 3px 3px;font-size:11.5px;color:var(--fg2);transition:.12s
+}
+.pick:hover{border-color:var(--accent);color:var(--fg)}
+.pick.on{border-color:var(--accent);background:var(--c-red);color:#fff}   /* 第 154 轮：旧 #12352b 绿 → 原版选中红 */
+.pick canvas{image-rendering:pixelated;display:block}
+.pick.nosprite{padding:3px 8px}
+
+/* ---------- atlas ---------- */
+.atarow{background:#131c24;border:1px solid var(--line);border-radius:8px;margin-bottom:10px;overflow:hidden}
+.atahead{display:flex;align-items:center;gap:10px;padding:8px 12px;cursor:pointer;user-select:none}
+.atahead:hover{background-image:linear-gradient(var(--c-hover),var(--c-hover))}   /* 第 141 轮：旧 #18232d → 原版悬停叠层 */
+.atahead .fn{font-family:var(--mono);font-size:12px}
+.atahead .dim{color:var(--fg3);font-size:11px}
+.atahead .spacer{flex:1}
+.atabody{padding:10px;border-top:1px solid var(--line);overflow:auto;max-height:70vh}
+.atabody .wrap{position:relative;display:inline-block;background:
+  repeating-conic-gradient(#1a242e 0% 25%,#141d26 0% 50%) 50%/16px 16px;border:1px solid var(--line2)}
+.atabody img{display:block;image-rendering:pixelated}
+.atabody .gridov{position:absolute;inset:0;pointer-events:none}
+.atabody .gridov i{position:absolute;outline:1px solid #4bc29255}
+.tileinfo{font-family:var(--mono);font-size:11.5px;color:var(--accent);margin-top:6px;min-height:16px}
+
+/* ---------- tables ---------- */
+table.data{width:100%;border-collapse:collapse;font-size:12px}
+table.data th{
+  position:sticky;top:0;background:#18222c;text-align:left;padding:7px 9px;border-bottom:1px solid var(--line2);
+  color:var(--fg3);font-weight:600;font-size:11px;letter-spacing:.4px;cursor:pointer;white-space:nowrap;z-index:2
+}
+table.data th:hover{color:var(--fg)}
+table.data td{padding:5px 9px;border-bottom:1px solid var(--c-lblack);vertical-align:middle}   /* 第 132 轮：旧深蓝分隔线 → 原版色 */
+table.data tbody tr:hover{background:var(--c-lblack)}   /* 第 132 轮：旧 #18222d 蓝黑 → 原版色 */
+table.data tbody tr{cursor:pointer}
+table.data td.num{text-align:right;font-variant-numeric:tabular-nums;font-family:var(--mono);font-size:11.5px}
+table.data td.id{font-family:var(--mono);font-size:11.5px;color:var(--fg2)}
+/* ---------- 得分计算器：照原版的「对局中」画面做 ----------
+   位置关系照游戏：左上是牌型信息（hand_text_area，colour = darken(G.C.BLACK,.1)），
+   它下面就是游戏同款的「蓝色筹码框 X 红色倍率框」（UI_CHIPS / UI_MULT，emboss .05），
+   小丑牌在顶部一排，打出的牌在中间，手牌在底部（点一下就是原版的「选中」，牌会原地抬起）。
+   数字用 --pix（游戏自带 m6x11plus.ttf，公开站由访客的游戏文件提供）。 */
+.scboard{display:flex;flex-direction:column;gap:10px;--g-r2:8px}
+.scstage{
+  background:#313b3d;border-radius:var(--g-r2);padding:10px;
+  box-shadow:0 0 0 2px var(--c-uidark), inset 0 0 0 2px #22222222
+}
+.scgrid{display:grid;grid-template-columns:minmax(250px,320px) minmax(0,1fr);gap:10px}
+.scgrid .scfull{grid-column:1 / -1}
+@media(max-width:860px){.scgrid{grid-template-columns:minmax(0,1fr)}}
+
+/* —— 牌型信息 + 筹码×倍率（游戏左上的 HUD 块） —— */
+.schud{background:#313b3d;border-radius:var(--g-r);padding:8px 10px;box-shadow:inset 0 0 0 2px #22222233}
+.schandname{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;padding:0 2px 6px}
+.schandname b{font-size:19px;color:#fff;text-shadow:var(--g-txt);letter-spacing:.5px}
+.schandname i{font-style:normal;font-size:13px;color:var(--c-jgrey);background:#2b3437;border-radius:4px;padding:1px 6px}
+.schandname em{font-style:normal;font-size:12px;color:var(--c-jgrey);margin-left:auto;font-variant-numeric:tabular-nums}
+.scmath{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.scchips,.scmult{
+  min-width:88px;min-height:46px;border-radius:var(--g-r);padding:2px 12px;
+  display:flex;align-items:center;box-shadow:var(--g-emboss)
+}
+.scchips{background:var(--c-blue);justify-content:flex-end}
+.scmult{background:var(--c-red);justify-content:flex-start}
+.scchips b,.scmult b{font-size:30px;line-height:1;color:#fff;text-shadow:var(--g-txt)}
+.scx{font-size:26px;line-height:1;color:var(--c-red);text-shadow:var(--g-txt);padding:0 1px}
+.scscore{
+  margin-left:auto;display:flex;flex-direction:column;align-items:flex-end;gap:1px;
+  background:#2b3437;border-radius:var(--g-r);padding:4px 12px;box-shadow:var(--g-emboss)
+}
+.scscore span{font-size:10.5px;letter-spacing:2px;color:var(--c-jgrey)}
+.scscore b{font-size:24px;line-height:1.1;color:#fff;text-shadow:var(--g-txt);font-variant-numeric:tabular-nums}
+.scnote{padding:6px 2px 0;font-size:11.5px;color:var(--c-jgrey);line-height:1.7}
+.scnote b{color:var(--c-money)}
+/* 牌型 / 等级 / 每级成长 —— 工具比游戏多的那一行，做成游戏里的小按钮 */
+.scpickline{display:flex;align-items:center;gap:7px;flex-wrap:wrap;padding:0 2px 7px}
+.scpickline select,.scpickline input,.scsel{
+  font:inherit;font-size:12.5px;font-weight:700;color:#fff;background:var(--c-red);border:0;
+  border-radius:var(--g-r);padding:6px 9px;min-height:32px;box-shadow:var(--g-shadow);cursor:pointer;text-shadow:var(--g-txt)
+}
+.scpickline select:hover,.scsel:hover{background-image:linear-gradient(var(--c-hover),var(--c-hover))}
+.scpickline label{display:flex;align-items:center;gap:5px;font-size:12px;color:#fff}
+.scpickline label input{width:58px;background:var(--c-lblack);cursor:text}
+.scbase{font-size:11.5px;color:var(--c-jgrey);margin-left:auto;font-variant-numeric:tabular-nums}
+/* 改牌面板：一行行胶囊按钮 */
+.scfocus{margin-top:2px}
+.scpkh{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-bottom:8px}
+.scpkh b{font-size:13px;color:#fff}
+.scpkh .btn{margin-left:auto}
+.scpkh .btn+.btn{margin-left:0}
+.scpkrows{display:flex;flex-direction:column;gap:5px}
+.scpkrow{display:flex;gap:5px;align-items:center;flex-wrap:wrap}
+.scpkrow>span{font-size:11.5px;color:#e3e9ee;min-width:34px}
+.scpk{font-size:11.5px;padding:4px 9px;min-height:28px;background:var(--c-black)}
+.scpk.on{background:var(--c-orange)}
+
+/* —— 一行牌（原版 CardArea：互相压着、悬停抬起、选中上浮） —— */
+.scrowbox{background:#313b3d;border-radius:var(--g-r);padding:8px 10px 12px;box-shadow:inset 0 0 0 2px #22222233}
+/* ---- BOSS 盲注：当前那一块（名字 + 效果直接写出来）+ 选择弹窗 ---- */
+.scblindbox{background:#313b3d;border-radius:var(--g-r);padding:10px 12px;margin-bottom:8px}
+.scblindcur{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.scblindcur.none .scblindname{color:var(--c-jgrey)}
+.scblindrowmain{flex:1 1 260px;min-width:0}
+/* 盲注贴图：跟图鉴里用的同一张图集（blind_chips 34×34），大块 52、列表 34 */
+.scblindart{flex:0 0 auto;display:flex;align-items:center;justify-content:center;width:52px;height:52px;
+  background:#1b232a;border-radius:var(--g-r);box-shadow:inset 0 0 0 2px #00000033}   /* 第 140 轮：10px → --g-r */
+.scblindart canvas{display:block;image-rendering:pixelated}
+.scblindart.none{color:#5b6b73;font-size:18px;background:none;box-shadow:none}
+.scblindrow .scblindart{width:34px;height:34px;border-radius:var(--g-r)}   /* 第 140 轮：8px → --g-r */
+.scblindtag{flex:0 0 auto;font-style:normal;font-size:10.5px;letter-spacing:.5px;border-radius:var(--g-r);padding:2px 8px;white-space:nowrap}   /* 第 149 轮：999px 胶囊→--g-r */
+.scblindtag.score{background:#5a2a26;color:#ffb4ad}
+.scblindtag.play{background:#3a3320;color:#f3d9a0}
+.scblindtag.none{background:#2a3339;color:#9fb0c0}
+.scblindname{font-size:16px;font-weight:700;color:#fff;text-shadow:var(--g-txt)}
+.scblindname .mod,.scblindrow b .mod{font-style:normal;font-size:10px;letter-spacing:.5px;background:var(--c-purple);color:#fff;border-radius:4px;padding:1px 5px;vertical-align:2px}
+.scblindfx{font-size:12.5px;line-height:1.6;color:#cfd8de;margin-top:3px}
+.scblinda{display:inline-block;margin-left:8px;color:#ffb4ad;font-weight:700}
+.scblindpick,.scblindclear{flex:0 0 auto;min-height:38px}
+.scblindlist{display:flex;flex-direction:column;gap:6px;padding:10px}
+.scblindrow{display:flex;flex-direction:row;align-items:center;gap:10px;text-align:left;width:100%;min-height:56px;
+  background:var(--c-black);border:0;border-radius:var(--g-r);padding:8px 12px;cursor:pointer;transition:.12s}   /* 第 141 轮：旧 #18232d 蓝黑 → 原版色；border:0 + --g-r 圆角 */
+.scblindtext{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:2px}
+.scblindrow:hover{background-image:linear-gradient(var(--c-hover),var(--c-hover))}   /* 第 141 轮：旧 #1d2a35 → 原版悬停叠层 */
+.scblindrow.on{background:var(--c-lblack)}   /* 第 141 轮：旧 #12352b → 原版色 */
+.scblindrow b{font-size:14px;color:#fff;font-weight:700;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.scblindrow .fx{font-size:12px;line-height:1.5;color:#b9c6cf}
+.scblindrow b .cur{font-style:normal;font-size:10px;background:#4bc292;color:#0d2118;border-radius:4px;padding:1px 5px;vertical-align:2px}
+
+.scblindrow.none b{color:var(--c-jgrey)}
+/* 账目：被削弱 / 盲注那几行用红色调，一眼看出这一手为什么少分 */
+.scline.debuff,.scline.blind{color:#ffb4ad}
+
+/* 触屏 / 平板：盲注行与按钮按手指尺寸放大 */
+@media (hover:none){
+  .scblindrow{min-height:68px;padding:12px 14px}
+  .scblindrow b{font-size:15px}
+  .scblindrow span{font-size:12.5px}
+  .scblindpick,.scblindclear{min-height:46px;font-size:14px}
+  .scblindname{font-size:17px}
+}
+@media (max-width:520px){
+  /* 窄屏播放条：算式独占一行，按钮与滑杆各自排开，别挤成一团 */
+  .scplay{gap:5px;padding:7px 9px}
+  .scplay .scplaymath{flex:1 1 100%;justify-content:center}
+  .scplay .btn{min-height:40px;padding:6px 10px}
+  .scplay input[type=range]{flex:1 1 100%;order:5}
+  .scplay .scnow{flex:1 1 100%}
+  .scblindpick,.scblindclear{flex:1 1 46%}
+}
+/* 局面那一堆数字：窄屏与平板都用密一点的网格（手机两列、平板四五行） */
+@media (max-width:900px){
+  .scenv{grid-template-columns:repeat(auto-fill,minmax(132px,1fr))}
+}
+@media (prefers-reduced-motion: reduce){
+  .scblindrow,.scblindpick{transition:none}
+}
+/* ================================================================ Mod 制作器（重做外观） */
+.maker{display:grid;grid-template-columns:312px minmax(0,1fr);gap:16px;align-items:start}
+@media(max-width:900px){.maker{grid-template-columns:minmax(0,1fr)}}
+/* ---- 顶部标题条：类型胶囊 + 实时摘要 ---- */
+.mkhead{background:var(--c-set);border:0;border-radius:var(--g-r);
+  padding:12px 14px;margin-bottom:14px;box-shadow:var(--g-shadow)}   /* 第 131 轮（gpt-6.3-astra）：旧蓝黑渐变 → 原版色 var(--c-set)；细描边去、圆角/阴影用原版 */
+.mkhtitle{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:9px}
+.mkhtitle b{font-size:17px;color:#fff;text-shadow:var(--g-txt);letter-spacing:.4px}
+.mkhtitle span{font-size:12px;color:var(--fg3)}
+.mkhchips{display:flex;flex-wrap:wrap;gap:6px}
+.mkhchip{font-size:12px;padding:5px 10px;border-radius:var(--g-r);border:0;background:var(--c-lblack);
+  color:var(--fg2);cursor:pointer;transition:.12s}   /* 第 131 轮：旧蓝黑底+999px胶囊 → 原版色 var(--c-lblack) + --g-r 圆角、去描边 */
+.mkhchip:hover{color:#fff;background-image:linear-gradient(var(--c-hover),var(--c-hover))}   /* 第 131 轮：hover 用原版悬停叠层（去描边后仍要有反馈） */
+.mkhchip.on{background:var(--c-green);color:#06170f;font-weight:700}   /* 第 131 轮：渐变 → 原版色 --c-green */
+.mkhsum{margin-top:10px;font-size:12px;color:#cfd8de;line-height:1.6}
+.mkhsum b{color:#fff}
+.mkhsum code{background:#0f1720;border:1px solid var(--line2);border-radius:5px;padding:1px 6px;font-size:11px;color:#9fd8ff}
+/* ---- 左栏：卡位 + 导出 ---- */
+.mkleft{display:flex;flex-direction:column;gap:12px;position:sticky;top:0}
+@media(max-width:900px){.mkleft{position:static;order:-1}}
+.mkright{display:flex;flex-direction:column;gap:12px}
+.mkpv{position:relative;border-radius:var(--g-r);padding:14px 12px 12px;text-align:center;overflow:hidden;
+  background:var(--c-black);   /* 第 131 轮（gpt-6.3-astra）：旧径向渐变 → 原版色 var(--c-black)；去细描边、圆角/阴影用原版 */
+  border:0;box-shadow:var(--g-shadow)}
+.mkpv::after{content:"";position:absolute;inset:0;pointer-events:none;
+  background:repeating-linear-gradient(45deg,#ffffff05 0 10px,transparent 10px 20px)}
+.mkpvbox{display:flex;align-items:center;justify-content:center;min-height:168px;position:relative;z-index:1}
+.mkpvbox canvas{image-rendering:pixelated;filter:drop-shadow(0 12px 22px #000c)}
+.mkpvline{position:relative;z-index:1;text-align:left;margin-top:10px}
+.mkpvname{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.mkpvname b{color:#fff;font-size:15px;text-shadow:var(--g-txt)}
+.mktag{font-style:normal;font-size:10.5px;border-radius:var(--g-r);padding:1px 7px;background:var(--c-lblack);color:var(--fg2)}   /* 第 131 轮：999px 胶囊→--g-r、偏蓝文字→--fg2 */
+.mkpvfx{margin-top:5px;font-size:12px;line-height:1.6;color:var(--fg2)}   /* 第 131 轮：偏蓝文字 → --fg2 */
+/* ---- 段落标题 ---- */
+.mkright .opt{border-radius:12px}
+.mkright .opt h4{font-size:13.5px}
+.mklabel{font-size:11px;color:var(--fg3);letter-spacing:.3px;margin:2px 0 6px}
+/* ---- 预设库 ---- */
+.mkpresets{margin-bottom:12px}
+.mkpreset{display:inline-block;margin:0 6px 6px 0;font-size:12px;padding:6px 10px;border-radius:var(--g-r);
+  border:1px dashed #3d5261;background:#16202a;color:#bfe0ff;cursor:pointer;transition:.12s}   /* 第 149 轮：999px 胶囊→--g-r */
+.mkpreset:hover{background-image:linear-gradient(var(--c-hover),var(--c-hover));color:#fff;transform:translateY(-1px)}   /* 第 141 轮：旧 #1d2c3a → 原版悬停叠层 */
+/* ---- 效果行：读得懂的句子 ---- */
+.mkfxlist{display:flex;flex-direction:column;gap:7px;margin-bottom:8px}
+.mkfx{display:flex;flex-wrap:wrap;gap:6px;align-items:center;background:#18232d;border:1px solid var(--line2);
+  border-left:3px solid #4a5b66;border-radius:9px;padding:8px 10px 8px 8px;transition:.12s}
+.mkfx:hover{background-image:linear-gradient(var(--c-hover),var(--c-hover))}   /* 第 141 轮：旧 #1c2833 → 原版悬停叠层 */
+.mkfx-chips{border-left-color:#009dff}
+.mkfx-mult{border-left-color:#fe5f55}
+.mkfx-xmult{border-left-color:#f3b958}
+.mkfx-dollars{border-left-color:#4bc292}
+.mkfx-reps{border-left-color:#a782d1}
+.mkfx-hands,.mkfx-discards,.mkfx-handsize{border-left-color:#ff9a00}
+.mkfx-tarot,.mkfx-planet{border-left-color:#13afce}
+.mknum{font-style:normal;width:20px;height:20px;flex:0 0 auto;border-radius:50%;background:#0f1720;color:#9fb0c0;
+  font-size:11px;display:flex;align-items:center;justify-content:center}
+.mkword{font-size:11.5px;color:var(--fg3)}
+.mkfx .tbtn{font-size:12px;padding:4px 6px;min-height:30px;background:#101820}
+.mkfx .mkx{padding:4px 8px;min-height:30px}
+.mkfx .mkn{width:72px!important;min-width:72px!important}
+/* ---- 贴图网格 ---- */
+.mkartgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(36px,1fr));gap:5px;max-height:250px;overflow:auto;
+  background:#101820;border:1px solid var(--line);border-radius:10px;padding:8px;margin-top:8px;
+  box-shadow:inset 0 2px 8px #00000066}
+.mkcell{width:100%;aspect-ratio:1/1;border:0;border-radius:var(--g-r);background:var(--c-lblack);cursor:pointer;padding:0;
+  transition:transform .1s,border-color .1s,box-shadow .1s}
+.mkcell:hover{transform:scale(1.12);border-color:var(--accent2,#009dff);z-index:2}
+.mkcell.on{border-color:#4bc292;background:#12352b;box-shadow:0 0 0 2px #4bc29266,0 0 12px #4bc29255}
+/* 第 170 轮：maker 网格的 .mkcell 有 hover 放大 (scale 1.12) 但没有 :active 按压反馈 —— 补上（按下去比 hover 小一点） */
+.mkcell:active{transform:scale(1.03)}
+/* 逐帧时长：一排小倍数输入框 */
+.mkweights{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:8px 0 4px;background:#18232d;border:1px solid var(--line2);border-radius:8px;padding:8px 10px}
+.mkweights>.mklabel{flex-basis:100%;margin:0 0 2px}
+.mkweight{display:inline-flex;align-items:center;gap:3px;font-size:11px;color:#9fb0bf}
+.mkweight>span{min-width:14px;text-align:right;opacity:.75}
+.mkweight input{width:46px;min-height:28px;text-align:center;background:#101820;color:#e8eef5;border:1px solid var(--line2);border-radius:6px;padding:2px 4px;font:inherit}
+.mkweight input:focus{outline:none;border-color:var(--accent2,#009dff)}
+.mkweights .hint{flex-basis:100%;margin:0}
+/* 前置要求 / 安装说明 */
+.mkneed{margin:10px 0;padding:10px 12px;border:1px solid #f3b95855;border-left:3px solid #f3b958;border-radius:8px;background:#231c10;font-size:12.5px;line-height:1.65}
+.mkneed ol{margin:6px 0 6px 18px;padding:0}
+.mkneed li{margin:3px 0}
+.mkneed code{background:#101820;border:1px solid var(--line2);border-radius:4px;padding:1px 4px;font-size:11.5px;word-break:break-all}
+.mkneed a{color:var(--accent2,#009dff)}
+.mkneed .mkneedtip{opacity:.75}
+/* 工程：条目列表（按类型分组） */
+.mkitems{display:flex;flex-direction:column;gap:2px;margin:8px 0;max-height:280px;overflow:auto;border:1px solid var(--line2);border-radius:8px;background:#141d26;padding:6px}
+.mkigrp{font-size:11px;letter-spacing:.04em;opacity:.72;padding:6px 6px 2px;position:sticky;top:0;background:#141d26}
+.mki{display:flex;align-items:center;gap:8px;padding:7px 8px;border-radius:6px;cursor:pointer;font-size:13px;min-height:38px}
+.mki:hover{background-image:linear-gradient(var(--c-hover),var(--c-hover))}   /* 第 141 轮：旧 #1c2833 → 原版悬停叠层 */
+.mki.on{background:#123123;box-shadow:inset 0 0 0 1px #4bc29266}
+.mki .mkin{min-width:18px;text-align:right;opacity:.55;font-size:11px}
+.mki .mkiname{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mki code{font-size:11px;opacity:.6}
+@media (max-width:720px){.mkitems{max-height:220px}.mki{min-height:42px}}
+/* ---- 表单 ---- */
+.mkrow{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:flex-end;margin-bottom:9px}
+.mkrow label{display:flex;flex-direction:column;gap:3px;font-size:11px;color:var(--fg3)}
+.mkrow label.mkwide{flex:1 1 100%}
+.mkrow .tbtn{min-width:122px;background:#101820}
+.mkn{width:76px!important;min-width:76px!important}
+.mkck{flex-direction:row!important;align-items:center;gap:6px;color:var(--fg2)!important;font-size:12px!important}
+.mksoul{flex-direction:column;align-items:flex-start;gap:4px;margin-top:10px;padding:9px 10px;background:#16202a;
+  border:1px dashed #3d5261;border-radius:9px}
+.mkbtnrow{display:flex;flex-wrap:wrap;gap:8px;margin-top:9px}
+.mkbtnrow .btn{min-height:36px}
+.mklua{width:100%;min-height:190px;background:#0b1118;color:#cfe3ef;border:1px solid var(--line2);border-radius:9px;
+  padding:10px 11px;font-family:var(--mono);font-size:11.5px;line-height:1.6;white-space:pre;overflow:auto;
+  box-shadow:inset 0 2px 10px #000a}
+.mkfile{display:flex;flex-direction:column;gap:3px}
+.hint.ok{color:#7ee0a8}
+@media (hover:none){
+  .mkcell{min-height:42px}
+  .mkfx .tbtn,.mkfx .mkx{min-height:38px}
+  .mkpreset{min-height:40px;display:flex;align-items:center}
+  .mkhchip{min-height:36px;display:inline-flex;align-items:center}
+}
+.scrowhead{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.scrowhead>span{font-size:13px;color:#fff;text-shadow:var(--g-txt);letter-spacing:.5px}
+.scrowhead>em{font-style:normal;font-size:11.5px;color:var(--c-jgrey);flex:1 1 120px;min-width:0}
+.scrowhead .btn{font-size:12px;padding:5px 10px;min-height:30px}
+/* padding-top 是给「卡图上方的按钮条」留的位置：条挂在牌上方 3~25px，
+   不留出来的话它会盖住上一排的表头按钮（用户报的：手牌那排的按钮压住了「＋ 加牌」）。 */
+.scrail{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:center;min-height:70px;padding-top:42px}
+/* 宽松排法：不叠、不弧，每张牌左上角的点数与花色完整可见 */
+.scrail.wide .sctile{margin-right:10px !important;transform:none !important}
+.scrail.wide .sctile:hover{transform:translateY(-7px) scale(1.03) !important}
+.scrail.wide .sctile.sel{transform:translateY(-19px) !important}
+.scrail.wide .sctile.on{transform:translateY(-19px) !important}
+.scrail.wide .sctile.sel:hover,.scrail.wide .sctile.on:hover{transform:translateY(-19px) scale(1.03) !important}
+/* 描述里的动态值占位符（#1# #2#）高亮出来，和输入框对得上 */
+.scjdesc{background:#2b3437;border-radius:6px;padding:6px 8px;margin:0 0 7px}
+.scjdesc .ln{font-size:11.5px;line-height:1.7;color:#dfe7ee}
+.scjdesc .ph{color:var(--c-money);font-weight:700}
+.scrail .scempty{font-size:12px;color:#8b9aa0;padding:18px 2px}
+.sctile{position:relative;cursor:pointer;border-radius:var(--g-r);line-height:0;margin-right:-20px;
+  /* --ay / --ar 是每张牌自己的弧形偏移与角度（JS 按原版公式算好塞进来） */
+  transform:translateY(var(--ay,0px)) rotate(var(--ar,0deg));
+  transform-origin:50% 100%;
+  transition:transform .12s,box-shadow .12s,filter .12s}
+.sctile:last-child{margin-right:0}
+.sctile canvas{display:block;border-radius:var(--g-r);box-shadow:0 4px 0 rgba(0,0,0,.3)}
+.scrail .scc canvas{width:71px;height:95px}
+.scrail .scj canvas{width:71px;height:95px}
+/* 原版悬停只是把牌放大 5%（0.95 → 1.00），不抬起；抬起是「选中」才有的 */
+.sctile:hover{transform:translateY(calc(var(--ay,0px) - 7px)) rotate(var(--ar,0deg)) scale(1.05);z-index:200 !important}
+/* 原版里「打出去」的牌是原地抬起一截（不是跳到最后），底部再补一块桌面色，免得露出压着的牌 */
+.sctile.sel{transform:translateY(calc(var(--ay,0px) - 19px)) rotate(var(--ar,0deg))}
+.sctile.sel canvas{box-shadow:0 8px 0 rgba(0,0,0,.3)}
+.sctile.on{transform:translateY(calc(var(--ay,0px) - 19px)) rotate(var(--ar,0deg));z-index:210 !important}
+.sctile.sel:hover,.sctile.on:hover{transform:translateY(calc(var(--ay,0px) - 19px)) rotate(var(--ar,0deg)) scale(1.05)}
+.sctile.on canvas{box-shadow:0 4px 0 rgba(0,0,0,.3),0 0 0 3px var(--c-red)}
+/* 第 169 轮：得分计算器卡位 `.sctile` 也没有 :active 按压反馈（和 165 轮给 .cell 补的一样）——
+   按下去缩一点，保留手牌弧形 --ay/--ar、hover 的抬起高度（选中的 -19px 用 sel/on:active 保住） */
+.sctile:active{transform:translateY(calc(var(--ay,0px) - 7px)) rotate(var(--ar,0deg)) scale(.97)}
+.sctile.sel:active,.sctile.on:active{transform:translateY(calc(var(--ay,0px) - 19px)) rotate(var(--ar,0deg)) scale(.97)}
+.sctile.todo{filter:grayscale(.7) brightness(.75)}
+.sctile .scbadge{position:absolute;left:0;right:0;bottom:-1px;font-size:9.5px;line-height:1.5;text-align:center;color:#dfe7ee;
+  background:#1b2225e6;border-radius:0 0 var(--g-r) var(--g-r);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 2px}
+.sctile .scred{position:absolute;top:2px;right:2px;background:var(--c-red);color:#2b0b0b;font-size:9.5px;border-radius:4px;padding:0 3px;font-style:normal}
+/* 卡图上的小按钮（重做）：
+   以前是 top:-30px 再加 24px 的 padding 当"透明桥"，那条深色桥看着像按钮其实点不到、
+   还盖住牌顶 14px —— 指针判定就是这么被误导的。现在：条只有按钮那么高、不吃指针（只有按钮吃），
+   按钮自己做悬停 / 按下 / 聚焦反馈。 */
+/* 用 opacity 而不是 display 控制显隐：display:none 里的按钮按 Tab 也聚焦不到，
+   于是 :focus-within 永远触发不了（键盘用户根本叫不出这排按钮）。opacity:0 的元素照样能聚焦。 */
+.sctile .scmv{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);margin-bottom:3px;display:flex;gap:4px;z-index:260;
+  opacity:0;pointer-events:none;transition:opacity .12s}
+.sctile:hover .scmv,.sctile:focus-within .scmv,.sctile.sel .scmv,.sctile.on .scmv{opacity:1}
+.sctile:hover .scmv button,.sctile:focus-within .scmv button,.sctile.sel .scmv button,.sctile.on .scmv button{pointer-events:auto}
+.sctile .scmv.atstart{left:0;transform:none}
+.sctile .scmv.atend{left:auto;right:0;transform:none}
+/* 隐形"过桥"：条在牌上方 27px 处，鼠标从牌面往上移的途中会经过一段空白（条本身不吃指针）。
+   没有这块透明命中区的话，指针一离开牌面 :hover 就断了，条会在你够到按钮之前淡掉 —— 点不到。
+   它只是一块透明的命中区，没有任何视觉，所以不会像以前那条深色"桥"那样误导人。 */
+.sctile::after{content:'';position:absolute;left:0;right:0;bottom:100%;height:28px}
+.sctile .scmv button{
+  min-width:24px;min-height:22px;padding:0 5px;font-size:12px;line-height:1;
+  border:1px solid #6d8188;border-radius:5px;background:#232c2f;color:#fff;cursor:pointer;
+  box-shadow:0 2px 0 rgba(0,0,0,.35);transition:background .1s,transform .1s,border-color .1s,color .1s}
+.sctile .scmv button:hover{background:var(--c-red);border-color:#ffffff66;transform:translateY(-1px)}
+.sctile .scmv button:active{background:#c94a42;transform:translateY(1px)}
+.sctile .scmv button:focus-visible{outline:2px solid var(--c-money);outline-offset:1px}
+/* 触屏 / 平板：按钮按手指尺寸放大，行距也跟着加；悬停态在触屏上由「点一下」触发 */
+@media (hover:none){
+  .sctile .scmv button{min-width:32px;min-height:30px;font-size:14px}
+  .sctile::after{height:36px}
+  .scrail{padding-top:48px}
+}
+/* 角标不吃指针：命中判定永远落在牌本身，不会再出现"看着在牌上、其实点在角标上" */
+.sctile .scbadge,.sctile .scred{pointer-events:none}
+/* 选中标记：原版的红色小三角（get_chosen_triangle_from_rect），会轻轻弹 */
+.sctile.sel::before{
+  content:'';position:absolute;left:50%;top:-9px;margin-left:-4px;width:0;height:0;
+  border:4px solid transparent;border-top:0;border-bottom:7px solid var(--c-red);
+  animation:gchosen 1.4s linear infinite
+}
+
+/* —— 播放条 / 账目 —— */
+.scplay{display:flex;align-items:center;gap:7px;flex-wrap:wrap;background:var(--c-black);border-radius:var(--g-r);padding:8px 12px;box-shadow:0 0 0 2px var(--c-uidark)}
+.scplay .btn{font-size:12.5px;padding:5px 11px;min-height:32px}
+.scplay input[type=range]{flex:1 1 160px;min-width:120px;accent-color:var(--c-blue)}
+.scstepn{font-size:12.5px;color:#fff;font-variant-numeric:tabular-nums}
+.scnow{font-size:12.5px;color:var(--c-money);flex:1 1 100%;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sclog{border-radius:var(--g-r);background:#2b3437;overflow:hidden;box-shadow:0 0 0 2px var(--c-uidark)}
+/* 账目在手机上别把页面撑得老长：限高 + 框内滚动（details 本身就是容器） */
+.sclog[open]{max-height:min(44vh,460px);overflow:auto;overscroll-behavior:contain}
+.sclog summary{cursor:pointer;padding:8px 12px;font-size:12.5px;color:#fff;list-style:none;text-shadow:var(--g-txt)}
+.sclog summary::-webkit-details-marker{display:none}
+.sclog summary::before{content:'▸ ';color:var(--c-jgrey)}
+.sclog[open] summary::before{content:'▾ '}
+.scline{display:flex;justify-content:space-between;gap:10px;padding:5px 12px;font-size:12px;border-top:1px solid #3d494c;cursor:pointer}
+.scline span{color:#dfe7ee;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.scline i{font-style:normal;color:var(--c-jgrey);white-space:nowrap;font-variant-numeric:tabular-nums}
+.scline:hover{background-image:linear-gradient(var(--c-hover),var(--c-hover))}
+.scline.on{background:#4a1414;box-shadow:inset 3px 0 0 var(--c-red)}
+.scline.on span{color:#fff}
+.scline.base span{color:#fff}
+.scline.x i{color:var(--c-blue)}
+.scline.joker i{color:var(--c-green)}
+.scline.ed i{color:var(--c-purple)}
+.scline.manual i{color:var(--c-money)}
+.scline.note i{display:none}
+.scwarn{border-radius:var(--g-r);background:#3a2f14;padding:10px 12px;font-size:12px;color:#f0d79c;box-shadow:0 0 0 2px #7a6430}
+.scwarn b{display:block;margin-bottom:5px;color:var(--c-money)}
+.scwarn em{font-style:normal;color:#bda67e}
+.scwarn div{margin-top:3px}
+.scfoot{font-size:11.5px;color:var(--fg3);line-height:1.8;padding:2px 2px 8px}
+.scfoot code{font-family:var(--mono);background:#232c2e;padding:1px 5px;border-radius:4px}
+
+/* ---------- 卡牌选择器：照原版的「收藏」页（create_UIBox_generic_options） ---------- */
+.scpick{position:fixed;inset:0;z-index:300;background:#0d1214cc;display:flex;align-items:center;justify-content:center;padding:14px}
+.scpickpanel{
+  width:min(1080px,100%);max-height:min(88vh,900px);display:flex;flex-direction:column;min-height:0;overflow:hidden;
+  background:var(--c-jgrey);border-radius:var(--g-r2);padding:4px;box-shadow:0 8px 0 rgba(0,0,0,.35)
+}
+.scpickpanel>.scpicktop,.scpickpanel>.scpickcols{background:var(--c-lblack)}
+.scpicktop{
+  display:flex;align-items:center;gap:10px;flex-wrap:wrap;border-radius:var(--g-r) var(--g-r) 0 0;padding:9px 12px
+}
+.scpicktop>b{font-size:15px;color:#fff;text-shadow:var(--g-txt);letter-spacing:.5px}
+.scpickhint{font-size:11.5px;color:#e3e9ee;flex:1 1 200px;min-width:0}
+.scpickcount{font-size:11.5px;color:var(--c-jgrey)}
+.scpickcount b{color:#fff}
+#scPickDone{margin-left:auto}
+.scpickcols{display:grid;grid-template-columns:150px minmax(0,1fr);border-radius:0 0 var(--g-r) var(--g-r);overflow:hidden;min-height:0;flex:1 1 auto}
+.scpickcats{display:flex;flex-direction:column;gap:6px;padding:10px 10px 12px;background:#43565a}
+.scpickcat{
+  border:0;border-radius:var(--g-r);padding:9px 8px;font:inherit;font-weight:700;font-size:12.5px;color:#fff;
+  background:var(--c-red);box-shadow:var(--g-shadow);cursor:pointer;position:relative;text-shadow:var(--g-txt)
+}
+.scpickcat:hover{background-image:linear-gradient(var(--c-hover),var(--c-hover))}
+.scpickcat:active{transform:scale(.985)}
+.scpickcat.on{background:var(--c-blue)}
+.scpickcat.on::before{
+  content:'';position:absolute;left:-9px;top:50%;margin-top:-5px;width:0;height:0;
+  border:5px solid transparent;border-left:0;border-right:7px solid var(--c-red);
+  animation:gchosenv 1.4s linear infinite
+}
+@keyframes gchosenv{0%,100%{transform:translateX(0)}50%{transform:translateX(-1.5px)}}
+.scpickmain{display:flex;flex-direction:column;min-width:0;min-height:0;background:#3b4b4f}
+.scpickfilter{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 12px 6px}
+.scpickfilter input{
+  flex:1 1 200px;min-width:120px;font:inherit;font-size:13px;color:#fff;background:#2b3437;
+  border:0;border-radius:var(--g-r);padding:7px 10px;min-height:34px;box-shadow:inset 0 2px 0 rgba(0,0,0,.25)
+}
+.scpickfilter input::placeholder{color:#9fb0b6}
+.scpicksuits{display:flex;gap:5px}
+.scpicksuit{
+  border:0;border-radius:var(--g-r);font:inherit;font-size:12.5px;font-weight:700;color:#fff;cursor:pointer;
+  background:var(--c-lblack);box-shadow:var(--g-emboss);padding:6px 10px;min-height:32px
+}
+.scpicksuit.on{background:var(--c-orange)}
+.scpickgrid{
+  flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;display:grid;gap:12px 10px;padding:8px 12px 16px;
+  grid-template-columns:repeat(auto-fill,minmax(78px,1fr));align-content:start
+}
+.scpkempty{grid-column:1/-1;color:#c3ccd1;font-size:12.5px;padding:20px 2px}
+.scpkcell{
+  border:0;background:none;padding:0;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;
+  position:relative;transition:transform .12s
+}
+.scpkcell:hover{transform:translateY(-9px)}
+.scpkcell:active{transform:translateY(-9px) scale(.97)}
+.scpkart{position:relative;display:block;width:71px;height:95px;border-radius:var(--g-r);line-height:0}
+.scpkart canvas{display:block;border-radius:var(--g-r);box-shadow:0 4px 0 rgba(0,0,0,.3)}
+.scpkph{display:block;width:71px;height:95px;border-radius:var(--g-r);background:#2b3437}
+.scpkname{
+  font-size:10.5px;color:#fff;text-shadow:var(--g-txt);max-width:82px;overflow:hidden;
+  text-overflow:ellipsis;white-space:nowrap;text-align:center
+}
+.scpkmod{position:absolute;top:-2px;right:-2px;font-size:9px;padding:0 4px;border-radius:8px;background:var(--c-purple);color:#fff}
+.scpkcell.just::after{
+  content:'';position:absolute;inset:-6px -4px;border-radius:10px;box-shadow:0 0 0 3px var(--c-green);
+  animation:gjuice .4s ease-out;pointer-events:none
+}
+@media(max-width:700px){
+  .scrail .scc canvas{width:58px;height:78px}
+  .scrail .scj canvas{width:54px;height:73px}
+  .scchips b,.scmult b{font-size:24px}
+  .scchips,.scmult{min-width:70px;min-height:40px;padding:2px 9px}
+  .scscore b{font-size:20px}
+  .scpickcols{grid-template-columns:minmax(0,1fr)}
+  .scpickcats{flex-direction:row;overflow-x:auto;padding:8px}
+  .scpickcat.on::before{display:none}
+  .scpickgrid{grid-template-columns:repeat(auto-fill,minmax(66px,1fr))}
+  .scpkname{max-width:70px}
+}
+
+/* ---------- status ---------- */
+#status{
+  flex:0 0 auto;display:flex;align-items:center;gap:14px;padding:5px 14px;background:#0d1319;
+  border-top:1px solid var(--line);font-size:11px;color:var(--fg3);white-space:nowrap;overflow-x:auto
+}
+#status b{color:var(--fg2);font-weight:600}
+/* 「回到工具箱」：只在挂在上层站点里时出现，放在状态栏最左边，低调但找得到 */
+#status .homebtn{
+  color:var(--fg2);text-decoration:none;border:1px solid var(--line);border-radius:6px;
+  padding:1px 8px;font-size:10.5px;background:#131c24;flex:0 0 auto
+}
+#status .homebtn:hover{color:var(--accent);border-color:var(--accent);background:var(--c-lblack)}   /* 第 155 轮：旧 #12352b 绿 → 原版色 */
+#toast{
+  position:fixed;bottom:40px;left:50%;transform:translateX(-50%) translateY(20px);opacity:0;pointer-events:none;
+  background:#12352b;border:1px solid var(--accent);color:var(--accent);padding:9px 18px;border-radius:20px;
+  font-size:12.5px;transition:.25s;z-index:100;box-shadow:0 8px 30px #000a
+}
+#toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+.empty-note{padding:50px 20px;text-align:center;color:var(--fg3)}
+kbd{background:var(--c-lblack);border:0;border-bottom:2px solid var(--c-grey);border-radius:var(--g-r);padding:0 5px;font-family:var(--mono);font-size:11px}
+
+/* ---------- touch devices: bigger targets ---------- */
+@media(pointer:coarse){
+  .btn,.tbtn{min-height:36px;padding:8px 12px;font-size:12.5px}
+  .pick{min-height:38px;padding:5px 10px}
+  .cat{padding-top:11px;padding-bottom:11px;font-size:14px}
+  .cell{padding:10px 8px 9px}
+  select.tbtn{min-height:36px}
+}
+@media(max-width:1100px){
+  #detail{width:340px}
+  /* Phones: stack everything, pin ONLY a short preview bar, and send the details / export /
+     animation sections to the bottom so the pickers are never covered. */
+  .forge{display:flex;flex-direction:column;gap:10px}
+  .forge .preview{display:contents}
+  .forge .pvtop{
+    order:0;position:sticky;top:0;z-index:9;display:flex;align-items:center;gap:10px;text-align:left;
+    background:#131c24;border:1px solid var(--line);border-radius:10px;padding:8px 10px;box-shadow:0 8px 16px #0009
+  }
+  .forge .pvtop .pvhead{display:none}
+  .forge .pvtop .pvbox{padding:5px!important;margin:0;flex:0 0 auto;transition:.15s}
+  .forge .pvtop .pvnow{margin:0;text-align:left;flex:1 1 auto;min-width:0;-webkit-line-clamp:4;font-size:11.5px;color:var(--fg2)}
+  .forge .pvtop::after{content:'⤢';color:var(--fg3);font-size:12px;flex:0 0 auto}
+  .forge .pvtop.zoom .pvbox{padding:10px!important}
+  .forge .pvtop.zoom .pvbox canvas{width:190px!important}
+  .forge .preview > .opt{order:4}
+  .forge .opts{order:3;grid-template-columns:1fr}
+  .forgenav{position:static;padding:2px 0 8px;overflow-x:auto;flex-wrap:nowrap}
+  .forgenav .nv{flex:0 0 auto}
+  .forgenav .nvsep{display:none}
+  .opt h4{padding:11px 12px}
+  .opt h4 .ocur{max-width:44%}
+}
+/* ---------- phones / small tablets ---------- */
+@media(max-width:900px){
+  #topbar{padding:8px 10px;gap:8px;row-gap:6px}
+  #logo b{font-size:14px}
+  #logo span{display:none}
+  #navToggle{display:inline-flex}
+  #searchWrap{order:5;flex-basis:100%;min-width:0}
+  .tbtools{order:6;width:100%;flex-wrap:nowrap;overflow-x:auto;gap:6px;padding-bottom:2px;scrollbar-width:none}
+  .tbtools::-webkit-scrollbar{display:none}
+  .tbtools>*{flex:0 0 auto}
+  .tbtools .slider input[type=range]{width:70px}
+  #main{position:relative}
+  #sidebar{
+    position:fixed;left:0;top:0;bottom:0;width:min(82vw,304px);z-index:60;
+    transform:translateX(-102%);transition:transform .24s ease;padding-top:calc(14px + env(safe-area-inset-top));
+    padding-bottom:calc(24px + env(safe-area-inset-bottom));
+    box-shadow:6px 0 26px #000a;border-right:1px solid var(--line2);overscroll-behavior:contain
+  }
+  body.nav-open #sidebar{transform:none}
+  body.nav-open{overflow:hidden}
+  #detail{
+    width:min(94vw,430px);position:fixed;right:0;top:0;bottom:0;z-index:60;
+    transform:translateX(102%);transition:transform .24s ease;
+    box-shadow:-6px 0 26px #000a;overscroll-behavior:contain;
+    padding-bottom:calc(40px + env(safe-area-inset-bottom))
+  }
+  body.detail-open #detail{transform:none}
+  body.detail-open{overflow:hidden}
+  #detailClose{display:inline-flex}
+  #content{padding:10px 10px 96px}
+  .grid{grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
+  .grid.small{grid-template-columns:repeat(auto-fill,minmax(78px,1fr))}
+  .grid.large{grid-template-columns:repeat(auto-fill,minmax(126px,1fr));gap:10px}
+  .listhead h2{font-size:14px}
+  .listhead .sub{font-size:11px}
+  .opt{padding:10px 8px}
+  .chips{gap:6px}
+  .forge .preview{padding:12px}
+  .dhead{padding:12px 14px 10px}
+  .dhead h3{font-size:15px}
+  .sect{padding:11px 14px}
+  #status{font-size:10.5px;gap:10px;padding:4px 10px}
+  #toast{left:12px;right:12px;transform:translateY(20px);text-align:center}
+  #toast.on{transform:translateY(0)}
+  .atabody{max-height:60vh}
+}
+@media(max-width:420px){
+  .grid{grid-template-columns:repeat(auto-fill,minmax(88px,1fr))}
+  .btn,.tbtn{font-size:12px;padding:7px 10px}
+}
+
+/* ---------- mod import ---------- */
+.modsview{display:flex;flex-direction:column;gap:12px;padding:14px 16px 44px;max-width:940px}
+.modsview h2{margin:0;font-size:16px;font-weight:600}
+.modsview .lead{margin:0;font-size:12.5px;line-height:1.75;color:var(--fg3)}
+.modsview .lead b{color:var(--fg)}
+.modsview code{font-family:var(--mono);font-size:11.5px;background:#0d1319;border:1px solid var(--line);border-radius:4px;padding:0 4px}
+.modsview .glabel{font-size:11px;text-transform:uppercase;letter-spacing:.09em;color:var(--fg3);margin-top:4px}
+.drop{
+  border:1.5px dashed var(--line2);border-radius:12px;padding:20px 18px 18px;text-align:center;
+  background:var(--c-black);transition:.15s   /* 第 131 轮（gpt-6.3-astra）：旧蓝黑渐变 → 原版色；虚线保留（拖放区语义） */
+}
+.drop.over{border-color:var(--accent);background:var(--c-lblack);box-shadow:inset 0 0 0 1px #4bc29255}   /* 第 131 轮：悬停底色 → --c-lblack */
+.drop .big{font-size:26px;line-height:1;color:var(--accent);opacity:.85}
+.drop .t{font-size:13px;margin-top:9px}
+.drop .s{font-size:11.5px;color:var(--fg3);margin-top:5px}
+.dropbtns{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:13px}
+.modlist{display:flex;flex-direction:column;gap:10px}
+.modcard{border:0;border-radius:var(--g-r);background:var(--c-set);padding:11px 13px}   /* 第 131 轮：旧蓝黑渐变 → 原版色 var(--c-set)；去细描边 */
+.modcard .mh{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.modcard .mh b{font-size:13.5px}
+.modcard .mh .mid{font-family:var(--mono);font-size:11px;color:var(--fg3)}
+.modcard .mh .sp{flex:1;min-width:6px}
+.modcard .meta{font-size:11.5px;color:var(--fg3);margin-top:7px;display:flex;gap:14px;flex-wrap:wrap}
+.modcard .meta b{color:var(--fg2)}
+.modwarns{margin-top:8px;font-size:11.5px;line-height:1.6;color:#f3b958;background:#2a2312;border:1px solid #4a3c17;border-radius:6px;padding:7px 9px}
+.modlog{font-family:var(--mono);font-size:11px;color:var(--fg3);white-space:pre-wrap;word-break:break-word;max-height:190px;overflow:auto;border:1px solid var(--line);border-radius:var(--radius);padding:9px 11px;background:#0b0d11}
+.modlog .ok{color:#7fe0a0}.modlog .bad{color:#ff8b8b}.modlog .warn{color:#f3b958}
+/* full-page hint while a folder / zip is dragged over the window */
+body.dropping::after{
+  content:'松开即可导入 mod（文件夹或 zip）';position:fixed;inset:0;z-index:200;pointer-events:none;
+  display:flex;align-items:center;justify-content:center;
+  background:#0b1119ee;color:var(--accent);font-size:17px;font-weight:600;
+  box-shadow:inset 0 0 0 3px var(--accent)
+}
+.cell .modtag{
+  position:absolute;top:5px;right:5px;font-size:9px;letter-spacing:.4px;padding:1px 5px;border-radius:9px;
+  background:#2b2140;border:1px solid var(--purple);color:#cbb8ee
+}
+@media(max-width:900px){
+  .modsview{padding:12px 10px 100px}
+  .drop{padding:16px 12px}
+}
+
+/* ============================================================================
+   原版样式层 —— 每条都能在游戏源码里对上号
+   · 调色板：globals.lua 的 G.C（每个变量后面标了游戏里的名字）
+   · 圆角：UIElement:draw_pixellated_rect 的 4*res ≈ 3.2 设计像素；本站一张牌 71px
+     = 游戏里 41 设计像素，所以换算过来 ≈ 6px
+   · 描边：原版几乎不用 stroke，而是「浅色盒子垫在深色盒子后面」（create_UIBox_generic_options）
+   · 阴影：rgba(0,0,0,.3)，向下偏 1.5 设计像素 ≈ 4px（Moveable.shadow_parrallax）
+   · 悬停：G.C.UI.HOVER = #00000055 叠一层（UIElement:draw_self）
+   · 按下：scale(0.985)；点击/悬停的弹跳：Moveable:juice_up（0.4s，50.8rad/s 正弦衰减）
+   · 选中：按钮外侧一个会轻轻上下弹的红色三角（get_chosen_triangle_from_rect）
+   ==========================================================================*/
+:root{
+  --c-black:#374244;    /* G.C.BLACK     面板底 */
+  --c-lblack:#4f6367;   /* G.C.L_BLACK   二级底/对话框内板 */
+  --c-grey:#5f7377;     /* G.C.GREY      对话框背景 */
+  --c-jgrey:#bfc7d5;    /* G.C.JOKER_GREY 最常用的描边色 */
+  --c-red:#fe5f55;      /* G.C.RED / MULT */
+  --c-blue:#009dff;     /* G.C.BLUE / CHIPS */
+  --c-green:#4bc292;    /* G.C.GREEN */
+  --c-orange:#fda200;   /* G.C.ORANGE    返回/小按钮的主色 */
+  --c-imp:#ff9a00;      /* G.C.IMPORTANT 强调数字 */
+  --c-gold:#eac058;     /* G.C.GOLD */
+  --c-money:#f3b958;    /* G.C.MONEY */
+  --c-purple:#8867a5;   /* G.C.PURPLE */
+  --c-set:#424e54;      /* G.C.SET.*     收藏页的动态底色 */
+  --c-uidark:#22222233; /* G.C.UI.TRANSPARENT_DARK */
+  --c-uiline:#d8d8d8;   /* G.C.UI.OUTLINE_LIGHT */
+  --c-hover:#00000055;  /* G.C.UI.HOVER */
+  --g-r:6px;            /* 4*res 换算 */
+  --g-shadow:0 4px 0 rgba(0,0,0,.3);      /* shadow = true */
+  --g-emboss:0 2px 0 rgba(0,0,0,.28);     /* emboss = 0.05 */
+  --g-txt:0 2px 0 rgba(0,0,0,.3);         /* DynaText shadow */
+  --pixui:var(--pix,"Cascadia Mono"),Consolas,"Microsoft YaHei","PingFang SC",system-ui,sans-serif;
+  /* 语义变量：整站跟着原版走 —— 第 123 轮：改成引用原版色变量（--c-*），不再硬编码同一批色值 */
+  --bg:#2f3a3d; --bg2:var(--c-black); --bg3:var(--c-set);
+  --line:var(--c-lblack); --line2:var(--c-grey);
+  --fg:#ffffff; --fg2:#dfe7ee; --fg3:#a9b6bb;
+  --accent:var(--c-orange); --accent2:var(--c-blue); --red:var(--c-red); --money:var(--c-money);
+  --purple:var(--c-purple); --blue:var(--c-blue); --green:var(--c-green); --orange:var(--c-orange);
+  --radius:6px;
+}
+body{background:
+  radial-gradient(1200px 700px at 12% -12%, #3b474a 0%, transparent 62%),
+  radial-gradient(900px 520px at 102% 4%, #3a4340 0%, transparent 58%),
+  var(--bg);
+  font-family:var(--pixui);}
+/* 原版所有 UI 文字都带一层向下 2px 的黑色投影 */
+#topbar,.tbtn,#tabs button,.cat,.btn,.sect h4,.listhead h2,#status{text-shadow:var(--g-txt)}
+::selection{background:#fda20055}
+
+/* ---- 按钮：UIBox_button（默认 RED、minh .9、r=.1、hover、shadow） ---- */
+.btn,.tbtn,.cat,.pick,.forgenav .nv,.scpk,.cat.on{
+  border:0;border-radius:var(--g-r);box-shadow:var(--g-shadow);
+  color:#fff;font-family:var(--pixui);font-weight:700;letter-spacing:.3px;
+  background:var(--c-lblack);transition:transform .06s;position:relative
+}
+.btn:hover,.tbtn:hover,.pick:hover,.forgenav .nv:hover,.scpk:hover{background-image:linear-gradient(var(--c-hover),var(--c-hover))}
+.btn:active,.tbtn:active,.cat:active,.pick:active,.scpk:active,.forgenav .nv:active{transform:scale(.985)}
+/* 第 120 轮（用户反馈“鼠标划过去没有变暗的反馈了”）：这里原来写的是 `background:` 简写 ——
+   它会重置 background-image，而这些规则又排在 .btn:hover 之后 → 把 hover 的深色叠层(hover)盖掉了。
+   改成 background-color 就不会清掉 background-image。 */
+.btn{background-color:var(--c-lblack)}
+.btn.primary{background-color:var(--c-blue)}          /* 游戏里的主按钮是「打出」的蓝 */
+.btn.warn,.btn.danger{background-color:var(--c-red)}
+.btn.orange{background-color:var(--c-orange)}
+.btn.gold{background-color:var(--c-gold);color:#3a2a06;text-shadow:none}
+.tbtn.on,.cat.on{background-color:var(--c-red)}
+/* 选中标记：红色的三角，会轻轻弹（get_chosen_triangle_from_rect，sin(REAL*9)） */
+.tbtn.on::before{
+  content:'';position:absolute;left:50%;top:-8px;width:0;height:0;margin-left:-4px;
+  border:4px solid transparent;border-top:0;border-bottom:7px solid var(--c-red);
+  animation:gchosen 1.4s linear infinite
+}
+/* 竖排的列表用「左边」那个三角（原版 get_chosen_triangle_from_rect 的 vert 分支） */
+.cat.on::before{
+  content:'';position:absolute;left:-9px;top:50%;margin-top:-5px;width:0;height:0;
+  border:5px solid transparent;border-left:0;border-right:7px solid var(--c-red);
+  animation:gchosenv 1.4s linear infinite
+}
+@keyframes gchosen{0%,100%{transform:translateY(0)}50%{transform:translateY(1.5px)}}
+/* juice：Moveable:juice_up 的手感（0.4s 弹一下） */
+/* 第 156 轮（gpt-6.3-astra：逐项对照原版 moveable.lua 的 juice_up）：
+   原版公式 scale = 1 + amount*sin(50.8*t)*max(0,(1-t/T)^3)，rotate = r_amt*sin(40.8*t)*max(0,(1-t/T)^2)，
+   T=0.4s、amount=0.4、r_amt=±0.6*amount。下面 25 个采样点由该公式算出来（初始 0.76 是原版 juice_up 里 VT.scale=1-0.6*amount 的起始压扁）。 */
+@keyframes gjuice{
+  0%{transform:scale(.76) rotate(0deg)} 4%{transform:scale(1.257) rotate(7.70deg)} 8%{transform:scale(1.311) rotate(11.23deg)}
+  12%{transform:scale(1.176) rotate(9.86deg)} 16%{transform:scale(0.974) rotate(4.91deg)} 20%{transform:scale(0.837) rotate(-1.07deg)}
+  24%{transform:scale(0.827) rotate(-5.56deg)} 28%{transform:scale(0.916) rotate(-7.06deg)} 32%{transform:scale(1.027) rotate(-5.55deg)}
+  36%{transform:scale(1.090) rotate(-2.23deg)} 40%{transform:scale(1.083) rotate(1.20deg)} 44%{transform:scale(1.033) rotate(3.37deg)}
+  48%{transform:scale(0.982) rotate(3.72deg)} 52%{transform:scale(0.960) rotate(2.56deg)} 56%{transform:scale(0.968) rotate(0.75deg)}
+  60%{transform:scale(0.991) rotate(-0.79deg)} 64%{transform:scale(1.008) rotate(-1.52deg)} 68%{transform:scale(1.012) rotate(-1.40deg)}
+  72%{transform:scale(1.008) rotate(-0.79deg)} 76%{transform:scale(1.001) rotate(-0.13deg)} 80%{transform:scale(0.998) rotate(0.26deg)}
+  84%{transform:scale(0.998) rotate(0.32deg)} 88%{transform:scale(0.999) rotate(0.19deg)} 92%{transform:scale(1.000) rotate(0.06deg)}
+  96%{transform:scale(1.000) rotate(0.00deg)} 100%{transform:scale(1.000) rotate(0.00deg)}
+}
+/* linear：关键帧本身已经是一条采样好的曲线，再用 ease-out 会变成二次缓动 */
+.juice{animation:gjuice .4s linear}
+
+/* ---- HUD 面板：UIBox_dyn_container（半透明外圈 + #374244 面板） ---- */
+#topbar,#sidebar,#status,.sect,.opt,.listhead,.modcard,.scbar,.scrailbox,.scplay,.scpickers{
+  background:var(--c-black);border:0;border-radius:var(--g-r);
+  box-shadow:0 0 0 2px var(--c-uidark)
+}
+#topbar{background:linear-gradient(180deg,#3d4a4d,#374244)}
+/* ---- 对话框：create_UIBox_generic_options（#bfc7d5 外框 → #4f6367 内板） ---- */
+.gdialog{background:var(--c-jgrey);border-radius:9px;padding:3px;box-shadow:var(--g-shadow)}
+.gdialog>.gin{background:var(--c-lblack);border-radius:var(--g-r);padding:10px 12px}
+.gdialog .gtitle{font-weight:700;color:#fff;text-shadow:var(--g-txt)}
+
+/* ---- 卡位：游戏的卡牌手感（悬停抬起 + 点击 juice + 选中上浮） ---- */
+.cell,.sctile{transition:transform .12s,box-shadow .12s,filter .12s}/* 第 126 轮：旧的 `.cell.on{box-shadow:0 0 0 3px var(--c-red),0 8px 18px #0009}` 已删 ——
+   它被下面「收尾补丁」的 `.cell.on{box-shadow:0 0 0 2px var(--c-red),0 6px 0 rgba(0,0,0,.3)}` 完全覆盖（死声明）。 */
+.cell canvas{filter:drop-shadow(0 4px 0 rgba(0,0,0,.3))}
+.cell.on canvas{filter:drop-shadow(0 4px 0 rgba(0,0,0,.3)) drop-shadow(0 0 6px #fe5f5588)}
+
+
+/* ---- 收尾补丁：原版配方落地时的小修 ---- */
+:root{--g-r2:9px}
+.gdialog{border-radius:var(--g-r2)}
+.scstage{border-radius:var(--g-r2)}
+/* 主按钮的字是白的（游戏里 PLAY HAND 就是蓝底白字）；旧规则里有条 .btn.primary 把字染成主题色 */
+.btn.primary,.btn.warn,.btn.danger,.btn.orange{color:#fff}
+.btn.gold{color:#3a2a06}
+/* 图鉴里的卡位：底改成原版的深板色，选中时用游戏的红色三角而不是发光边框 */
+.cell{background:linear-gradient(180deg,#3d4a4d,#374244)}
+.cell.on{box-shadow:0 0 0 2px var(--c-red),0 6px 0 rgba(0,0,0,.3)}
+.cell.on::before{
+  content:'';position:absolute;left:50%;top:-8px;margin-left:-4px;width:0;height:0;z-index:3;
+  border:4px solid transparent;border-top:0;border-bottom:7px solid var(--c-red);
+  animation:gchosen 1.4s linear infinite
+}
+/* 原版收藏页的按钮配色：塔罗紫 / 星球青 / 幽灵蓝 / 优惠券橙 / 版本青绿（G.C.SECONDARY_SET） */
+.cat[data-cat="Tarot"]{background:#a782d1}
+.cat[data-cat="Planet"]{background:#13afce}
+.cat[data-cat="Spectral"]{background:#4584fa}
+.cat[data-cat="Voucher"]{background:#fd682b}
+.cat[data-cat="Edition"]{background:#4ca893}
+.cat[data-cat="Enhancement"]{background:#8389dd}
+.cat[data-cat="Joker"]{background:#708b91}
+/* 悬停说明框：照原版 G.UIDEF.card_h_popup —— 浅色外框 + 名字 + 描述白块（深色字） */
+.scpickpanel{position:relative}
+.scpicktip{
+  display:none;position:absolute;z-index:20;max-width:290px;pointer-events:none;
+  background:var(--c-jgrey);border-radius:8px;padding:3px;box-shadow:0 6px 0 rgba(0,0,0,.3)
+}
+.scpicktip>.scpicktipname{background:#7a9e9f;border-radius:6px 6px 0 0;padding:4px 8px;font-size:12.5px;font-weight:700;color:#fff;text-shadow:var(--g-txt)}
+.scpicktip>.ln{background:#f4f6f7;color:#4f6367;font-size:11.5px;line-height:1.5;padding:3px 8px;margin:0}
+.scpicktip>.ln:last-of-type{border-radius:0 0 6px 6px}
+.scpicktip .x,.scpicktip .ph{color:#4f6367;font-weight:700}
+.scpicktipmeta{background:#f4f6f7;border-radius:0 0 6px 6px;padding:3px 8px;font-size:10.5px;color:#6d7f83}
+/* ---- 选择器：滚动、已选反馈、撤销清单 ---- */
+.scpicktop{flex-wrap:wrap}
+.scpicktop .btn:disabled{opacity:.45;box-shadow:none;cursor:default}
+.scpicklog{
+  display:flex;gap:5px;flex-wrap:wrap;align-items:center;background:#3b4b4f;
+  padding:6px 12px;max-height:76px;overflow-y:auto;border-bottom:2px solid #37424433
+}
+.scpicklogempty{font-size:11.5px;color:#c3ccd1}
+.scpicklogchip{
+  border:0;border-radius:var(--g-r);background:var(--c-green);color:#12211a;font:inherit;font-size:11.5px;font-weight:700;   /* 第 149 轮：999px 胶囊→--g-r */
+  padding:3px 9px;cursor:pointer;box-shadow:var(--g-emboss);text-shadow:none
+}
+.scpicklogchip:hover{background-image:linear-gradient(var(--c-hover),var(--c-hover))}
+.scpkcell .scpkpick{
+  position:absolute;top:2px;right:2px;min-width:18px;height:18px;border-radius:9px;background:var(--c-green);color:#12211a;
+  font-size:11px;font-weight:700;line-height:18px;text-align:center;box-shadow:0 2px 0 rgba(0,0,0,.3)
+}
+.scpkcell.picked .scpkart canvas,.scpkcell.picked .scpkph{box-shadow:0 0 0 3px var(--c-green),0 4px 0 rgba(0,0,0,.3)}
+/* ---- 局面面板：原版算分读到的那些数值 ---- */
+.scenv,.scplays{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:6px 8px;padding-top:2px}
+.scplays{margin-top:8px;border-top:1px solid #3d494c;padding-top:8px}
+/* hidden 属性会被上面的 display:grid 盖住（UA 的 [hidden]{display:none} 优先级不够），
+   所以「牌型次数…」点下去看不出变化 —— 显式写一条。 */
+.scplays[hidden]{display:none}
+.scev{display:flex;flex-direction:column;gap:2px;font-size:11px;color:var(--c-jgrey)}
+.scev>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.scev input{
+  font:inherit;font-size:12.5px;font-weight:700;color:#fff;background:#2b3437;border:0;border-radius:var(--g-r);
+  padding:4px 7px;min-height:28px;box-shadow:inset 0 2px 0 rgba(0,0,0,.25);width:100%
+}
+.scev input:focus{outline:2px solid var(--c-orange)}
+.scevc{display:flex;align-items:center;gap:6px;font-size:11.5px;color:#dfe7ee;padding-top:14px}
+.scevc input{accent-color:var(--c-orange);width:16px;height:16px}
+
+/* ---- 小丑牌的记录值面板 ---- */
+.scjrulenote{font-size:11px;color:var(--c-jgrey);flex:1 1 160px;min-width:0}
+.scgrowbox{margin-top:8px;background:#313b3d;border-radius:var(--g-r);padding:8px 10px}
+.scgrowtitle{font-size:11.5px;color:var(--c-jgrey);margin-bottom:6px}
+.scgrowfs{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:6px 10px}
+.scgrowf{display:flex;align-items:center;gap:6px;font-size:11.5px;color:#dfe7ee}
+.scgrowf>span{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.scgrowf>em{font-style:normal;font-size:10px;color:#7d8d92}
+.scgrowf input,.scgrowf select{
+  font:inherit;font-size:12.5px;font-weight:700;color:#fff;background:#2b3437;border:0;border-radius:6px;
+  padding:4px 6px;min-height:28px;width:74px;box-shadow:inset 0 2px 0 rgba(0,0,0,.25)
+}
+/* 原生下拉在 Windows 上是白底：深色主题里必须显式给 option 上色，
+   否则选项列表白底白字，鼠标没指上去之前根本看不清。 */
+select{color-scheme:dark}
+select option{background:#374244;color:#f2f6f8}
+.scgrowf select{width:110px}
+.scgrowf input:focus,.scgrowf select:focus{outline:2px solid var(--c-orange)}
+/* 记录值角标 + 拖拽指示 */
+.sctile .scgrow{
+  position:absolute;left:50%;transform:translateX(-50%);top:-9px;background:var(--c-money);color:#2a2107;
+  font-size:10px;font-weight:700;font-style:normal;border-radius:5px;padding:0 4px;box-shadow:0 2px 0 rgba(0,0,0,.3);z-index:220
+}
+.sctile.focus canvas{box-shadow:0 4px 0 rgba(0,0,0,.3),0 0 0 3px var(--c-orange)}
+.sctile[draggable=true]{cursor:grab}
+.sctile.dropbefore::after,.sctile.dropafter::after{
+  content:'';position:absolute;top:-6px;bottom:-6px;width:3px;background:var(--c-orange);border-radius:2px
+}
+.sctile.dropbefore::after{left:-7px}
+.sctile.dropafter::after{right:-7px}
+/* ---- 播放条贴底 + 弹窗排版 ---- */
+/* 播放条贴窗口底部：以前点了播放还要往上滚才看得到动画，滚到的时候都播一半了 */
+.scplay{
+  position:sticky;bottom:0;z-index:40;
+  box-shadow:0 0 0 2px var(--c-uidark), 0 -6px 18px rgba(0,0,0,.35);
+  backdrop-filter:blur(2px)
+}
+.scplaymath{
+  display:flex;align-items:center;gap:5px;padding:2px 10px 2px 2px;border-right:2px solid #3d494c;margin-right:2px;
+  font-variant-numeric:tabular-nums
+}
+.scplaymath b{font-size:19px;line-height:1;text-shadow:var(--g-txt)}
+.scplaymath i{font-style:normal;font-size:13px;color:var(--c-jgrey)}
+.scplaymath .scpchips{color:#8fd4ff}
+.scplaymath .scpmult{color:#ff9d95}
+.scplaymath .scpscore{color:#93e7c4}
+
+/* 修改弹窗：点哪张改哪张，内容自己滚 */
+.scmodal .scpickpanel{max-height:min(86vh,760px)}
+.scpanelscroll{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;background:#3b4b4f;padding:12px}
+.scpanelfoot{display:flex;gap:8px;flex-wrap:wrap;background:var(--c-lblack);border-radius:0 0 var(--g-r) var(--g-r);padding:10px 12px}
+.scmodalcard{display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap}
+.scmodalart{flex:0 0 auto;line-height:0}
+.scmodalart canvas{display:block;border-radius:var(--g-r);box-shadow:0 4px 0 rgba(0,0,0,.3)}
+.scmodalcard .scpkrows{flex:1 1 320px;min-width:0}
+.scmodal .scpkrow>span{min-width:44px;color:#fff}
+.scmodal .scpk{background:#2b3437}
+.scmodal .scpk.on{background:var(--c-orange)}
+.scmodal .scgrowbox{background:#313b3d}
+@media(max-width:700px){
+  /* 手机竖屏：从底部整幅弹出，胶囊按钮放大到能点 */
+  .scmodal{align-items:flex-end;padding:0}
+  .scmodal .scpickpanel{width:100%;max-height:92vh;border-radius:11px 11px 0 0}
+  .scmodal .scpk{min-height:34px;padding:6px 11px;font-size:12.5px}
+  .scmodalcard{gap:10px}
+  .scmodalcard .scpkrows{flex:1 1 100%}
+  .scpanelscroll{padding:10px}
+  .scplaymath b{font-size:16px}
+  .scplay{gap:5px;padding:6px 8px}
+  /* 第 174 轮（手机适配）：弹窗底部按钮（试玩的出牌/弃牌/新的一局 等 .scpanelfoot 里的 .btn）只有 28px 高，
+     手机触控目标太小 → 放大到 44px（其余弹窗也受益） */
+  .scpanelfoot .btn{min-height:44px;padding:8px 14px;font-size:13px}
+  /* 第 176 轮（手机适配）：底部全宽弹窗的 .scpanelfoot 紧贴屏幕底 —— iPhone 的 home indicator 会压住最后一排按钮，
+     补 safe-area-inset-bottom（和侧栏 779/780 行同款处理） */
+  .scpanelfoot{padding-bottom:calc(10px + env(safe-area-inset-bottom))}
+}
+
+/* 文件输入框：屏幕外但保持可见（display:none 会让手机上点按钮没反应），也不限制类型 */
+.filein{position:absolute;left:-9999px;top:0;width:1px;height:1px;opacity:0;pointer-events:none}
+
+/* 第 122 轮（用户反馈「带其他颜色的按钮 hover 没反馈」→ gpt-6.3-astra 建议）：
+   彩色分类按钮有 `.cat[data-cat="Tarot"]{background:#a782d1}` 等规则，优先级/顺序压过 `.cat:hover{background:#1a242e}`，
+   所以它们的 hover 看不到变化；`.cat.on` 等选中态也会压过 hover。
+   统一用 filter:brightness 做 hover 反馈 —— 不受 background 覆盖影响，对整个按钮（含文字）都变暗。 */
+:is(.btn,.tbtn,.cat,.pick,.scpk,.forgenav .nv,#tabs button):hover{filter:brightness(.75)}
+/* 第 122 轮（用户反馈「切换左侧栏卡顿」→ gpt-6.3-astra 建议）：长列表跳过屏外渲染 ——
+   527 张卡片全量建 DOM + 每张 box-shadow / canvas 滤镜，首次布局+绘制要几十 ms。
+   content-visibility:auto 让浏览器跳过视口外的 layout/paint（滚到附近才做），
+   contain-intrinsic-size 给个占位尺寸避免滚动条乱跳。 */
+.grid .cell{content-visibility:auto;contain-intrinsic-size:auto 170px}
+/* 第 123 轮：详情页「多语言对照」默认折叠 —— summary 用和 .sect h4 一样的小标题风格 */
+.mlsect>summary{list-style:none;cursor:pointer;font-size:11px;letter-spacing:1.1px;text-transform:uppercase;color:var(--fg3);user-select:none}
+.mlsect>summary::-webkit-details-marker{display:none}
+.mlsect>summary::before{content:'▸ ';color:var(--fg3)}
+.mlsect[open]>summary::before{content:'▾ '}
+.mlsect>summary:hover{color:var(--fg)}
+/* 第 142 轮（gpt-6.3-astra「键盘可达性」）：图鉴卡片的键盘焦点指示 —— 原来没有 :focus 样式，
+   Tab 到 .cell 时看不到焦点在哪。用原版强调色画一个清晰的外框。 */
+.cell:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+/* 第 144 轮：侧栏分类行 .cat 的键盘焦点指示（原来没有 :focus 样式） */
+.cat:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+/* 第 145 轮：合成台折叠区标题 .opt h4 的键盘焦点指示（原来没有 :focus 样式） */
+.opt h4:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+/* 第 146 轮：图集/着色器折叠头 .atahead 的键盘焦点指示 */
+.atahead:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+/* 第 147 轮：数据总表的行 / 表头的键盘焦点指示（键盘可达性） */
+table.data tbody tr:focus-visible, table.data th:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+/* 第 148 轮：合成台预览区 .pvtop 的键盘焦点指示（可点击放大预览） */
+.pvtop:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+/* 第 152 轮：图集格子区 .wrap 的键盘焦点指示 */
+.atabody .wrap:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+/* 153 轮：得分计算器卡位 .sctile 的键盘焦点指示 */
+.sctile:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.sctile:focus-visible .scmv{opacity:1}
+.sctile:focus-visible .scmv button{pointer-events:auto}
+/* 第 157 轮（gpt-6.3-astra：对照原版 scoring 的 chip_UI:juice_up() —— 筹码/倍率数字变化时弹一下）：
+   给 .scpchips/.scpmult/.scpscore 与 .scchips b/.scmult b/.scscore b 加的轻弹动画（比 juice 短、幅度小） */
+@keyframes scbump{
+  0%{transform:scale(1)} 30%{transform:scale(1.28)} 55%{transform:scale(.94)} 75%{transform:scale(1.06)} 100%{transform:scale(1)}
+}
+.scbump{animation:scbump .32s ease-out;display:inline-block}
+@media (prefers-reduced-motion: reduce){.scbump{animation:none}}/* 第 158 轮（gpt-6.3-astra：对照原版 ui.lua `config.juice` / `juice_up` 的「元素出现时弹一下」+「弹窗过渡」）：
+   弹窗（.scpick 遮罩 + .scpickpanel 面板）出现时的过渡 —— 遮罩淡入 + 面板缩放回弹。 */
+@keyframes scmaskIn{from{opacity:0}to{opacity:1}}
+@keyframes scpanelIn{0%{opacity:0;transform:scale(.9)} 60%{opacity:1;transform:scale(1.03)} 100%{opacity:1;transform:scale(1)}}
+.scpick{animation:scmaskIn .16s ease-out}
+.scpick>.scpickpanel{animation:scpanelIn .22s ease-out}
+@media (prefers-reduced-motion: reduce){.scpick,.scpick>.scpickpanel{animation:none}}/* 第 164 轮（gpt-6.3-astra：对照原版 card.lua「翻面」—— pinch.x 把宽度缩到 0 时换面）：
+   合成台点「翻到牌背」时，预览卡横向压扁到 0 再展开（换面在中点发生，见 app.js 的 setTimeout(180)） */
+@keyframes gflip{0%{transform:scaleX(1)} 50%{transform:scaleX(0)} 100%{transform:scaleX(1)}}
+.gflip{animation:gflip .36s ease-in-out}
+@media (prefers-reduced-motion: reduce){.gflip{animation:none}}
+/* 第 172 轮（gpt-6.3-astra：点击手感收口）—— 上一批 .cell / .sctile / .mkcell 补了 :active；
+   这里把剩下几个有 hover 却按下去没反馈的可点击元素补上，并给图集贴图格子补 hover：
+   - .mki（maker 列表项）：有 hover 叠层，没 :active
+   - .scline（得分账目行）：有 hover，没 :active
+   - .sclog summary / .mlsect summary（折叠头）：没 :active
+   - .atabody .wrap（图集贴图格子）：只有 focus-visible，连 hover 都没有 */
+.mki:active,.scline:active,.sclog summary:active,.mlsect>summary:active{background-image:linear-gradient(var(--c-hover),var(--c-hover))}
+.sclog summary:hover{background-image:linear-gradient(var(--c-hover),var(--c-hover))}   /* 172 轮：折叠头也给个 hover 叠层（按下=同上） */
+.atabody .wrap:hover{filter:brightness(.8)}
+.atabody .wrap:active{filter:brightness(.65)}/* 第 181 轮（手机适配 / 触控）：粗指针设备没有真正的「悬停」—— 点一下之后 :hover 会粘住（卡片一直抬着、格子一直放大）。
+   在 @media (hover:none) 里把这些 hover 的几何变换还原成常态（保留 :active 按压反馈，那是点按时的真实反馈）。
+   · .cell:hover 的抬起+倾斜 → 还原
+   · .sctile:hover 的放大 → 还原（.sel 的抬起属于选中态，保留）
+   · .mkcell:hover 的放大 → 还原
+   · .scpkcell:hover 的抬起 → 还原 */
+@media (hover:none){
+  .sctile:hover{transform:translateY(var(--ay,0px)) rotate(var(--ar,0deg))}
+  .sctile.sel:hover,.sctile.on:hover{transform:translateY(calc(var(--ay,0px) - 19px)) rotate(var(--ar,0deg))}
+  .scrail.wide .sctile:hover{transform:none !important}
+  .scrail.wide .sctile.sel:hover,.scrail.wide .sctile.on:hover{transform:translateY(-19px) !important}
+  .mkcell:hover{transform:none}
+  .scpkcell:hover{transform:none}
+}
+/* ============================================================
+ * 第 222 轮（GPT 全权裁决：原版参数移植 · 按钮统一）
+ * 本轮批准的 Web 端「操作按钮」参数（非原版源码实测值）：
+ *   普通操作 G.C.BLUE · 危险/删除 G.C.RED · 确认/完成 G.C.GREEN · 次要 G.C.GREY
+ *   文字 G.C.UI.TEXT_LIGHT · 字体 BalatroPixel（全局已是 --pixui）
+ *   普通高 36px · 紧凑高 30px · 水平内边距 12px · 圆角 6px · 下沿 3px
+ *   阴影 rgba(0,0,0,1) 透明度 30% 无模糊 · hover 亮度 +6% · active 下移 2px 下沿 1px
+ *   描边无 · 渐变无 · 过渡 ≤80ms
+ * 作用范围严格限定「真正的操作按钮」：不覆盖 .cat / .cell / 详情卡片 / 分组标题。
+ * ============================================================ */
+
+/* --- 操作按钮：普通 = G.C.BLUE --- */
+.btn,.tbtn{
+  background-color:var(--c-blue);
+  background-image:none;
+  color:#fff;
+  height:36px;padding:0 12px;
+  border:0;border-radius:6px;
+  box-shadow:0 3px 0 rgba(0,0,0,.3);
+  font-family:var(--pixui);font-weight:700;letter-spacing:.3px;
+  transition:filter 80ms ease-out, transform 80ms ease-out, box-shadow 80ms ease-out;
+  position:relative;
+}
+.btn:hover,.tbtn:hover{filter:brightness(1.06)}
+.btn:active,.tbtn:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(0,0,0,.3)}
+.btn:focus-visible,.tbtn:focus-visible{outline:2px solid var(--c-money,#f3b958);outline-offset:2px}
+
+/* --- 极性：危险/删除 = G.C.RED · 确认/完成 = G.C.GREEN · 次要 = G.C.GREY --- */
+.btn.danger,.btn.warn{background-color:var(--c-red)}
+.btn.primary{background-color:var(--c-green)}
+.btn.secondary{background-color:var(--c-grey)}
+/* 紧凑：30px 高（顶栏里的 select 等） */
+select.tbtn{height:30px;padding:0 8px}
+
+/* --- 顶栏按钮保持紧凑（30px），不撑高顶栏 --- */
+#topbar .tbtn{height:30px;padding:0 10px}
+
+/* --- 图标化按钮（把图标放进操作按钮） --- */
+.btn svg,.tbtn svg{vertical-align:-2px}
+
+/* --- 减少动效偏好：不要位移 --- */
+@media (prefers-reduced-motion: reduce){
+  .btn,.tbtn{transition:none}
+  .btn:active,.tbtn:active{transform:none}
+}
+
+/* ============================================================
+ * 第 223 轮（GPT 全权研究后重写：Balatro 原版美学）
+ *   法则：桌面暗→内容亮；少量强调色（金只给重点）；层级来自嵌套；
+ *         小圆角/短间距；分类色=语义（深底+窄色条）；牌是主角；
+ *         说明式排版；凸起按钮有按压反馈；顶栏/状态栏属于牌桌。
+ *   色值全部来自原版 G.C：
+ *     #374244 (BACKGROUND.D) #424e54 (SET) #4f6367 (TEXT_DARK/内板) #bfc7d5 (JOKER_GREY 外框)
+ *     #B8D8D8 (UI.BACKGROUND_LIGHT 次级字) #7A9E9F (UI.BACKGROUND_DARK)
+ *     #eac058 (GOLD) #f55152 (RED) #009dff/#4BC292/#fda200/#8867a5 (原版色)
+ *     SECONDARY_SET: Joker #708b91 Tarot #a782d1 Planet #13afce Spectral #4584fa
+ *                    Voucher #fd682b Edition #4ca893 Enhancement #8389dd
+ * ============================================================ */
+:root{
+  --frame:#bfc7d5;   /* G.C.JOKER_GREY 外框 */
+  --well:#4f6367;    /* G.C.UI.TEXT_DARK / 内板 */
+  --slot:#374244;    /* G.C.BACKGROUND.D 卡槽 */
+  --set-bg:#424e54;  /* 收藏页 SET */
+  --rim:#8a9a9e;     /* 框线（G.C.GREY 系） */
+  --ink2:#B8D8D8;    /* G.C.UI.BACKGROUND_LIGHT 次级文字 */
+  --ink3:#7A9E9F;    /* G.C.UI.BACKGROUND_DARK 弱文字 */
+  --emboss:inset 0 2px 0 #ffffff14, inset 0 -2px 0 #0003, 0 3px 0 #0005;
+}
+
+/* ---- 法则1：桌面暗（#374244），内容亮 ---- */
+body{
+  background:var(--slot);
+  background-image:none;
+}
+/* 原版那种很轻的四周暗角（不抢牌面） */
+body::before{
+  content:'';
+  position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:radial-gradient(120% 90% at 50% 38%, transparent 60%, #00000059 100%);
+}
+
+/* ---- 法则2/8：顶栏·侧栏·状态栏 = 牌桌的一部分：嵌入式窄条（#4f6367 内板） ---- */
+#topbar,#sidebar,#status{
+  box-sizing:border-box;
+  background:#4f6367;
+  background-image:none;
+  border:2px solid var(--frame);
+  border-radius:8px;
+  box-shadow:var(--emboss);
+  color:#fff;
+}
+#status{
+  border-color:var(--ink3);
+  background:#374244;
+  font-size:11px;
+  color:var(--ink2);
+}
+#status b{color:#fff}
+
+/* 分组标题：弱色小字 + 一条原版色的细线（不再做成盒子） */
+.catgroup{
+  display:block;
+  margin:12px 10px 4px;
+  padding:0 0 4px;
+  color:var(--ink2);
+  font-size:10.5px;
+  letter-spacing:1px;
+  font-weight:700;
+  border-bottom:1px solid #ffffff1a;
+  background:none;
+  border-radius:0;
+  box-shadow:none;
+}
+
+/* ---- 法则5：牌是主角。卡位=卡槽（#374244 内凹）+ 轻边框 ---- */
+.cell{
+  background:var(--slot);
+  border:1px solid #5f7377;
+  border-radius:7px;
+  box-shadow:inset 0 2px 0 #0004;
+}
+.cell:hover{border-color:#eac058;box-shadow:inset 0 2px 0 #0004,0 3px 0 #0005}
+.cell.on{
+  border-color:#eac058;
+  box-shadow:inset 0 2px 0 #0004, 0 4px 0 rgba(0,0,0,.35);
+}
+
+/* ---- 法则3：列表头是深色内板（不再金框）+ 金只给标题数 ---- */
+.listhead{
+  background:#424e54;
+  border:2px solid #5f7377;
+  border-radius:8px;
+  box-shadow:inset 0 2px 0 #ffffff10;
+  color:#fff;
+  padding:8px 12px;
+}
+.listhead h2{color:#eac058}
+.listhead .sub{color:var(--ink2)}
+
+/* ---- 法则2/6：详情——浅色外框 + 深色内胆（嵌套），取消横线 ---- */
+#detail{
+  background:var(--slot);
+  padding:6px;
+  border-left:0;
+}
+#detail .sect,
+#detail .dhead{
+  background:#424e54;
+  border:2px solid #5f7377;
+  border-radius:7px;
+  color:#fff;
+  box-shadow:inset 0 2px 0 #ffffff10;
+}
+#detail .sect{margin-top:6px;border-bottom:2px solid #5f7377}
+#detail .dhead{border-color:#5f7377;padding:12px 14px 10px}
+/* 详情文字层级：标题白、次级 #B8D8D8、弱 #7A9E9F */
+#detail .dhead h3{color:#fff}
+#detail .dhead .id{color:var(--ink3)}
+#detail .sect h4{color:var(--ink2)}
+#detail .sect .desc{color:#dfe9ea}
+
+/* 空态（浅底上的提示改用深色字） */
+#detail.empty{color:var(--ink2)}
+
+/* ---- 法则7：操作按钮（已按 222 原版参数：蓝/绿/红/灰 + 凸起 + 按压） ---- */
+/* input 不是按钮（保留 223c 深色输入框） */
+input.tbtn, textarea.tbtn{
+  background-color:var(--slot);
+  color:#fff;
+  height:30px;
+  padding:0 8px;
+  border:2px solid #5f7377;
+  border-radius:6px;
+  box-shadow:inset 0 2px 0 #0003;
+  filter:none;
+}
+input.tbtn:hover, textarea.tbtn:hover{filter:none}
+input.tbtn:active, textarea.tbtn:active{transform:none;box-shadow:inset 0 2px 0 #0003}
+input.tbtn:focus, select.tbtn:focus{outline:2px solid #eac058;outline-offset:1px}
+
+
+/* 第 224c 轮：按 GPT 法则2「外框浅灰 #bfc7d5 → 内板 #4f6367 → 卡槽 #374244」三档重设详情层级 */
+#detail{background:#bfc7d5;padding:6px}
+#detail .sect,#detail .dhead{background:#4f6367;border:2px solid #7a9e9f;color:#fff}
+#detail .sect{margin-top:6px}
+#detail .dhead{border-color:#7a9e9f}
+#detail.empty{color:#4f6367}
+
+
+/* 第 222b 轮：原版 logo 贴图（balatro.png）接入 #logo —— 等比缩放、不撑高顶栏 */
+#logo img{display:block;width:auto;height:28px;max-width:100%;object-fit:contain;image-rendering:pixelated}
+
+
+/* 第 222c 轮：ui_assets 花色 sprite（18×18 逻辑 px） */
+.suitTag{display:inline-flex;align-items:center;gap:4px}
+.suitico{display:inline-block;width:18px;height:18px;flex:0 0 auto;background-size:72px 36px;background-repeat:no-repeat;vertical-align:middle}
+
+/* ============================================================
+ * 第 229 轮（GPT 全权：按原版游戏一一对应的分类配色）
+ * 依据：原版 UI_definitions.lua create_UIBox_your_collection 里各 UIBox_button 的 colour
+ *   - 未传 colour 的按钮 → 默认 G.C.RED = #FE5F55（= --c-red），
+ *     包括：jokers / decks / vouchers / enhancements / seals / editions / boosters / tags / blinds
+ *   - tarots → SECONDARY_SET.Tarot #a782d1；planets → #13afce；spectrals → #4584fa
+ * 其余没有原版按钮的扩展分类：PlayingCard → SECONDARY_SET.Default #9bb6bd；
+ *   Base (底框) → G.C.SET.Default #cdd9dc；其它 → 默认红。
+ * 选中态：保留分类自身背景色，用白色描边 + 深色阴影标出（不再把彩色按钮强行变红）。
+ * ============================================================ */
+
+.cat[data-cat="all"]         { --cat-color: var(--c-red); }
+.cat[data-cat="Joker"]       { --cat-color: var(--c-red); }      /* your_collection_jokers → G.C.RED */
+.cat[data-cat="Tarot"]       { --cat-color: #a782d1; }          /* SECONDARY_SET.Tarot */
+.cat[data-cat="Planet"]      { --cat-color: #13afce; }          /* SECONDARY_SET.Planet */
+.cat[data-cat="Spectral"]    { --cat-color: #4584fa; }          /* SECONDARY_SET.Spectral */
+.cat[data-cat="Voucher"]     { --cat-color: var(--c-red); }      /* your_collection_vouchers → G.C.RED */
+.cat[data-cat="Booster"]     { --cat-color: var(--c-red); }      /* your_collection_boosters → G.C.RED */
+.cat[data-cat="Deck"]        { --cat-color: var(--c-red); }      /* your_collection_decks → G.C.RED */
+.cat[data-cat="Enhancement"] { --cat-color: var(--c-red); }      /* your_collection_enhancements → G.C.RED */
+.cat[data-cat="Edition"]     { --cat-color: var(--c-red); }      /* your_collection_editions → G.C.RED */
+.cat[data-cat="Seal"]        { --cat-color: var(--c-red); }      /* your_collection_seals → G.C.RED */
+.cat[data-cat="Sticker"]     { --cat-color: var(--c-red); }
+.cat[data-cat="Tag"]         { --cat-color: var(--c-red); }      /* your_collection_tags → G.C.RED */
+.cat[data-cat="Blind"]       { --cat-color: var(--c-red); }      /* your_collection_blinds → G.C.RED */
+.cat[data-cat="Stake"]       { --cat-color: var(--c-red); }
+.cat[data-cat="PlayingCard"] { --cat-color: #9bb6bd; }          /* SECONDARY_SET.Default */
+.cat[data-cat="Collab"]      { --cat-color: var(--c-red); }
+.cat[data-cat="Overlay"]     { --cat-color: var(--c-red); }
+.cat[data-cat="Base"]        { --cat-color: #cdd9dc; }          /* G.C.SET.Default */
+.cat[data-cat="Other"]       { --cat-color: var(--c-red); }
+.cat[data-cat="Challenge"]   { --cat-color: var(--c-red); }
+
+/* 底色取 --cat-color，文字白色 + 原版硬阴影（与 UIBox_button 的 shadow=true 对应） */
+.cat[data-cat]{
+  background-color: var(--cat-color);
+  color:#fff;
+  border:2px solid transparent;
+  box-shadow:0 4px 0 rgba(0,0,0,.35);
+  text-shadow:0 2px 0 rgba(0,0,0,.35);
+  transition:transform 100ms ease, box-shadow 100ms ease, border-color 100ms ease;
+}
+.cat[data-cat]:hover{
+  background-color:var(--cat-color);
+  transform:translateY(-2px);
+  box-shadow:0 6px 0 rgba(0,0,0,.4);
+}
+/* 选中：保留分类自身颜色，白描边 + 深色阴影（不覆盖成红） */
+.cat[data-cat].on{
+  background-color:var(--cat-color);
+  color:#fff;
+  border-color:#fff;
+  box-shadow:0 0 0 2px #374649, 0 5px 0 2px rgba(0,0,0,.45);
+  transform:translateY(-2px);
+}
+.cat[data-cat]:active{
+  background-color:var(--cat-color);
+  transform:translateY(2px);
+  box-shadow:0 2px 0 rgba(0,0,0,.35);
+}
