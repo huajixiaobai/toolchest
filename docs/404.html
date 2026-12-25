@@ -14,4 +14,19 @@ a:hover{border-color:#4bc292}
 <h1>404</h1>
 <p>这里没有东西。回首页看看有哪些工具吧。</p>
 <a href="https://huajixiaobai.github.io/toolchest/">回到首页</a>
-</div></body></html>
+</div>
+<script>
+/* Vue 版 viewer 用 history 路由：/toolchest/viewer/<route> 直接访问或刷新时 GitHub Pages 找不到实体文件 → 落到这里。
+   把后半段 route 放进 ?r= 再跳回 /toolchest/viewer/，让 Vue 路由还原对应页面。 */
+(function () {
+  var base = '/toolchest/viewer/';
+  var p = location.pathname;
+  if (p.indexOf(base) === 0) {
+    var rest = p.slice(base.length).replace(/\/+$/, '');
+    if (rest) {
+      location.replace(base + '?r=' + encodeURIComponent(rest) + (location.search || '') + (location.hash || ''));
+    }
+  }
+})();
+</script>
+</body></html>
